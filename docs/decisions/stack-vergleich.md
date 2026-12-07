@@ -1,6 +1,6 @@
 # Stack-Vergleich
 
-Stand: 2026-12-07. Oberfläche mit Inertia und React entschieden, Filament verworfen. Offen: shadcn/ui mit Radix oder IBM Carbon. Backend Laravel als Favorit, Probeinstallation läuft.
+Stand: 2026-12-07. Oberfläche entschieden: Inertia, React, shadcn/ui, Radix UI und Tailwind. Filament und Carbon verworfen. Backend Laravel als Favorit, Probeinstallation läuft.
 
 ## Ausgangslage
 
@@ -50,14 +50,14 @@ Folgen für das Design: Der Versand muss über SMTP laufen und in kleinen Pakete
 
 **Entscheid (2026-12-07):** Die Oberfläche wird mit Laravel, Inertia und React gebaut. Filament ist verworfen: Ein Prototyp mit derselben Kontaktliste in beiden Varianten hat gezeigt, dass Bedienung und Aufbau der Filament-Masken nicht zum angestrebten Produkt passen. Der höhere Aufwand für eigene Masken ist bewusst in Kauf genommen. Er wird mit wiederverwendbaren Bausteinen (Liste mit Suche, Filter, Sortierung und Seitenwechsel; Formular mit Fehlerübersicht; Bestätigungsdialog) klein gehalten.
 
-**Offen: shadcn/ui mit Radix oder IBM Carbon.** Beide laufen mit Inertia und React und sind mit AGPL vereinbar (MIT und Apache-2.0). Carbon bringt fertige, von IBM auf Barrierefreiheit geprüfte Bausteine für Verwaltungsoberflächen mit (Datentabelle mit Suche, Sortierung, Seitenwechsel und Aktionsmenü), ist aber stark auf das IBM-Erscheinungsbild festgelegt und bringt ein eigenes Sass-System statt Tailwind. Bei shadcn gehört der Komponentencode dem Projekt, und die Gestaltung ist frei, dafür sind mehr Bausteine selbst zu bauen. Erste Beobachtungen im Prototyp:
+**Entscheid (2026-12-07): shadcn/ui mit Radix UI und Tailwind, nicht IBM Carbon.** Nach dem Vergleich aller drei Varianten im Prototyp überzeugen Bedienung und Aufbau mit shadcn am meisten, und die Gestaltung bleibt frei. Die Erfahrungen mit Carbon fliessen als Messlatte für die eigenen Bausteine ein (Datentabelle, Aktionsmenü, Statusmeldungen). Hintergrund des Vergleichs: Beide laufen mit Inertia und React und sind mit AGPL vereinbar (MIT und Apache-2.0). Carbon bringt fertige, von IBM auf Barrierefreiheit geprüfte Bausteine für Verwaltungsoberflächen mit (Datentabelle mit Suche, Sortierung, Seitenwechsel und Aktionsmenü), ist aber stark auf das IBM-Erscheinungsbild festgelegt und bringt ein eigenes Sass-System statt Tailwind. Bei shadcn gehört der Komponentencode dem Projekt, und die Gestaltung ist frei, dafür sind mehr Bausteine selbst zu bauen. Erste Beobachtungen im Prototyp:
 
 - Carbon setzt Regeln der Barrierefreiheit hart durch: Ein Link in einer Statusmeldung bringt die Seite zum Absturz statt nur zu einer Warnung.
 - Carbons Datentabelle hält eigenen Zustand. Bei Sortierung und Seitenwechsel über den Server muss das berücksichtigt werden, sonst stürzt die Seite ab.
 - Mehrere eingebaute Texte von Carbon sind englisch (Sortierhinweise, «Options») und müssen einzeln übersetzt werden.
 - Das vollständige Carbon-CSS ist rund 1,2 MB gross. Im Produkt würden nur die verwendeten Komponenten geladen.
 
-Entscheidend sind zusätzlich die Bedienung auf dem Smartphone (siehe Leitplanke «Mobil nutzbar» im Design) und der Eindruck im direkten Vergleich.
+Für die eigenen Bausteine gilt die Leitplanke «Mobil nutzbar» aus dem Design: Listen werden auf schmalen Bildschirmen zu Karten.
 
 ### Barrierefreiheits-Test
 
