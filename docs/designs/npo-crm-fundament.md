@@ -2,29 +2,46 @@
 
 ## Problem Statement
 
-Kleine Vereine und Stiftungen im DACH-Raum verwalten Mitglieder und Spenden in Excel und Word. Die Arbeit liegt meist bei einer ehrenamtlichen Kassierin. Zwei Momente sind besonders mühsam:
+Viele Vereine und Stiftungen im DACH-Raum verwalten Mitglieder und Spenden in Excel und Word oder in mehreren Programmen nebeneinander. In kleinen Organisationen liegt die Arbeit meist bei einer ehrenamtlichen Kassierin, in grösseren bei einer Geschäftsstelle. Drei Momente sind besonders mühsam:
 
 1. **Der Januar:** Für jede Spenderin und jeden Spender eine Spendenbescheinigung über das Vorjahr erstellen und verschicken, heute per Serienbrief aus einer Excel-Liste.
-2. **Veraltete Daten:** Adressen und E-Mails stimmen nicht mehr. Nachfragen, Rückläufer und Korrekturen landen bei der Kassierin.
+2. **Die Beiträge:** Jedes Jahr allen Mitgliedern eine Rechnung schicken, Zahlungen abhaken, säumige Mitglieder mahnen.
+3. **Veraltete Daten:** Adressen und E-Mails stimmen nicht mehr. Nachfragen, Rückläufer und Korrekturen landen bei der Kassierin.
 
-Bestehende Lösungen sind entweder Open Source, aber für kleine Vereine zu komplex (CiviCRM), oder proprietär und kostenpflichtig (Webling, ClubDesk, Fairgate in der Schweiz; easyVerein, Campai in Deutschland).
+Bestehende Lösungen sind entweder Open Source, aber ohne IT-Fachleute kaum zu betreiben (CiviCRM), oder proprietär und kostenpflichtig (Webling, ClubDesk, Fairgate in der Schweiz; easyVerein, Campai in Deutschland).
 
 ## What Makes This Cool
 
 Die Arbeit verschiebt sich von der Kassierin zum System und zu den Mitgliedern selbst. Im Dezember bekommen alle einen persönlichen Link («Stimmt deine Adresse noch?»), ohne Login. Im Januar gehen die Spendenbescheinigungen per Knopfdruck als PDF per Mail raus, mit bereinigten Daten. Ein jährlicher Ablauf, der heute ein Wochenende kostet, wird zu einer Viertelstunde.
 
+## Leitidee: Das Vereinsjahr als Ablauf
+
+Andere Vereinssoftware bietet Module an. Dieses CRM führt durch das Vereinsjahr: Es zeigt, was als Nächstes ansteht, und bereitet es vor. Jeder Schritt nutzt die Daten des vorherigen.
+
+```
+ Dez            Jan                  Feb            Mär                Apr
+ Selbstpflege → Spenden-       →     Beitragslauf → Jahresrechnung  →  Einladung zur MV mit
+ Runde          bescheinigungen      + Mahnungen    (v2)               Jahresbericht, Rechnung
+                                                    Budget (v3)        und Anmeldelink (v2)
+```
+
+Die Monate sind Vorschläge, jeder Verein legt seinen Kalender selbst fest. Neue Funktionen kommen bevorzugt dazu, wenn sie einen Platz in diesem Ablauf haben. Eine neue Kassierin soll ohne Einarbeitung sehen, was zu tun ist.
+
 ## Constraints
 
-- **Einfach selbst hostbar**, idealerweise auf normalem Webhosting (MySQL/MariaDB, Cron). Keine Pflicht für Redis, Docker oder Shell-Zugang im Betrieb. Diese Leitplanke engt die Stack-Wahl ein (siehe Open Questions).
+- **Selbst hostbar auf normalem Webhosting** (Shared Hosting mit MySQL/MariaDB, Cron und FTP). Harte Leitplanke: kein Redis, kein Docker, kein Shell-Zugang im Betrieb.
+- **Geschützte Dateien:** Bescheinigungen, Kontoauszüge und Backups liegen in einem Ordner, der nicht über das Web erreichbar ist. Der Installer prüft das und bricht sonst ab.
+- **Release ohne Build-Schritt:** Pakete enthalten alle Abhängigkeiten und fertig gebauten Assets.
+- **Grenzen des Webhostings:** PHP-Laufzeit und Speicher pro Anfrage sind begrenzt, Hoster drosseln den Mailversand (oft 100 bis 500 Mails pro Stunde), Speicherplatz ist kontingentiert. Grosse Läufe (PDFs, Mails) laufen deshalb in Häppchen über Cron, nicht in einer einzigen Anfrage. PDFs entstehen ohne Headless-Browser.
 - **Schweiz zuerst:** CHF, Schweizer Spendenbescheinigung, Sprache de-CH. Deutschland und Österreich später.
-- **Datenschutz:** revDSG (CH) und DSGVO (DE/AT). Audit-Log für Änderungen an Personendaten, Export der eigenen Daten möglich.
+- **Datenschutz:** revDSG (CH) und DSGVO (DE/AT). Audit-Log für Änderungen an Personendaten, Auskunft (Export der Daten einer Person), Löschen bzw. Anonymisieren, Aufbewahrungsfristen für Buchhaltungsdaten.
 - **Barrierefreiheit:** WCAG 2.2 AA für Verwaltungsmasken und die öffentliche Selbstpflege-Seite.
 - **Open Source:** Lizenz AGPL-3.0. Wer das CRM verändert und als Dienst anbietet, muss den Quellcode offenlegen.
 
 ## Premises
 
-1. Der Kern ist der Jahresablauf (Selbstpflege-Link, dann Spendenbescheinigung). Weitere CRM-Funktionen wie Pipeline, Aktivitäten oder Segmente kommen erst, wenn dieser Ablauf funktioniert.
-2. Zielnutzerin ist die ehrenamtliche Kassierin eines kleinen Vereins oder einer kleinen Stiftung, heute mit Excel und Word. Grosse NPO mit Fundraising-Abteilung sind nicht die erste Zielgruppe.
+1. Der Kern ist der Jahresablauf: Selbstpflege-Runde, Spendenbescheinigungen und Beitragslauf, gestützt auf den Zahlungsimport. Weitere Funktionen folgen nach der Roadmap, wenn dieser Ablauf funktioniert.
+2. Zielgruppe sind Vereine und Stiftungen jeder Grösse: von der ehrenamtlichen Kassierin eines kleinen Vereins bis zur Geschäftsstelle einer Stiftung mit Personal. Der Einstieg muss ohne Fachwissen gelingen, deshalb beginnt v1 beim Jahresablauf. Die Tiefe für grössere Organisationen (FER 21, Controlling, Personal) wächst mit v2 und v3.
 3. Schweiz zuerst.
 4. Selbst hostbar auf normalem Webhosting ist eine harte Leitplanke.
 5. Das Tool muss im Januar deutlich weniger Aufwand machen als der Serienbrief, sonst wechselt niemand.
@@ -37,89 +54,182 @@ Die Arbeit verschiebt sich von der Kassierin zum System und zu den Mitgliedern s
 
 ## Recommended Approach: B, CRM-Fundament mit Jahresablauf als erster Funktion
 
-Der Tech-Stack ist bewusst noch offen. Das Datenmodell für die Kernobjekte wird vollständig und sauber angelegt, die Oberfläche bleibt aber auf den Jahresablauf begrenzt. Fundament heisst hier: tragfähige Daten, Rechte und Nachvollziehbarkeit, nicht möglichst viele Funktionen.
+Das Datenmodell für die Kernobjekte wird vollständig und sauber angelegt, die Oberfläche bleibt aber auf den Jahresablauf begrenzt. Fundament heisst hier: tragfähige Daten, Rechte und Nachvollziehbarkeit, nicht möglichst viele Funktionen.
 
 ### Datenmodell (v1)
 
 - **Organisation (Mandant):** der Verein selbst. Jede Tabelle trägt von Anfang an eine `organisation_id`. Die Oberfläche bleibt in v1 auf eine Organisation pro Installation beschränkt, Mehrmandantenbetrieb ist damit später möglich.
-- **Kontakt:** Person oder Organisation (z.B. Firma, Stiftung als Spenderin). Name, Anrede, Adresse, E-Mail, Telefon, Sprache, Kommunikationswunsch (z.B. «keine Post»).
+- **Kontakt:** Person oder Organisation (z.B. Firma, Stiftung als Spenderin). Name, Anrede, Adresse, E-Mail, Telefon, Sprache, Kommunikationswunsch (z.B. «keine Post»), Kennzeichen für ungültige E-Mail oder Adresse (z.B. nach Rückläufer). Doppelte Kontakte lassen sich zusammenführen, inklusive Spenden, Mitgliedschaften und IBAN.
 - **Haushalt:** fasst Personen für Post und Bescheinigung zusammen («Familie Müller-Brunner»).
 - **Beziehung:** Kontakt zu Kontakt (z.B. Ansprechperson einer Firma).
-- **Mitgliedschaft:** Kontakt, Typ (z.B. Einzel, Familie, Gönner), Beitrag, Beginn, Ende.
-- **Spende:** Kontakt, Betrag (CHF), Datum, Zahlungsart, Zweck/Fonds, optionaler Vermerk, Herkunft (manuell, CSV oder Bankbuchung).
+- **Mitgliedschaft:** Kontakt, Typ (z.B. Einzel, Familie, Gönner), Beitrag, Beginn, Ende. Pro Typ ist festgelegt, ob der Beitrag in die Spendenbescheinigung zählt.
+- **Spende:** Kontakt, Betrag (CHF), Datum, Zahlungsart, Zweck/Fonds, optionaler Vermerk, Herkunft (manuell, CSV oder Bankbuchung), Dankesbrief (vorgeschlagen, verschickt, nicht nötig).
 - **Bankverbindung:** IBAN zu einem Kontakt, entsteht beim ersten manuellen Zuordnen einer Zahlung und dient danach der automatischen Zuordnung.
-- **Kontoimport und Buchung:** hochgeladene camt-Datei sowie jede Gutschrift daraus mit eindeutiger Bankreferenz, Betrag, Valuta, Auftraggeber (Name, Adresse, IBAN), Referenz, Mitteilung und Zuordnungsstatus (automatisch, vorgeschlagen, bestätigt, ignoriert).
+- **Kontoimport und Bankbuchung:** hochgeladene camt-Datei sowie jede Buchung daraus mit eindeutiger Bankreferenz, Gutschrift oder Belastung, Betrag, Valuta, Gegenpartei (Name, Adresse, IBAN), Referenz, Mitteilung und Zuordnungsstatus (automatisch, vorgeschlagen, bestätigt, ignoriert). Belastungen werden in v1 gespeichert, aber nicht verbucht. Ausnahme: Rückbuchungen und Rückerstattungen landen in der Prüfliste (siehe Zahlungsimport). Die Buchhaltung in v2 übernimmt alle Belastungen, ohne neu zu importieren.
 - **Einzahlungsschein:** QR-Einzahlungsschein für einen Kontakt und Zweck, mit strukturierter Referenz.
+- **Beitragsrechnung:** Mitgliedschaft, Jahr, Betrag, Einzahlungsschein, Zahlungsstatus (offen, teilweise bezahlt, bezahlt, erlassen), getrennt davon Mahnstufe mit Datum, zugeordnete Zahlungen. Entsteht im Beitragslauf oder einzeln, z.B. bei Eintritt während des Jahres.
+- **Guthaben:** Vorauszahlung eines Kontakts, wird beim nächsten Beitragslauf verrechnet.
+- **Organisationsdaten und Vorlagen:** Name, Adresse, Logo, Absender, Konto (IBAN oder QR-IBAN), Angaben zur Steuerbefreiung, Unterschrift, Texte für Bescheinigung, Beitragsrechnung, Mahnung, Dankesbrief und Selbstpflege-Mail.
 - **Spendenbescheinigung:** Jahr, Empfänger (Kontakt oder Haushalt), Summe, PDF, Versandstatus. Nach der Ausgabe unveränderlich. Korrekturen erzeugen eine neue Version, die die alte ersetzt.
 - **Selbstpflege-Anfrage:** Kontakt, Token, Ablaufdatum, eingereichte Änderungen, Status (offen, eingereicht, übernommen, abgelehnt).
-- **Benutzer und Rollen:** Administration, Kasse (Spenden und Bescheinigungen), Lesen.
-- **Audit-Log:** wer hat wann was an Personendaten geändert, inklusive Selbstpflege.
+- **Versandauftrag:** jeder Lauf (Bescheinigungen, Beitragsrechnungen, Mahnungen, Selbstpflege, Dank) mit Empfängern, Kanal (Mail oder Post), Status pro Empfänger (wartend, verschickt, fehlgeschlagen) und Zeitpunkt. Dient als Warteschlange für den Versand über Cron und als Protokoll.
+- **Jahreskalender:** pro Organisation die Schritte des Jahresablaufs mit Monat und Status pro Jahr.
+- **Benutzer und Rollen:** Administration; Kasse (Zahlungen, Beiträge, Mahnungen, Spenden, Bescheinigungen); Lesen. Ein zeitlich begrenzter Zugang für die Revision folgt in v2.
+- **Audit-Log:** wer hat wann was an Personendaten, Spenden, Beitragsrechnungen und Bescheinigungen geändert oder gelöscht, inklusive Selbstpflege, Zuordnungsentscheiden und Zusammenführungen.
+
+Spenden, Beiträge und Bankbuchungen tragen von Anfang an Betrag, Datum, Zweck und Herkunft so, dass die Buchhaltung in v2 daraus Buchungssätze erzeugen kann, ohne bestehende Daten umzubauen.
 
 ### Jahresablauf
 
-1. **Selbstpflege-Runde starten:** Die Kassierin wählt die Empfänger (z.B. alle Spender des Jahres) und verschickt persönliche Links per Mail.
-2. **Mitglied prüft Daten:** Öffentliche Seite, getrennt von der Verwaltungsoberfläche, ohne Login, nur über den Token. Zeigt die eigenen Daten und erlaubt Korrekturen.
-3. **Änderungen sind Vorschläge:** Eingereichte Änderungen landen in einer Freigabeliste und überschreiben nichts direkt. Die Kassierin übernimmt sie gesammelt oder einzeln.
-4. **Bescheinigungs-Lauf:** Für ein Jahr alle Summen berechnen, Vorschau mit Auffälligkeiten (fehlende Adresse, fehlende E-Mail, Haushalt unklar), dann PDFs erzeugen und per Mail verschicken. Wer keine E-Mail hat, landet in einem Sammel-PDF für den Postversand.
+1. **Selbstpflege-Runde starten:** Die Kassierin wählt die Empfänger (z.B. alle Mitglieder und Spender) und verschickt persönliche Links per Mail. Kontakte ohne E-Mail erhalten einen Brief mit Link und QR-Code. Jede Person hat ihren eigenen Link, auch innerhalb eines Haushalts.
+2. **Mitglied prüft Daten:** Öffentliche Seite, getrennt von der Verwaltungsoberfläche, ohne Login, nur über den Token (zufällig, nicht erratbar, mit Ablaufdatum, Anfragen begrenzt). Zeigt nur die Daten, die zur Prüfung nötig sind, und erlaubt Korrekturen.
+3. **Änderungen sind Vorschläge:** Eingereichte Änderungen landen in einer Freigabeliste und überschreiben nichts direkt. Die Kassierin übernimmt sie gesammelt oder einzeln. Das schützt auch, wenn eine Mail weitergeleitet wurde.
+4. **Bescheinigungs-Lauf:** Für ein Jahr alle Summen berechnen (Spenden und die Beiträge der Mitgliedschaftstypen, die als Spende zählen). Massgebend ist das Valutadatum. Die Vorschau zeigt Auffälligkeiten: fehlende Adresse, fehlende E-Mail, Haushalt unklar, offene Prüfliste und Kontoauszüge, die nicht bis 31.12. reichen. Danach PDFs erzeugen und per Mail verschicken. Wer keine E-Mail hat oder eine ungültige, landet in einem Sammel-PDF für den Postversand. Wird eine bereits bescheinigte Spende später zurückgebucht oder geändert, werden Kontakte mit bereits ausgestellten Bescheinigungen zusammengeführt oder ändert sich ein Haushalt, markiert das System die betroffenen Bescheinigungen. Die Kassierin stellt eine korrigierte Version aus, die alle betroffenen ersetzt.
+5. **Beitragslauf:** Für ein Jahr allen Mitgliedern, die am Stichtag aktiv sind, die Beitragsrechnung mit QR-Einzahlungsschein schicken (Mail oder Sammel-PDF für die Post). Bezahlte Beiträge erkennt der Zahlungsimport. Offene Beiträge stehen in einer Liste, Mahnungen gehen in Stufen raus, ebenfalls mit Vorschau. Wer nach dem Lauf eintritt, erhält eine einzelne Beitragsrechnung.
+6. **Dankesbrief:** Nach einer zugeordneten Spende schlägt das System einen Dank vor, per Mail oder Brief. Die Bescheinigung im Januar bleibt davon unberührt.
+
+Der Jahresablauf erscheint auf der Startseite als Kalender mit dem nächsten fälligen Schritt.
+
+### Umzug aus anderer Software
+
+Der CSV-Import bringt vorbereitete Spaltenzuordnungen für Exporte aus Webling, ClubDesk und Excel-Vorlagen mit, inklusive Mitgliedschaften, Haushalten und Spenden der Vorjahre. Vor dem Übernehmen zeigt eine Vorschau Dubletten und fehlende Pflichtfelder.
 
 ### Zahlungsimport mit automatischer Zuordnung (laufend übers Jahr)
 
-Spenden und Beiträge kommen vom Postkonto ins CRM, ohne dass die Kassierin sie abtippt. Der Import bildet die Grundlage für den Bescheinigungs-Lauf.
+Spenden und Beiträge kommen vom Postkonto ins CRM, ohne dass die Kassierin sie abtippt. Der Import bildet die Grundlage für Beitragslauf und Bescheinigungs-Lauf.
 
 1. **QR-Einzahlungsscheine erzeugen:** pro Kontakt und Zweck (Spende, Mitgliederbeitrag) als PDF, zum Beilegen oder Mailen. Die Referenz enthält Kontakt und Zweck (SCOR-Referenz nach ISO 11649 auf dem normalen Postkonto oder QR-Referenz mit QR-IBAN, siehe Open Questions).
 2. **Kontoauszug hochladen:** camt.053 oder camt.054 (ISO 20022) aus PostFinance E-Finance. Dasselbe Format liefern Banken in DE und AT. Bereits importierte Buchungen werden anhand der Bankreferenz erkannt und übersprungen.
 3. **Automatisch zuordnen, in dieser Reihenfolge:**
-   - **Referenz:** Gutschriften mit eigener Referenz werden ohne Rückfrage dem Kontakt und Zweck zugeordnet.
-   - **IBAN:** Ist die IBAN der Auftraggeberin bekannt, wird automatisch zugeordnet. Der Zweck ergibt sich aus dem Betrag (entspricht dem Mitgliederbeitrag) oder ist standardmässig Spende.
+   - **Referenz:** Gutschriften mit eigener Referenz werden ohne Rückfrage dem Kontakt und Zweck zugeordnet. Eine Beitragsreferenz gilt der zugehörigen Beitragsrechnung.
+   - **IBAN:** Ist die IBAN der Auftraggeberin bekannt, wird der Kontakt automatisch zugeordnet. Hat er eine offene Beitragsrechnung, wird die Zahlung dieser zugeordnet. Sonst landet sie mit Vorschlag «Spende» in der Prüfliste, damit Anlassgebühren, Rückerstattungen oder Käufe nicht auf der Bescheinigung landen. Vereine, die nur Spenden erhalten, können «automatisch als Spende» einschalten.
    - **Name und Adresse:** Das System schlägt passende Kontakte vor, ordnet aber nicht selbst zu.
-4. **Prüfliste:** Alles ohne sichere Zuordnung landet in einer Liste mit Vorschlägen. Die Kassierin bestätigt, wählt einen anderen Kontakt, legt einen neuen Kontakt an oder markiert die Buchung als «keine Spende» (z.B. Rückerstattung). Beim Bestätigen merkt sich das System die IBAN.
-5. **Sammelgutschriften** (z.B. TWINT, Spendenplattformen) werden erkannt, soweit möglich, und als Prüffall markiert, nicht aufgeteilt.
+4. **Beträge, die nicht genau passen:**
+   - **Teilzahlung:** Die Beitragsrechnung bleibt «teilweise bezahlt» mit Restbetrag.
+   - **Überzahlung** oder Beitrag und Spende in einer Überweisung: Der Teil über dem offenen Beitrag wird als Spende vorgeschlagen und landet in der Prüfliste.
+   - **Vorauszahlung** für das Folgejahr: Die Kassierin markiert sie in der Prüfliste als Guthaben, der nächste Beitragslauf verrechnet sie.
+   - **Rückbuchung** (z.B. Rückerstattung, Retoure): kommt als Belastung oder Retoure in die Prüfliste, die Kassierin ordnet sie der ursprünglichen Gutschrift zu und hebt diese damit auf. Betrifft sie einen Beitrag, geht die Beitragsrechnung zurück auf «offen» oder «teilweise bezahlt» und kann wieder gemahnt werden. Eine automatische Zuordnung von Rückbuchungen gibt es in v1 nicht.
+5. **Prüfliste:** Alles ohne sichere Zuordnung landet in einer Liste mit Vorschlägen. Die Kassierin bestätigt, wählt einen anderen Kontakt, legt einen neuen Kontakt an, teilt in Beitrag und Spende auf oder markiert die Buchung als «keine Spende». Beim Bestätigen merkt sich das System die IBAN.
+6. **Sammelgutschriften** (z.B. TWINT, Spendenplattformen) werden erkannt, soweit möglich, und als Prüffall markiert, nicht aufgeteilt.
 
 Abgleich und Prüfliste folgen demselben Prinzip wie die Selbstpflege: Das System schlägt vor, ein Mensch entscheidet, und jede Entscheidung steht im Audit-Log.
 
+### Datenschutz in v1
+
+- **Auskunft:** alle Daten einer Person als Export (PDF und CSV).
+- **Löschen:** Personendaten löschen oder anonymisieren. Buchhaltungsrelevante Beträge bleiben anonymisiert erhalten, solange die gesetzliche Aufbewahrungsfrist läuft.
+- **Abgelaufene Selbstpflege-Anfragen:** nicht übernommene Änderungen werden nach einer festen Frist gelöscht.
+
+### Betrieb
+
+- **Installation:** Web-Installer (Datenbank-Zugang, erster Admin, Cron-Hinweis).
+- **Updates:** neues Paket per FTP hochladen, danach laufen die Datenbank-Migrationen über die Weboberfläche in einzelnen Schritten, vorher automatisch ein Backup der Datenbank.
+- **Backup:** Export der Datenbank und der Dateien, in Häppchen über die Warteschlange und fortsetzbar, damit auch wachsende Dateibestände innerhalb der PHP-Limits gesichert werden. Auslösbar über die Weboberfläche, optional regelmässig per Cron, abgelegt ausserhalb des öffentlichen Webordners.
+- **Versand:** Mails und PDFs laufen über die Warteschlange (Versandauftrag) in Häppchen per Cron, mit einstellbarem Limit pro Stunde. Der Fortschritt ist sichtbar, fehlgeschlagene Mails lassen sich erneut senden. Rückläufer, die erst später eintreffen, markiert die Kassierin am Kontakt als ungültig. Beim nächsten Lauf geht dieser Kontakt per Post.
+
 ### Bewusst nicht in v1
 
-Pipeline und Deals, Kampagnen, Newsletter, Ehrenamt-Einsätze, direkte Bankanbindung (EBICS), Aufteilen von Sammelgutschriften, SEPA, Bescheinigungen für DE/AT, Mehrmandanten-Oberfläche, Mitglieder-Login. Diese Liste schützt davor, ein zweites CiviCRM zu bauen.
+Siehe Roadmap. Diese Abgrenzung schützt davor, ein zweites CiviCRM zu bauen.
+
+## Roadmap
+
+Jede Version ist für sich nutzbar. Eine spätere Version baut auf den Daten der früheren auf und verändert sie nicht.
+
+| Version | Ziel | Inhalt |
+|---|---|---|
+| **v1** Jahresablauf | Spendenbescheinigungen, Beiträge und Adresspflege laufen ohne Excel | Selbstpflege-Runde, Zahlungsimport mit QR-Einzahlungsscheinen, Spendenbescheinigungen, Beitragslauf mit Mahnungen, Dankesbrief, Umzug-Import, Kontakte zusammenführen, Jahreskalender, Datenschutz-Funktionen |
+| **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Mitgliederversammlung (Einladung, Anmeldung über Link, Präsenzliste), Buchhaltung, Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite |
+| **v3** Grössere NPO | Stiftungen und NPO mit Personal und Projekten | Budget und Controlling mit Projekten, Stiftungsfundraising (Anträge, Projektbeschriebe, Reporting an Geldgeberinnen), Personalverwaltung, Raum- und Ressourcenverwaltung, Spesen und Honorare mit Schnittstelle zur Lohnsoftware, Anbindung an DocuSeal zum Signieren von PDFs |
+
+**Später, noch ohne Version:** Deutschland und Österreich (EUR, SEPA, Zuwendungs- und Spendenbestätigung), Mehrmandanten-Oberfläche, Mitglieder-Login.
+
+**Nicht geplant:** Pipeline und Deals, Ehrenamt-Einsätze, direkte Bankanbindung (EBICS), automatisches Aufteilen von Sammelgutschriften, eigene Lohnbuchhaltung.
+
+### Buchhaltung (v2)
+
+Doppelte Buchhaltung als einziges Buchungsmodell, mit einer einfachen Ansicht für Organisationen ohne Buchhaltungskenntnisse (Einnahmen, Ausgaben, Vermögen). Wer nur die einfache Ansicht nutzt, merkt von Soll und Haben nichts. So gibt es später keine Umstellung von einfacher auf doppelte Buchhaltung. Bankbuchungen (Gutschriften und Belastungen), Spenden und Beiträge aus v1 werden zu Buchungssätzen. Die Revision erhält einen zeitlich begrenzten Lesezugang auf Buchungen und Belege.
+
+### Jahresrechnung nach Swiss GAAP FER 21 (v2)
+
+Bilanz, Betriebsrechnung, Geldflussrechnung, Rechnung über die Veränderung des Kapitals (inklusive Fonds), Anhang und Leistungsbericht. Gedacht für Organisationen, die nach FER 21 abschliessen müssen oder wollen. Organisationen ohne FER-Pflicht nutzen die einfache Jahresrechnung. Die genauen Anforderungen vor der Umsetzung mit einer Fachperson klären.
+
+### Stiftungsfundraising (v3)
+
+Anträge an Stiftungen und andere Geldgeberinnen mit Projektbeschrieb, Budget, Fristen und Status (geplant, eingereicht, bewilligt, abgelehnt). Bewilligte Beiträge sind an ein Projekt gebunden. Das Reporting an die Geldgeberin entsteht aus Projektbudget, gebuchten Kosten und Bericht. Antrags- und Reportingfristen erscheinen im Jahreskalender.
+
+### Personalverwaltung (v3)
+
+Schlank: Stammdaten, Verträge, Pensum, Ferien. Personaldaten sind besonders schützenswert und nur für eine eigene Rolle sichtbar. Löhne werden nicht im CRM berechnet.
+
+### Spesen, Honorare und Lohn (v3)
+
+Spesen und Honorare (z.B. für Trainerinnen oder Referenten) werden im CRM erfasst, freigegeben und verbucht. Schweizer Löhne mit Sozialversicherungen, BVG, Quellensteuer, Lohnausweis und Swissdec-Meldung bleiben in einer spezialisierten Lohnsoftware. Das CRM übergibt die Stammdaten per Export und übernimmt die Lohnbuchungen in die Buchhaltung.
+
+### Raum- und Ressourcenverwaltung (v3)
+
+Reservationen für Räume und Material (z.B. Vereinslokal, Turnhalle, Zelte) mit Kalender und Konfliktprüfung.
+
+### DocuSeal (v3)
+
+Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-Dienst, zum Beispiel für Protokolle, Verträge und Anträge. Nicht eingebaut, weil DocuSeal einen eigenen Server braucht und das CRM auf normalem Webhosting laufen soll.
 
 ## Open Questions
 
-- **Tech-Stack.** Kandidaten: Laravel mit Filament (läuft auf normalem Webhosting, fertige Verwaltungsmasken) oder Django mit HTMX (starkes Admin und Lokalisierung, braucht aber VPS oder Docker). Entscheidend ist, wie hart die Leitplanke «normales Webhosting» gilt.
+- **Tech-Stack.** Kandidaten: Laravel mit Filament oder Django mit HTMX. Zielkonflikt: Django läuft auf normalem Shared Hosting meist nicht, die Leitplanke würde also nur mit PHP eingehalten. Teil der Wahl ist ein Test, ob die Verwaltungsoberfläche WCAG 2.2 AA erreicht (Filament garantiert das nicht von sich aus).
+- Haushalts-Bescheinigungen: Welche Spenden fasst eine Bescheinigung pro Haushalt zusammen, und was gilt bei Änderungen im Haushalt während des Jahres?
+- Beitrag bei Eintritt während des Jahres: voller Betrag oder anteilig?
 - Produktname.
-- Formale Anforderungen an Spendenbescheinigungen in der Schweiz: Es gibt keine einheitliche Vorlage, die kantonalen Steuerverwaltungen haben eigene Praxis. Mindestinhalte vor der PDF-Vorlage klären.
+- Formale Anforderungen an Spendenbescheinigungen in der Schweiz: Es gibt keine einheitliche Vorlage, die kantonalen Steuerverwaltungen haben eigene Praxis. Mindestinhalte vor der PDF-Vorlage klären, ebenso welche Mitgliedschaftstypen (z.B. Gönner) als Spende bescheinigt werden dürfen.
 - Mailversand: über den SMTP-Zugang des Vereins (Standard auf Webhosting) oder optional über einen Dienst?
-- Wie lange gilt ein Selbstpflege-Link, und was passiert mit Daten aus abgelaufenen Anfragen?
+- Wie lange gilt ein Selbstpflege-Link, und nach welcher Frist werden nicht übernommene Änderungen gelöscht?
 - Referenzart: SCOR-Referenz auf dem normalen Postkonto (keine zusätzliche Kontoeinrichtung) oder QR-Referenz mit QR-IBAN (bei PostFinance zu beantragen)? Beide unterstützen, oder nur SCOR für v1?
 - Aufbau der Referenz: Wie werden Kontakt und Zweck kodiert, ohne Personendaten preiszugeben?
 - Welche Felder liefert PostFinance in camt.053 bzw. camt.054 tatsächlich (Auftraggeber-Adresse, Mitteilung)? Mit einer echten, anonymisierten Beispieldatei prüfen.
-- Release-Pakete müssen ohne Build-Schritt auf dem Server laufen (Abhängigkeiten und Assets fertig gebaut).
+- Beitragslauf: Wie viele Mahnstufen? Der Status «erlassen» ist vorgesehen; wer einen Beitrag erlassen darf, ist offen.
+- Welche Exportformate liefern Webling und ClubDesk tatsächlich? Mit echten, anonymisierten Exporten prüfen.
+- Aufbewahrungsfristen und Umfang der Anonymisierung beim Löschen von Personen, inklusive bereits erzeugter PDFs (Bescheinigungen, Rechnungen), die Namen enthalten.
+- Swiss GAAP FER 21: Mindestumfang für v2 mit einer Fachperson (Treuhand, Revision) klären.
+- Welche Lohnsoftware wird für die Schnittstelle unterstützt, und in welchem Format?
 
 ## Success Criteria
 
 - Ein Testverein mit rund 200 Kontakten ist per CSV importiert, inklusive Haushalten.
-- Eine Selbstpflege-Runde ist verschickt, Änderungen sind eingegangen und übernommen.
+- Ein Export aus Webling oder ClubDesk lässt sich ohne Nacharbeit (z.B. in Excel) ins CRM importieren, inklusive Spenden der Vorjahre.
+- Eine Selbstpflege-Runde ist verschickt, per Mail und per Brief, Änderungen sind eingegangen und übernommen.
 - Ein Jahreskontoauszug wird importiert: Zahlungen mit Referenz werden zu 100 % automatisch zugeordnet, ein zweiter Import derselben Datei erzeugt keine Duplikate.
-- Im zweiten Jahr ordnet das System über gelernte IBANs den Grossteil der Zahlungen ohne Referenz automatisch zu.
+- Über gelernte IBANs wird im zweiten Jahr bei mindestens 80 % der Zahlungen ohne Referenz der Kontakt automatisch erkannt (Zielwert, gemessen an echten, anonymisierten Kontoauszügen über zwei Jahre).
+- Teilzahlung, Überzahlung, Vorauszahlung und Rückbuchung werden wie beschrieben behandelt. Eine Rückbuchung nach ausgestellter Bescheinigung führt zu einer korrigierten Version.
+- Zwei doppelte Kontakte lassen sich zusammenführen, die Bescheinigung zeigt danach die richtige Summe.
 - Der Bescheinigungs-Lauf für 200 Empfänger dauert für die Kassierin unter 15 Minuten Arbeitszeit.
-- Die Installation läuft auf einem normalen Schweizer Webhosting, ohne Shell-Zugang.
+- Der Beitragslauf für 200 Mitglieder kostet die Kassierin unter 15 Minuten Arbeitszeit (der Versand selbst läuft danach im Hintergrund), bezahlte Beiträge werden über die Referenz zu 100 % automatisch als bezahlt markiert.
+- Nach einer zugeordneten Spende liegt ein Dankesbrief zum Versand bereit.
+- Die Startseite zeigt den nächsten fälligen Schritt des Jahresablaufs.
+- Auskunft und Löschen einer Person funktionieren, ohne die Buchhaltung zu verfälschen.
+- Installation, Update mit Migration und Backup laufen auf einem normalen Schweizer Webhosting ohne Shell-Zugang. Ein Versand an 200 Empfänger läuft innerhalb der Hoster-Limits durch.
 - Verwaltungsmasken und Selbstpflege-Seite erfüllen WCAG 2.2 AA.
-- Feature-Tests decken CSV-Import, Kontoimport, Zuordnung, Selbstpflege, Freigabe und Bescheinigungs-Lauf ab.
+- Feature-Tests decken CSV-Import, Kontoimport, Zuordnung inklusive Sonderfälle, Beitragslauf, Mahnungen, Selbstpflege, Freigabe, Bescheinigungs-Lauf, Dankesbrief, Jahreskalender, Versand-Warteschlange und Datenschutz-Funktionen ab.
 
 ## Distribution Plan
 
 - Quellcode öffentlich auf GitHub.
-- Release als fertiges Paket mit allen Abhängigkeiten, damit auf dem Hosting kein Paketmanager und kein Build nötig ist. Installation per Web-Installer (Datenbank-Zugang, erster Admin, Cron-Hinweis).
+- Release als fertiges Paket mit allen Abhängigkeiten, damit auf dem Hosting kein Paketmanager und kein Build nötig ist.
 - CI über GitHub Actions: Tests, danach Release-ZIP bei Tag.
 - Später optional ein Docker-Image für Selbsthoster mit VPS.
 
 ## Next Steps
 
-1. Tech-Stack entscheiden, dann Grundgerüst mit Testsetup und CI.
-2. Datenmodell: Migrationen, Models, Testdaten, `organisation_id` überall.
-3. Rollen, Rechte und Audit-Log.
-4. Verwaltungsmasken für Kontakte, Haushalte, Mitgliedschaften, Spenden.
-5. CSV-Import mit Zuordnung der Spalten und Dublettenprüfung.
-6. QR-Einzahlungsscheine mit Referenz.
-7. Kontoimport (camt.053/054), Zuordnung in drei Stufen, Prüfliste.
-8. Selbstpflege: Runde verschicken, öffentliche Seite, Freigabeliste.
-9. Bescheinigungs-Lauf: Vorschau, PDF, Mailversand, Sammel-PDF.
-10. Testinstallation auf einem Schweizer Webhosting.
+1. Tech-Stack entscheiden (inklusive Barrierefreiheits-Test), dann Grundgerüst mit Testsetup und CI.
+2. Web-Installer mit Prüfung des geschützten Speicherordners, Updates mit Migrationen über die Weboberfläche, Backup.
+3. Datenmodell: Migrationen, Models, Testdaten, `organisation_id` überall.
+4. Rollen, Rechte und Audit-Log.
+5. Verwaltungsmasken für Kontakte, Haushalte, Mitgliedschaften, Spenden; Kontakte zusammenführen; Organisationsdaten und Vorlagen.
+6. CSV-Import mit Zuordnung der Spalten und Dublettenprüfung, Vorlagen für Webling, ClubDesk und Excel.
+7. Versand-Warteschlange über Cron (Mail und Sammel-PDF).
+8. QR-Einzahlungsscheine mit Referenz.
+9. Kontoimport (camt.053/054), Zuordnung in drei Stufen, Sonderfälle, Prüfliste.
+10. Beitragslauf mit Mahnungen.
+11. Selbstpflege: Runde verschicken (Mail und Brief), öffentliche Seite, Freigabeliste.
+12. Bescheinigungs-Lauf: Vorschau, PDF, Mailversand, Sammel-PDF; Dankesbrief.
+13. Jahreskalender auf der Startseite.
+14. Datenschutz: Auskunft, Löschen und Anonymisieren.
+15. Testinstallation auf einem Schweizer Webhosting.

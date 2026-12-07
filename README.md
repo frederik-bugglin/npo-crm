@@ -1,21 +1,29 @@
 # npo-crm
 
-Ein Open-Source-CRM für kleine Vereine und Stiftungen in der Schweiz, in Deutschland und Österreich. Der Name ist ein Arbeitstitel.
+Ein Open-Source-CRM für Vereine und Stiftungen in der Schweiz, in Deutschland und Österreich. Der Name ist ein Arbeitstitel.
 
 **Stand:** in Planung, noch kein lauffähiger Code.
 
 ## Worum es geht
 
-In vielen kleinen Vereinen führt eine ehrenamtliche Kassierin die Mitglieder und Spenden in Excel. Zwei Arbeiten kosten jedes Jahr besonders viel Zeit:
+Viele Vereine und Stiftungen führen Mitglieder, Spenden und Finanzen in Excel oder in mehreren Programmen nebeneinander. Drei Arbeiten kosten jedes Jahr besonders viel Zeit:
 
 - **Im Januar:** Spendenbescheinigungen für das Vorjahr erstellen, meist per Serienbrief.
+- **Die Beiträge:** Rechnungen verschicken, Zahlungen abhaken, säumige Mitglieder mahnen.
 - **Das ganze Jahr:** veraltete Adressen und E-Mails nachführen.
 
-npo-crm soll diesen Jahresablauf übernehmen:
+npo-crm führt durch das Vereinsjahr und übernimmt diese Arbeiten:
 
-1. Im Dezember bekommen alle Mitglieder einen persönlichen Link und prüfen ihre Daten selbst, ohne Login. Änderungen gelten erst, wenn die Kassierin sie übernimmt.
+1. Im Dezember bekommen alle Mitglieder einen persönlichen Link und prüfen ihre Daten selbst, ohne Login. Änderungen gelten erst, wenn sie im Verein jemand übernimmt.
 2. Spenden und Beiträge kommen per Kontoauszug (camt.053/054) ins System. Mit QR-Einzahlungsscheinen ordnet es die Zahlungen automatisch zu.
 3. Im Januar erzeugt das System die Spendenbescheinigungen als PDF und verschickt sie per Mail.
+4. Danach gehen die Beitragsrechnungen raus, offene Beiträge werden gemahnt.
+
+## Geplante Versionen
+
+- **v1 Jahresablauf:** Selbstpflege der Mitglieder, Zahlungsimport, Spendenbescheinigungen, Beitragslauf mit Mahnungen, Umzug aus Webling, ClubDesk oder Excel.
+- **v2 Vereinsjahr komplett:** Mitgliederversammlung, Buchhaltung, Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe, Spendenaufrufe, Dokumente.
+- **v3 Grössere Organisationen:** Budget und Controlling, Stiftungsfundraising mit Reporting, Personal, Räume und Ressourcen.
 
 ## Leitplanken
 
@@ -24,13 +32,9 @@ npo-crm soll diesen Jahresablauf übernehmen:
 - **Datenschutz:** nach revDSG und DSGVO, mit Audit-Log für Änderungen an Personendaten.
 - **Barrierefrei:** WCAG 2.2 AA.
 
-## Bewusst nicht in der ersten Version
-
-Pipeline und Deals, Kampagnen, Newsletter, Ehrenamt-Einsätze, direkte Bankanbindung, SEPA, Bescheinigungen für Deutschland und Österreich, Mitglieder-Login.
-
 ## Mehr dazu
 
-Das ganze Konzept mit Datenmodell und offenen Fragen steht in [docs/designs/npo-crm-fundament.md](docs/designs/npo-crm-fundament.md).
+Das ganze Konzept mit Roadmap, Datenmodell und offenen Fragen steht in [docs/designs/npo-crm-fundament.md](docs/designs/npo-crm-fundament.md).
 
 ## Lizenz
 
