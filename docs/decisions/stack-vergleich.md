@@ -1,6 +1,6 @@
 # Stack-Vergleich
 
-Stand: 2026-12-07. Entwurf, noch nicht entschieden.
+Stand: 2026-12-07. Oberfläche entschieden (Inertia, React, shadcn/ui, Radix UI, Tailwind), Backend Laravel als Favorit, Probeinstallation läuft.
 
 ## Ausgangslage
 
@@ -48,11 +48,11 @@ Folgen für das Design: Der Versand muss über SMTP laufen und in kleinen Pakete
 - **Shared Hosting:** Eine React-Oberfläche wird vor dem Release gebaut und als fertige Dateien ausgeliefert, auf dem Server braucht es kein Node.
 - **Preis:** Mit Inertia und shadcn muss jede Liste, jeder Filter und jedes Formular selbst gebaut werden. Filament liefert sie fertig.
 
-Daraus folgt: Filament ist der Favorit, Laravel mit Inertia, React, shadcn/ui und Radix UI der Plan B, falls Filament den Barrierefreiheits-Test nicht besteht.
+**Entscheid (2026-12-07):** Die Oberfläche wird mit Laravel, Inertia, React, shadcn/ui, Radix UI und Tailwind gebaut. Filament ist verworfen: Ein Prototyp mit derselben Kontaktliste in beiden Varianten hat gezeigt, dass Bedienung und Aufbau der Filament-Masken nicht zum angestrebten Produkt passen. Der höhere Aufwand für eigene Masken ist bewusst in Kauf genommen. Er wird mit wiederverwendbaren Bausteinen (Liste mit Suche, Filter, Sortierung und Seitenwechsel; Formular mit Fehlerübersicht; Bestätigungsdialog) klein gehalten.
 
 ### Barrierefreiheits-Test
 
-Dieselben zwei Masken in beiden Varianten, mit denselben Daten:
+Ursprünglich als Vergleich beider Varianten geplant. Nach dem Entscheid gilt er nur noch für die React-Variante und wird zur Abnahme der wiederverwendbaren Bausteine. Zwei Masken mit realistischen Daten:
 
 1. **Kontaktliste** mit Suche, Filter, Sortierung, Seitenwechsel und Aktion pro Zeile
 2. **Kontaktformular** mit Pflichtfeldern, Auswahlfeld, Datum und Validierungsfehlern, dazu ein Bestätigungsdialog (Löschen)
@@ -62,14 +62,16 @@ Geprüft wird gegen WCAG 2.2 AA:
 - **Automatisch:** axe-core gegen jede Maske und jeden Zustand (leer, gefüllt, mit Fehlern, Dialog offen)
 - **Von Hand:** nur Tastatur (Reihenfolge, sichtbarer Fokus, kein Fokusverlust nach Aktionen, Dialog hält und gibt den Fokus zurück), VoiceOver (Namen, Rollen, Fehlermeldungen werden angesagt, Tabellenkopf), Zoom 200 % und 320 px Breite, Kontraste, Zielgrösse 24 × 24 px
 
-Bewertet wird nach Anzahl und Schwere der Verstösse und danach, wie aufwendig die Korrektur in der jeweiligen Variante ist. Kleine, gut korrigierbare Mängel bei Filament sprechen nicht gegen Filament.
+Jeder Verstoss wird im betroffenen Baustein behoben, damit alle Masken, die ihn verwenden, davon profitieren.
 
 ## Einschätzung
 
-Django scheidet unter der Leitplanke praktisch aus. Unter den PHP-Varianten passt **Laravel mit Filament** am besten: Betrieb ohne Shell und Warteschlange mit einem Cron sind gelöst, die Verwaltungsmasken entstehen mit wenig Aufwand. Das Risiko liegt bei der Barrierefreiheit.
+Django scheidet unter der Leitplanke praktisch aus. Laravel löst Betrieb ohne Shell und Warteschlange mit einem Cron. Für die Oberfläche ist **Inertia mit React, shadcn/ui und Radix UI** entschieden (siehe oben), Filament ist verworfen.
 
-Offen vor dem Entscheid:
+Erste Ergebnisse aus der Probeinstallation in `deploy/shared-hosting-sim/`: Laravel lief nur mit hochgeladenen Dateien. Migration und Testdaten liefen über eine geschützte Adresse im Browser. Diese Adresse muss ausserhalb der Session-Middleware liegen, weil die Tabelle für die Sessions erst dabei entsteht.
 
-1. **Barrierefreiheits-Test:** eine typische Filament-Maske (Kontaktliste, Formular, Prüfliste) mit Tastatur, Screenreader und automatischem Test gegen WCAG 2.2 AA prüfen. Fällt der Test schlecht aus, bleibt Laravel mit eigener Oberfläche.
-2. **Probeinstallation in einer Shared-Hosting-Umgebung:** Laravel ohne Shell installieren, aktualisieren und migrieren, Cron als URL-Aufruf, Speicher-Symlink ersetzen. Die Umgebung dafür liegt unter `deploy/shared-hosting-sim/`.
-3. **Ein echtes Hosting-Konto:** die Probeinstallation einmal bei einem Schweizer Hoster wiederholen.
+Noch offen:
+
+1. **Barrierefreiheits-Test** der React-Bausteine gegen WCAG 2.2 AA (automatisch und von Hand)
+2. **Rest der Probeinstallation:** Upload mit einem SFTP-Programm, Update mit neuer Migration, Cron als URL-Aufruf, Ersatz für den Speicher-Symlink
+3. **Ein echtes Hosting-Konto:** die Probeinstallation einmal bei einem Schweizer Hoster wiederholen
