@@ -1,0 +1,9 @@
+.DS_Store
+.env*
+.context/
+.claude/worktrees/
+.claude/settings.local.json
+
+# Internal working notes, kept local only
+CLAUDE.md
+TODO.md
