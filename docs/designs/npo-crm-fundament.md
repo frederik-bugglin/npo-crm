@@ -19,7 +19,7 @@ Die Arbeit verschiebt sich von der Kassierin zum System und zu den Mitgliedern s
 - **Schweiz zuerst:** CHF, Schweizer Spendenbescheinigung, Sprache de-CH. Deutschland und Österreich später.
 - **Datenschutz:** revDSG (CH) und DSGVO (DE/AT). Audit-Log für Änderungen an Personendaten, Export der eigenen Daten möglich.
 - **Barrierefreiheit:** WCAG 2.2 AA für Verwaltungsmasken und die öffentliche Selbstpflege-Seite.
-- **Open Source:** Lizenz voraussichtlich AGPL-3.0 (noch offen).
+- **Open Source:** Lizenz AGPL-3.0. Wer das CRM verändert und als Dienst anbietet, muss den Quellcode offenlegen.
 
 ## Premises
 
@@ -85,7 +85,6 @@ Pipeline und Deals, Kampagnen, Newsletter, Ehrenamt-Einsätze, direkte Bankanbin
 
 - **Tech-Stack.** Kandidaten: Laravel mit Filament (läuft auf normalem Webhosting, fertige Verwaltungsmasken) oder Django mit HTMX (starkes Admin und Lokalisierung, braucht aber VPS oder Docker). Entscheidend ist, wie hart die Leitplanke «normales Webhosting» gilt.
 - Produktname.
-- Lizenz: AGPL-3.0 oder eine freizügigere Lizenz (MIT)?
 - Formale Anforderungen an Spendenbescheinigungen in der Schweiz: Es gibt keine einheitliche Vorlage, die kantonalen Steuerverwaltungen haben eigene Praxis. Mindestinhalte vor der PDF-Vorlage klären.
 - Mailversand: über den SMTP-Zugang des Vereins (Standard auf Webhosting) oder optional über einen Dienst?
 - Wie lange gilt ein Selbstpflege-Link, und was passiert mit Daten aus abgelaufenen Anfragen?
