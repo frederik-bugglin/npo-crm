@@ -36,6 +36,7 @@ Die Monate sind Vorschläge, jeder Verein legt seinen Kalender selbst fest. Neue
 - **Schweiz zuerst:** CHF, Schweizer Spendenbescheinigung, Sprache de-CH. Deutschland und Österreich später.
 - **Datenschutz:** revDSG (CH) und DSGVO (DE/AT). Audit-Log für Änderungen an Personendaten, Auskunft (Export der Daten einer Person), Löschen bzw. Anonymisieren, Aufbewahrungsfristen für Buchhaltungsdaten.
 - **Barrierefreiheit:** WCAG 2.2 AA für Verwaltungsmasken und die öffentliche Selbstpflege-Seite.
+- **Mobil nutzbar:** Die ganze Anwendung funktioniert auf dem Smartphone, ab 320 px Breite und ohne seitliches Scrollen der Seite (WCAG 1.4.10). Mobile first gestaltet: Listen werden auf schmalen Bildschirmen zu Karten, Navigation und Filter klappen ein, Bedienelemente sind mindestens 24 × 24 px gross. Gilt für Verwaltung und Selbstpflege gleichermassen, weil Vorstand und Kasse oft unterwegs arbeiten.
 - **Open Source:** Lizenz AGPL-3.0. Wer das CRM verändert und als Dienst anbietet, muss den Quellcode offenlegen.
 
 ## Premises
@@ -207,7 +208,7 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 
 ## Open Questions
 
-- **Tech-Stack.** Kandidaten: Laravel mit Filament oder Django mit HTMX. Zielkonflikt: Django läuft auf normalem Shared Hosting meist nicht, die Leitplanke würde also nur mit PHP eingehalten. Teil der Wahl ist ein Test, ob die Verwaltungsoberfläche WCAG 2.2 AA erreicht (Filament garantiert das nicht von sich aus).
+- **Tech-Stack.** Stand und Begründung in `docs/decisions/stack-vergleich.md`: Laravel mit Inertia und React, Filament verworfen. Offen ist die Komponentenbibliothek (shadcn/ui mit Radix oder IBM Carbon), geprüft an Barrierefreiheit und Bedienung auf dem Smartphone.
 - Haushalts-Bescheinigungen: Welche Spenden fasst eine Bescheinigung pro Haushalt zusammen, und was gilt bei Änderungen im Haushalt während des Jahres?
 - Beitrag bei Eintritt während des Jahres: voller Betrag oder anteilig?
 - Produktname.
@@ -245,6 +246,7 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 - Auskunft und Löschen einer Person funktionieren, ohne die Buchhaltung zu verfälschen.
 - Installation, Update mit Migration und Backup laufen auf einem normalen Schweizer Webhosting ohne Shell-Zugang. Ein Versand an 200 Empfänger läuft innerhalb der Hoster-Limits durch.
 - Verwaltungsmasken und Selbstpflege-Seite erfüllen WCAG 2.2 AA.
+- Alle v1-Abläufe (Kontakt suchen und bearbeiten, Prüfliste, Freigaben, Bescheinigungs-Lauf starten) lassen sich auf einem Smartphone mit 390 px Breite vollständig erledigen.
 - Feature-Tests decken CSV-Import, Kontoimport, Zuordnung inklusive Sonderfälle, Beitragslauf, Mahnungen, Selbstpflege, Freigabe, Bescheinigungs-Lauf, Dankesbrief, Jahreskalender, Versand-Warteschlange und Datenschutz-Funktionen ab.
 
 ## Distribution Plan

@@ -31,6 +31,7 @@ npo-crm führt durch das Vereinsjahr und übernimmt diese Arbeiten:
 - **Schweiz zuerst:** CHF und Schweizer Spendenbescheinigung. Deutschland (Zuwendungsbestätigung, SEPA) und Österreich folgen später.
 - **Datenschutz:** nach revDSG und DSGVO, mit Audit-Log für Änderungen an Personendaten.
 - **Barrierefrei:** WCAG 2.2 AA.
+- **Mobil:** funktioniert vollständig auf dem Smartphone, nicht nur am Computer.
 
 ## Mehr dazu
 
