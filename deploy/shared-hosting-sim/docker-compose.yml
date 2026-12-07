@@ -1,0 +1,69 @@
+# Shared-hosting simulation for test installations.
+# Mimics a typical Swiss shared hosting plan: Apache + PHP with tight limits,
+# MariaDB, cron, SFTP-only upload user (no shell), outgoing mail caught locally.
+# Ports bind to BIND_IP only (set in .env), never to all interfaces.
+
+name: npo-crm-sim
+
+services:
+  web:
+    build: ./web
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APACHE_DOCUMENT_ROOT: ${DOCUMENT_ROOT:-/home/site/www/public}
+    volumes:
+      - site:/home/site
+      - ./config/crontab:/config/crontab:ro
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${WEB_PORT:-8081}:80"
+    depends_on:
+      - db
+      - mail
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-site}
+      MARIADB_USER: ${DB_USER:-site}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD in .env setzen}
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db:/var/lib/mysql
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  sftp:
+    image: atmoz/sftp:alpine
+    restart: unless-stopped
+    # User "site" with uid/gid 33 (www-data) so uploads are readable by Apache.
+    command: "site:${SFTP_PASSWORD:?SFTP_PASSWORD in .env setzen}:33:33"
+    volumes:
+      - site:/home/site
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${SFTP_PORT:-2222}:22"
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+
+  mail:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${MAIL_UI_PORT:-8025}:8025"
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+volumes:
+  site:
+  db:

@@ -1,0 +1,29 @@
+# Shared-Hosting-Simulation
+
+Testumgebung, die ein typisches Schweizer Shared-Hosting-Paket nachbildet. Damit lässt sich prüfen, ob das CRM ohne Shell-Zugang installiert, aktualisiert und betrieben werden kann.
+
+| Dienst | Zweck | Port |
+|---|---|---|
+| web | Apache mit PHP 8.4, Limits wie beim Hoster (128 MB, 30 s, Shell-Funktionen gesperrt), Cron | 8081 |
+| db | MariaDB 11.4 | nur intern, Host `db` |
+| sftp | Upload-Benutzer `site`, nur SFTP, keine Shell | 2222 |
+| mail | fängt alle ausgehenden Mails ab (Weboberfläche) | 8025 |
+
+## Starten
+
+1. `env.example` nach `.env` kopieren, `BIND_IP` auf die LAN-Adresse des Testservers setzen, Passwörter eintragen.
+2. `docker compose up -d --build`
+3. Im Browser `http://<BIND_IP>:8081` öffnen.
+
+## Wie beim Hoster arbeiten
+
+- **Hochladen:** per SFTP als `site` auf Port 2222, Zielordner `www/`. Webroot ist `www/public` (in `.env` änderbar).
+- **Datenbank:** Host `db`, Name, Benutzer und Passwort aus `.env`.
+- **Cron:** Einträge in `config/crontab`, danach `docker compose restart web`.
+- **Mails:** Mail-Server `mail`, Port 1025, ohne Anmeldung. Gesendete Mails erscheinen unter Port 8025.
+- **Kein Shell-Zugang:** Für den Test gilt, dass nur SFTP und der Browser benutzt werden.
+- **Strengere Hoster nachstellen:** Manche Hoster sperren auch `symlink` (wichtig für Laravels `storage:link`). Dafür `symlink` in `web/php.ini` bei `disable_functions` ergänzen und neu bauen.
+
+## Entfernen
+
+`docker compose down -v` entfernt Container und alle Daten der Simulation.
