@@ -63,7 +63,7 @@ Das Datenmodell für die Kernobjekte wird vollständig und sauber angelegt, die 
 - **Haushalt:** fasst Personen für Post und Bescheinigung zusammen («Familie Müller-Brunner»).
 - **Beziehung:** Kontakt zu Kontakt (z.B. Ansprechperson einer Firma).
 - **Mitgliedschaft:** Kontakt, Typ (z.B. Einzel, Familie, Gönner), Beitrag, Beginn, Ende. Pro Typ ist festgelegt, ob der Beitrag in die Spendenbescheinigung zählt.
-- **Spende:** Kontakt, Betrag (CHF), Datum, Zahlungsart, Zweck/Fonds, optionaler Vermerk, Herkunft (manuell, CSV oder Bankbuchung), Dankesbrief (vorgeschlagen, verschickt, nicht nötig).
+- **Spende:** Kontakt, Betrag (CHF), Datum, Zahlungsart, Zweck/Fonds, optionaler Vermerk, Herkunft (manuell, CSV, Bankbuchung oder Zahlungsanbieter mit Transaktions-ID), Dankesbrief (vorgeschlagen, verschickt, nicht nötig).
 - **Bankverbindung:** IBAN zu einem Kontakt, entsteht beim ersten manuellen Zuordnen einer Zahlung und dient danach der automatischen Zuordnung.
 - **Kontoimport und Bankbuchung:** hochgeladene camt-Datei sowie jede Buchung daraus mit eindeutiger Bankreferenz, Gutschrift oder Belastung, Betrag, Valuta, Gegenpartei (Name, Adresse, IBAN), Referenz, Mitteilung und Zuordnungsstatus (automatisch, vorgeschlagen, bestätigt, ignoriert). Belastungen werden in v1 gespeichert, aber nicht verbucht. Ausnahme: Rückbuchungen und Rückerstattungen landen in der Prüfliste (siehe Zahlungsimport). Die Buchhaltung in v2 übernimmt alle Belastungen, ohne neu zu importieren.
 - **Einzahlungsschein:** QR-Einzahlungsschein für einen Kontakt und Zweck, mit strukturierter Referenz.
@@ -123,7 +123,8 @@ Spenden und Beiträge kommen vom Postkonto ins CRM, ohne dass die Kassierin sie 
    - **Vorauszahlung** für das Folgejahr: Die Kassierin markiert sie in der Prüfliste als Guthaben, der nächste Beitragslauf verrechnet sie.
    - **Rückbuchung** (z.B. Rückerstattung, Retoure): kommt als Belastung oder Retoure in die Prüfliste, die Kassierin ordnet sie der ursprünglichen Gutschrift zu und hebt diese damit auf. Betrifft sie einen Beitrag, geht die Beitragsrechnung zurück auf «offen» oder «teilweise bezahlt» und kann wieder gemahnt werden. Eine automatische Zuordnung von Rückbuchungen gibt es in v1 nicht.
 5. **Prüfliste:** Alles ohne sichere Zuordnung landet in einer Liste mit Vorschlägen. Die Kassierin bestätigt, wählt einen anderen Kontakt, legt einen neuen Kontakt an, teilt in Beitrag und Spende auf oder markiert die Buchung als «keine Spende». Beim Bestätigen merkt sich das System die IBAN.
-6. **Sammelgutschriften** (z.B. TWINT, Spendenplattformen) werden erkannt, soweit möglich, und als Prüffall markiert, nicht aufgeteilt.
+6. **Zahlungsanbieter** (z.B. RaiseNow, Payrexx, Stripe, PayPal, Datatrans; TWINT läuft meist über einen dieser Anbieter): Das CRM holt die einzelnen Online-Spenden samt Spenderdaten per API oder CSV-Export ab, per Cron statt Webhook, damit es auf Shared Hosting funktioniert. Jede Spende wird wie eine Bankbuchung zugeordnet (Kontakt über E-Mail, Name und Adresse, im Zweifel Prüfliste). Bereits importierte Transaktionen werden über ihre ID erkannt. Die Sammelgutschrift des Anbieters auf dem Konto wird den importierten Einzelspenden zugeordnet, Gebühren werden als Differenz ausgewiesen.
+7. **Sammelgutschriften ohne Anbieterdaten** (z.B. ein Anbieter ohne Anbindung) werden erkannt, soweit möglich, und als Prüffall markiert.
 
 Abgleich und Prüfliste folgen demselben Prinzip wie die Selbstpflege: Das System schlägt vor, ein Mensch entscheidet, und jede Entscheidung steht im Audit-Log.
 
@@ -150,13 +151,13 @@ Jede Version ist für sich nutzbar. Eine spätere Version baut auf den Daten der
 
 | Version | Ziel | Inhalt |
 |---|---|---|
-| **v1** Jahresablauf | Spendenbescheinigungen, Beiträge und Adresspflege laufen ohne Excel | Selbstpflege-Runde, Zahlungsimport mit QR-Einzahlungsscheinen, Spendenbescheinigungen, Beitragslauf mit Mahnungen, Dankesbrief, Umzug-Import, Kontakte zusammenführen, eigenes Erscheinungsbild für alle Belege, Jahreskalender, Datenschutz-Funktionen |
-| **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Mitgliederversammlung (Einladung, Anmeldung über Link, Präsenzliste), Buchhaltung mit Rechnungsbelegen und Spesenabrechnungen (Scannen, Kontieren), Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite |
+| **v1** Jahresablauf | Spendenbescheinigungen, Beiträge und Adresspflege laufen ohne Excel | Selbstpflege-Runde, Zahlungsimport mit QR-Einzahlungsscheinen, Import von Zahlungsanbietern (RaiseNow, TWINT über Anbieter u.a.), Spendenbescheinigungen, Beitragslauf mit Mahnungen, Dankesbrief, Umzug-Import, Kontakte zusammenführen, eigenes Erscheinungsbild für alle Belege, Jahreskalender, Datenschutz-Funktionen |
+| **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Mitgliederversammlung (Einladung, Anmeldung über Link, Präsenzliste), Buchhaltung mit Rechnungsbelegen und Spesenabrechnungen (Scannen, Kontieren), Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, eigenes Spendenformular für die Vereinswebsite (Zahlung über die angebundenen Anbieter), Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite, Nextcloud-Anbindung (optional) |
 | **v3** Grössere NPO | Stiftungen und NPO mit Personal und Projekten | Budget und Controlling mit Projekten, Stiftungsfundraising (Anträge, Projektbeschriebe, Reporting an Geldgeberinnen), Personalverwaltung, Raum- und Ressourcenverwaltung, Honorare mit Schnittstelle zur Lohnsoftware, Anbindung an DocuSeal zum Signieren von PDFs |
 
 **Später, noch ohne Version:** Deutschland und Österreich (EUR, SEPA, Zuwendungs- und Spendenbestätigung), Mehrmandanten-Oberfläche, Mitglieder-Login.
 
-**Nicht geplant:** Pipeline und Deals, Ehrenamt-Einsätze, direkte Bankanbindung (EBICS), automatisches Aufteilen von Sammelgutschriften, eigene Lohnbuchhaltung.
+**Nicht geplant:** Pipeline und Deals, Ehrenamt-Einsätze, direkte Bankanbindung (EBICS), Aufteilen von Sammelgutschriften ohne Anbieterdaten, eigene Lohnbuchhaltung.
 
 ### Buchhaltung (v2)
 
@@ -169,6 +170,16 @@ Doppelte Buchhaltung als einziges Buchungsmodell, mit einer einfachen Ansicht f�
 - **Kontieren:** Das System schlägt Konto und gegebenenfalls Fonds oder Kostenstelle vor, gelernt aus früheren Belegen desselben Rechnungsstellers. Ein Mensch bestätigt, wie bei der Zahlungszuordnung.
 - **Texterkennung (optional):** Belege ohne QR-Code, zum Beispiel Kassenzettel, lassen sich über einen externen Texterkennungsdienst auslesen. Auf normalem Webhosting ist Texterkennung lokal meist nicht möglich. Der Dienst ist standardmässig aus, muss vom Verein bewusst eingeschaltet werden und erhält nur das Belegbild. Ohne Dienst werden solche Belege von Hand erfasst.
 - **Aufbewahrung:** Belege werden mit der Buchung verknüpft und gemäss Aufbewahrungsfrist unveränderlich abgelegt.
+
+### Nextcloud-Anbindung (v2, optional)
+
+Viele Vereine betreiben bereits eine Nextcloud. Wer eine hat, verbindet sie mit dem CRM. Alle Teile sind einzeln einschaltbar, ohne Nextcloud funktioniert das CRM unverändert.
+
+- **Dokumente und Belege:** Bescheinigungen, Rechnungen, Belege und die Dokumentenablage werden zusätzlich oder ausschliesslich in einem Nextcloud-Ordner des Vereins abgelegt (WebDAV). Das entlastet auch den Speicherplatz auf dem Webhosting.
+- **Anmeldung:** Benutzerinnen melden sich mit ihrem Nextcloud-Konto an (OpenID Connect). Rollen und Rechte bleiben im CRM.
+- **Kalender:** Jahreskalender, Mitgliederversammlung und später Raumreservationen erscheinen als Nextcloud-Kalender (CalDAV).
+- **Kontakte:** ausgewählte Kontakte (z.B. Vorstand, Gremien) als Adressbuch (CardDAV). Welche Kontakte und Felder synchronisiert werden, legt der Verein fest. Standardmässig wird nichts übertragen, weil Personendaten damit das CRM verlassen.
+- **Belege einreichen:** Ehrenamtliche legen Spesenbelege in einen freigegebenen Nextcloud-Ordner. Das CRM holt sie per Cron ab und legt sie als Spesenabrechnung zur Prüfung vor.
 
 ### Jahresrechnung nach Swiss GAAP FER 21 (v2)
 
@@ -212,6 +223,8 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 - Aufbewahrungsfristen und Umfang der Anonymisierung beim Löschen von Personen, inklusive bereits erzeugter PDFs (Bescheinigungen, Rechnungen), die Namen enthalten.
 - Swiss GAAP FER 21: Mindestumfang für v2 mit einer Fachperson (Treuhand, Revision) klären.
 - Welche Lohnsoftware wird für die Schnittstelle unterstützt, und in welchem Format?
+- Zahlungsanbieter: Welche zuerst (Vorschlag: RaiseNow und Payrexx wegen TWINT und Verbreitung in der Schweiz)? Wie werden API-Schlüssel sicher gespeichert? Liefern alle Anbieter genug Spenderdaten (Adresse) für eine Bescheinigung?
+- Nextcloud (v2): Synchronisation in beide Richtungen oder nur vom CRM zur Nextcloud (Kalender, Kontakte)? Welche Nextcloud-Versionen werden unterstützt? Wie werden Zugangsdaten sicher gespeichert (App-Passwort)?
 - Belege und Spesen (v2): Welcher Texterkennungsdienst kommt in Frage (Datenstandort, Kosten, Vertrag zur Auftragsbearbeitung)? Wie reichen Ehrenamtliche Spesen ein, zum Beispiel über einen persönlichen Link ohne Login oder per Mail? Sollen offene Rechnungen als Zahlungsdatei (pain.001) für das E-Banking exportiert werden?
 
 ## Success Criteria
@@ -220,6 +233,7 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 - Ein Export aus Webling oder ClubDesk lässt sich ohne Nacharbeit (z.B. in Excel) ins CRM importieren, inklusive Spenden der Vorjahre.
 - Eine Selbstpflege-Runde ist verschickt, per Mail und per Brief, Änderungen sind eingegangen und übernommen.
 - Ein Jahreskontoauszug wird importiert: Zahlungen mit Referenz werden zu 100 % automatisch zugeordnet, ein zweiter Import derselben Datei erzeugt keine Duplikate.
+- Online-Spenden eines Zahlungsanbieters erscheinen mit Spenderdaten im CRM und auf der Bescheinigung. Die Sammelgutschrift auf dem Konto ist den Einzelspenden zugeordnet, die Gebühren sind ausgewiesen.
 - Über gelernte IBANs wird im zweiten Jahr bei mindestens 80 % der Zahlungen ohne Referenz der Kontakt automatisch erkannt (Zielwert, gemessen an echten, anonymisierten Kontoauszügen über zwei Jahre).
 - Teilzahlung, Überzahlung, Vorauszahlung und Rückbuchung werden wie beschrieben behandelt. Eine Rückbuchung nach ausgestellter Bescheinigung führt zu einer korrigierten Version.
 - Zwei doppelte Kontakte lassen sich zusammenführen, die Bescheinigung zeigt danach die richtige Summe.
@@ -250,7 +264,7 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 6. CSV-Import mit Zuordnung der Spalten und Dublettenprüfung, Vorlagen für Webling, ClubDesk und Excel.
 7. Versand-Warteschlange über Cron (Mail und Sammel-PDF).
 8. QR-Einzahlungsscheine mit Referenz.
-9. Kontoimport (camt.053/054), Zuordnung in drei Stufen, Sonderfälle, Prüfliste.
+9. Kontoimport (camt.053/054), Zuordnung in drei Stufen, Sonderfälle, Prüfliste; Import von Zahlungsanbietern mit Zuordnung der Sammelgutschriften.
 10. Beitragslauf mit Mahnungen.
 11. Selbstpflege: Runde verschicken (Mail und Brief), öffentliche Seite, Freigabeliste.
 12. Bescheinigungs-Lauf: Vorschau, PDF, Mailversand, Sammel-PDF; Dankesbrief.
