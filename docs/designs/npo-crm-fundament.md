@@ -138,8 +138,8 @@ Jede Version ist für sich nutzbar. Eine spätere Version baut auf den Daten der
 | Version | Ziel | Inhalt |
 |---|---|---|
 | **v1** Jahresablauf | Spendenbescheinigungen, Beiträge und Adresspflege laufen ohne Excel | Selbstpflege-Runde, Zahlungsimport mit QR-Einzahlungsscheinen, Spendenbescheinigungen, Beitragslauf mit Mahnungen, Dankesbrief, Umzug-Import, Kontakte zusammenführen, Jahreskalender, Datenschutz-Funktionen |
-| **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Mitgliederversammlung (Einladung, Anmeldung über Link, Präsenzliste), Buchhaltung, Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite |
-| **v3** Grössere NPO | Stiftungen und NPO mit Personal und Projekten | Budget und Controlling mit Projekten, Stiftungsfundraising (Anträge, Projektbeschriebe, Reporting an Geldgeberinnen), Personalverwaltung, Raum- und Ressourcenverwaltung, Spesen und Honorare mit Schnittstelle zur Lohnsoftware, Anbindung an DocuSeal zum Signieren von PDFs |
+| **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Mitgliederversammlung (Einladung, Anmeldung über Link, Präsenzliste), Buchhaltung mit Rechnungsbelegen und Spesenabrechnungen (Scannen, Kontieren), Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite |
+| **v3** Grössere NPO | Stiftungen und NPO mit Personal und Projekten | Budget und Controlling mit Projekten, Stiftungsfundraising (Anträge, Projektbeschriebe, Reporting an Geldgeberinnen), Personalverwaltung, Raum- und Ressourcenverwaltung, Honorare mit Schnittstelle zur Lohnsoftware, Anbindung an DocuSeal zum Signieren von PDFs |
 
 **Später, noch ohne Version:** Deutschland und Österreich (EUR, SEPA, Zuwendungs- und Spendenbestätigung), Mehrmandanten-Oberfläche, Mitglieder-Login.
 
@@ -148,6 +148,14 @@ Jede Version ist für sich nutzbar. Eine spätere Version baut auf den Daten der
 ### Buchhaltung (v2)
 
 Doppelte Buchhaltung als einziges Buchungsmodell, mit einer einfachen Ansicht für Organisationen ohne Buchhaltungskenntnisse (Einnahmen, Ausgaben, Vermögen). Wer nur die einfache Ansicht nutzt, merkt von Soll und Haben nichts. So gibt es später keine Umstellung von einfacher auf doppelte Buchhaltung. Bankbuchungen (Gutschriften und Belastungen), Spenden und Beiträge aus v1 werden zu Buchungssätzen. Die Revision erhält einen zeitlich begrenzten Lesezugang auf Buchungen und Belege.
+
+### Rechnungsbelege und Spesen (v2)
+
+- **Rechnungsbelege:** Eingehende Rechnungen werden als Foto oder PDF hochgeladen. Bei Schweizer QR-Rechnungen liest das System den QR-Code aus (Rechnungssteller, IBAN, Betrag, Referenz) und füllt den Beleg vor. Die Rechnung ist danach offen, bis der Zahlungsimport die passende Belastung findet.
+- **Spesenabrechnungen:** Spesen von Ehrenamtlichen und Angestellten mit Belegen (Foto oder PDF), Freigabe durch eine berechtigte Person, danach Auszahlung und Verbuchung.
+- **Kontieren:** Das System schlägt Konto und gegebenenfalls Fonds oder Kostenstelle vor, gelernt aus früheren Belegen desselben Rechnungsstellers. Ein Mensch bestätigt, wie bei der Zahlungszuordnung.
+- **Texterkennung (optional):** Belege ohne QR-Code, zum Beispiel Kassenzettel, lassen sich über einen externen Texterkennungsdienst auslesen. Auf normalem Webhosting ist Texterkennung lokal meist nicht möglich. Der Dienst ist standardmässig aus, muss vom Verein bewusst eingeschaltet werden und erhält nur das Belegbild. Ohne Dienst werden solche Belege von Hand erfasst.
+- **Aufbewahrung:** Belege werden mit der Buchung verknüpft und gemäss Aufbewahrungsfrist unveränderlich abgelegt.
 
 ### Jahresrechnung nach Swiss GAAP FER 21 (v2)
 
@@ -161,9 +169,9 @@ Anträge an Stiftungen und andere Geldgeberinnen mit Projektbeschrieb, Budget, F
 
 Schlank: Stammdaten, Verträge, Pensum, Ferien. Personaldaten sind besonders schützenswert und nur für eine eigene Rolle sichtbar. Löhne werden nicht im CRM berechnet.
 
-### Spesen, Honorare und Lohn (v3)
+### Honorare und Lohn (v3)
 
-Spesen und Honorare (z.B. für Trainerinnen oder Referenten) werden im CRM erfasst, freigegeben und verbucht. Schweizer Löhne mit Sozialversicherungen, BVG, Quellensteuer, Lohnausweis und Swissdec-Meldung bleiben in einer spezialisierten Lohnsoftware. Das CRM übergibt die Stammdaten per Export und übernimmt die Lohnbuchungen in die Buchhaltung.
+Honorare (z.B. für Trainerinnen oder Referenten) werden im CRM erfasst, freigegeben und verbucht. Spesen kommen bereits mit v2. Schweizer Löhne mit Sozialversicherungen, BVG, Quellensteuer, Lohnausweis und Swissdec-Meldung bleiben in einer spezialisierten Lohnsoftware. Das CRM übergibt die Stammdaten per Export und übernimmt die Lohnbuchungen in die Buchhaltung.
 
 ### Raum- und Ressourcenverwaltung (v3)
 
@@ -190,6 +198,7 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 - Aufbewahrungsfristen und Umfang der Anonymisierung beim Löschen von Personen, inklusive bereits erzeugter PDFs (Bescheinigungen, Rechnungen), die Namen enthalten.
 - Swiss GAAP FER 21: Mindestumfang für v2 mit einer Fachperson (Treuhand, Revision) klären.
 - Welche Lohnsoftware wird für die Schnittstelle unterstützt, und in welchem Format?
+- Belege und Spesen (v2): Welcher Texterkennungsdienst kommt in Frage (Datenstandort, Kosten, Vertrag zur Auftragsbearbeitung)? Wie reichen Ehrenamtliche Spesen ein, zum Beispiel über einen persönlichen Link ohne Login oder per Mail? Sollen offene Rechnungen als Zahlungsdatei (pain.001) für das E-Banking exportiert werden?
 
 ## Success Criteria
 
