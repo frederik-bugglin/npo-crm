@@ -19,6 +19,7 @@ rand() { tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 24; }
 sed -e "s/^BIND_IP=.*/BIND_IP=$1/" \
     -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(rand)/" \
     -e "s/^SFTP_PASSWORD=.*/SFTP_PASSWORD=$(rand)/" \
+    -e "s/^MAIL_UI_PASSWORD=.*/MAIL_UI_PASSWORD=$(rand)/" \
     env.example > .env
 chmod 600 .env
 echo ".env created for $1"

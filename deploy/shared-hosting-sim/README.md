@@ -20,7 +20,7 @@ Testumgebung, die ein typisches Schweizer Shared-Hosting-Paket nachbildet. Damit
 - **Hochladen:** per SFTP als `site` auf Port 2222, Zielordner `www/`. Webroot ist `www/public` (in `.env` änderbar).
 - **Datenbank:** Host `db`, Name, Benutzer und Passwort aus `.env`.
 - **Cron:** Einträge in `config/crontab`, danach `docker compose restart web`.
-- **Mails:** Mail-Server `mail`, Port 1025, ohne Anmeldung. Gesendete Mails erscheinen unter Port 8025.
+- **Mails:** Mail-Server `mail`, Port 1025, ohne Anmeldung. Gesendete Mails erscheinen unter Port 8025 (Login: Benutzer `mail`, Passwort `MAIL_UI_PASSWORD` aus `.env`).
 - **Kein Shell-Zugang:** Für den Test gilt, dass nur SFTP und der Browser benutzt werden.
 - **Strengere Hoster nachstellen:** Manche Hoster sperren auch `symlink` (wichtig für Laravels `storage:link`). Dafür `symlink` in `web/php.ini` bei `disable_functions` ergänzen und neu bauen.
 

@@ -55,8 +55,11 @@ services:
           memory: 64m
 
   mail:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1
     restart: unless-stopped
+    environment:
+      # Test mails may contain personal data: the web UI requires a login.
+      MP_UI_AUTH: "mail:${MAIL_UI_PASSWORD:?MAIL_UI_PASSWORD missing in .env}"
     ports:
       - "${BIND_IP:-127.0.0.1}:${MAIL_UI_PORT:-8025}:8025"
     deploy:
