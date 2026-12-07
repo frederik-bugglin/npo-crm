@@ -8,7 +8,7 @@ Viele Vereine und Stiftungen im DACH-Raum verwalten Mitglieder und Spenden in Ex
 2. **Die Beiträge:** Jedes Jahr allen Mitgliedern eine Rechnung schicken, Zahlungen abhaken, säumige Mitglieder mahnen.
 3. **Veraltete Daten:** Adressen und E-Mails stimmen nicht mehr. Nachfragen, Rückläufer und Korrekturen landen bei der Kassierin.
 
-Bestehende Lösungen sind entweder Open Source, aber ohne IT-Fachleute kaum zu betreiben (CiviCRM), oder proprietär und kostenpflichtig (Webling, ClubDesk, Fairgate in der Schweiz; easyVerein, Campai in Deutschland).
+Bestehende Lösungen sind entweder Open Source, aber ohne IT-Fachleute kaum zu betreiben, oder proprietär und nur als gemieteter Dienst erhältlich.
 
 ## What Makes This Cool
 
@@ -143,7 +143,7 @@ Abgleich und Prüfliste folgen demselben Prinzip wie die Selbstpflege: Das Syste
 
 ### Bewusst nicht in v1
 
-Siehe Roadmap. Diese Abgrenzung schützt davor, ein zweites CiviCRM zu bauen.
+Siehe Roadmap. Diese Abgrenzung schützt davor, ein Werkzeug zu bauen, das nur noch IT-Fachleute betreiben können.
 
 ## Roadmap
 
