@@ -24,6 +24,18 @@ Testumgebung, die ein typisches Schweizer Shared-Hosting-Paket nachbildet. Damit
 - **Kein Shell-Zugang:** Für den Test gilt, dass nur SFTP und der Browser benutzt werden.
 - **Strengere Hoster nachstellen:** Manche Hoster sperren auch `symlink` (wichtig für Laravels `storage:link`). Dafür `symlink` in `web/php.ini` bei `disable_functions` ergänzen und neu bauen.
 
+## Von unterwegs erreichen (Tailscale)
+
+Läuft der Testserver in einem Tailnet, lassen sich die Ports dort freigeben, ohne sie ins Internet zu öffnen. Auf dem Server (Benutzer muss Tailscale-Operator sein):
+
+```sh
+tailscale serve --bg --https=10000 http://<BIND_IP>:8081
+tailscale serve --bg --tcp=8025 tcp://<BIND_IP>:8025
+tailscale serve --bg --tcp=2222 tcp://<BIND_IP>:2222
+```
+
+Die Anwendung ist dann unter `https://<server>.<tailnet>.ts.net:10000` erreichbar. Laravel muss dem Proxy vertrauen (`trustProxies`), sonst erzeugt es Links mit `http`. Abschalten mit `tailscale serve --https=10000 off` (bzw. `--tcp=… off`).
+
 ## Entfernen
 
 `docker compose down -v` entfernt Container und alle Daten der Simulation.
