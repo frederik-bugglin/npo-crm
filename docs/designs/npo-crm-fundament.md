@@ -69,7 +69,7 @@ Das Datenmodell für die Kernobjekte wird vollständig und sauber angelegt, die 
 - **Einzahlungsschein:** QR-Einzahlungsschein für einen Kontakt und Zweck, mit strukturierter Referenz.
 - **Beitragsrechnung:** Mitgliedschaft, Jahr, Betrag, Einzahlungsschein, Zahlungsstatus (offen, teilweise bezahlt, bezahlt, erlassen), getrennt davon Mahnstufe mit Datum, zugeordnete Zahlungen. Entsteht im Beitragslauf oder einzeln, z.B. bei Eintritt während des Jahres.
 - **Guthaben:** Vorauszahlung eines Kontakts, wird beim nächsten Beitragslauf verrechnet.
-- **Organisationsdaten und Vorlagen:** Name, Adresse, Logo, Absender, Konto (IBAN oder QR-IBAN), Angaben zur Steuerbefreiung, Unterschrift, Texte für Bescheinigung, Beitragsrechnung, Mahnung, Dankesbrief und Selbstpflege-Mail.
+- **Organisationsdaten und Vorlagen:** Name, Adresse, Absender, Konto (IBAN oder QR-IBAN), Angaben zur Steuerbefreiung, Unterschrift, Texte für Bescheinigung, Beitragsrechnung, Mahnung, Dankesbrief und Selbstpflege-Mail. Dazu das Erscheinungsbild (siehe «Eigenes Erscheinungsbild»).
 - **Spendenbescheinigung:** Jahr, Empfänger (Kontakt oder Haushalt), Summe, PDF, Versandstatus. Nach der Ausgabe unveränderlich. Korrekturen erzeugen eine neue Version, die die alte ersetzt.
 - **Selbstpflege-Anfrage:** Kontakt, Token, Ablaufdatum, eingereichte Änderungen, Status (offen, eingereicht, übernommen, abgelehnt).
 - **Versandauftrag:** jeder Lauf (Bescheinigungen, Beitragsrechnungen, Mahnungen, Selbstpflege, Dank) mit Empfängern, Kanal (Mail oder Post), Status pro Empfänger (wartend, verschickt, fehlgeschlagen) und Zeitpunkt. Dient als Warteschlange für den Versand über Cron und als Protokoll.
@@ -89,6 +89,19 @@ Spenden, Beiträge und Bankbuchungen tragen von Anfang an Betrag, Datum, Zweck u
 6. **Dankesbrief:** Nach einer zugeordneten Spende schlägt das System einen Dank vor, per Mail oder Brief. Die Bescheinigung im Januar bleibt davon unberührt.
 
 Der Jahresablauf erscheint auf der Startseite als Kalender mit dem nächsten fälligen Schritt.
+
+### Eigenes Erscheinungsbild
+
+Jede Organisation passt sämtliche Belege an ihr Corporate Design an: Spendenbescheinigungen, Beitragsrechnungen, Mahnungen, Dankesbriefe, Selbstpflege-Briefe und QR-Einzahlungsscheine in v1, später auch die Belege aus v2 und v3 (z.B. Einladungen, Jahresrechnung, Reportings).
+
+- **Logo** als Bild- oder Vektordatei, Position und Grösse wählbar.
+- **Schriften:** eigene Schriftdateien (TTF/OTF) hochladen, getrennt für Titel und Text. Die Organisation ist für die Lizenz zuständig, die das Einbetten in PDFs erlauben muss.
+- **Farben** für Titel, Linien und Hervorhebungen.
+- **Briefpapier:** Seitenränder, Fusszeile, Position des Adressfelds für Fensterkuverts (links oder rechts).
+- **Texte:** alle Texte frei anpassbar, mit Platzhaltern (z.B. Name, Betrag, Jahr), pro Sprache.
+- **Vorschau** mit Beispieldaten, bevor eine Vorlage gilt.
+
+Grenzen: Der Zahlteil der QR-Rechnung ist durch den Schweizer Standard fest vorgegeben (Grösse, Schrift, Aufbau) und bleibt unverändert. Pflichtinhalte, etwa die Mindestangaben einer Spendenbescheinigung, lassen sich gestalten, aber nicht entfernen. Eine fertige Standardvorlage funktioniert ohne jede Anpassung.
 
 ### Umzug aus anderer Software
 
@@ -137,7 +150,7 @@ Jede Version ist für sich nutzbar. Eine spätere Version baut auf den Daten der
 
 | Version | Ziel | Inhalt |
 |---|---|---|
-| **v1** Jahresablauf | Spendenbescheinigungen, Beiträge und Adresspflege laufen ohne Excel | Selbstpflege-Runde, Zahlungsimport mit QR-Einzahlungsscheinen, Spendenbescheinigungen, Beitragslauf mit Mahnungen, Dankesbrief, Umzug-Import, Kontakte zusammenführen, Jahreskalender, Datenschutz-Funktionen |
+| **v1** Jahresablauf | Spendenbescheinigungen, Beiträge und Adresspflege laufen ohne Excel | Selbstpflege-Runde, Zahlungsimport mit QR-Einzahlungsscheinen, Spendenbescheinigungen, Beitragslauf mit Mahnungen, Dankesbrief, Umzug-Import, Kontakte zusammenführen, eigenes Erscheinungsbild für alle Belege, Jahreskalender, Datenschutz-Funktionen |
 | **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Mitgliederversammlung (Einladung, Anmeldung über Link, Präsenzliste), Buchhaltung mit Rechnungsbelegen und Spesenabrechnungen (Scannen, Kontieren), Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite |
 | **v3** Grössere NPO | Stiftungen und NPO mit Personal und Projekten | Budget und Controlling mit Projekten, Stiftungsfundraising (Anträge, Projektbeschriebe, Reporting an Geldgeberinnen), Personalverwaltung, Raum- und Ressourcenverwaltung, Honorare mit Schnittstelle zur Lohnsoftware, Anbindung an DocuSeal zum Signieren von PDFs |
 
@@ -187,6 +200,7 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 - Haushalts-Bescheinigungen: Welche Spenden fasst eine Bescheinigung pro Haushalt zusammen, und was gilt bei Änderungen im Haushalt während des Jahres?
 - Beitrag bei Eintritt während des Jahres: voller Betrag oder anteilig?
 - Produktname.
+- Eigenes Erscheinungsbild: Welche PDF-Bibliothek bettet eigene Schriften zuverlässig ein und läuft auf Shared Hosting? Reicht ein Formular mit Einstellungen, oder braucht es einen visuellen Vorlagen-Editor?
 - Formale Anforderungen an Spendenbescheinigungen in der Schweiz: Es gibt keine einheitliche Vorlage, die kantonalen Steuerverwaltungen haben eigene Praxis. Mindestinhalte vor der PDF-Vorlage klären, ebenso welche Mitgliedschaftstypen (z.B. Gönner) als Spende bescheinigt werden dürfen.
 - Mailversand: über den SMTP-Zugang des Vereins (Standard auf Webhosting) oder optional über einen Dienst?
 - Wie lange gilt ein Selbstpflege-Link, und nach welcher Frist werden nicht übernommene Änderungen gelöscht?
@@ -213,6 +227,7 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 - Der Beitragslauf für 200 Mitglieder kostet die Kassierin unter 15 Minuten Arbeitszeit (der Versand selbst läuft danach im Hintergrund), bezahlte Beiträge werden über die Referenz zu 100 % automatisch als bezahlt markiert.
 - Nach einer zugeordneten Spende liegt ein Dankesbrief zum Versand bereit.
 - Die Startseite zeigt den nächsten fälligen Schritt des Jahresablaufs.
+- Eine Organisation hinterlegt Logo, eigene Schriften, Farben und Texte. Alle v1-Belege erscheinen danach in ihrem Erscheinungsbild, der QR-Zahlteil bleibt normkonform.
 - Auskunft und Löschen einer Person funktionieren, ohne die Buchhaltung zu verfälschen.
 - Installation, Update mit Migration und Backup laufen auf einem normalen Schweizer Webhosting ohne Shell-Zugang. Ein Versand an 200 Empfänger läuft innerhalb der Hoster-Limits durch.
 - Verwaltungsmasken und Selbstpflege-Seite erfüllen WCAG 2.2 AA.
@@ -231,7 +246,7 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 2. Web-Installer mit Prüfung des geschützten Speicherordners, Updates mit Migrationen über die Weboberfläche, Backup.
 3. Datenmodell: Migrationen, Models, Testdaten, `organisation_id` überall.
 4. Rollen, Rechte und Audit-Log.
-5. Verwaltungsmasken für Kontakte, Haushalte, Mitgliedschaften, Spenden; Kontakte zusammenführen; Organisationsdaten und Vorlagen.
+5. Verwaltungsmasken für Kontakte, Haushalte, Mitgliedschaften, Spenden; Kontakte zusammenführen; Organisationsdaten, Vorlagen und eigenes Erscheinungsbild mit Vorschau.
 6. CSV-Import mit Zuordnung der Spalten und Dublettenprüfung, Vorlagen für Webling, ClubDesk und Excel.
 7. Versand-Warteschlange über Cron (Mail und Sammel-PDF).
 8. QR-Einzahlungsscheine mit Referenz.
