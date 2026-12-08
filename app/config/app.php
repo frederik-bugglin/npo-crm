@@ -87,6 +87,12 @@ return [
 
     'setup_token' => env('SETUP_TOKEN', ''),
 
+    // Version of the installed files; compared with the database to detect a pending update.
+    'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: '0.0.0',
+
+    // Secret part of the cron URL for hosting that can only call a web address on schedule.
+    'cron_token' => env('CRON_TOKEN', ''),
+
     'trusted_proxies' => env('TRUSTED_PROXIES', ''),
 
     // Test servers only: lets the setup endpoint rebuild the database from scratch (?fresh=1).

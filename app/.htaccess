@@ -1,0 +1,9 @@
+# For hosting where the web root is this folder instead of public/: every request goes to public/,
+# so .env, storage/ and the code are never served.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

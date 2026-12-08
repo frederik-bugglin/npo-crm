@@ -16,7 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         // Setup must run before the sessions table exists, so it stays outside the web group.
-        then: fn () => Route::group([], __DIR__.'/../routes/setup.php'),
+        then: function () {
+            Route::group([], __DIR__.'/../routes/setup.php');
+            Route::group([], __DIR__.'/../routes/betrieb.php');
+        },
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->replace(TrustProxies::class, VertrauenswuerdigeProxies::class);
