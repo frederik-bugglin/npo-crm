@@ -22,6 +22,7 @@ type Angaben = {
     iban: string;
     qr_iban: string;
     auto_spende: boolean;
+    anredeform: string;
     mail_limit_stunde: string;
     bescheinigung_minimum: string;
     bescheinigung_hinweis: string;
@@ -123,6 +124,12 @@ export default function Organisation({ organisation, design, standardHinweis, un
                         <Textfeld {...feld('telefon')} label="Telefon" typ="tel" inputMode="tel" />
                         <Textfeld {...feld('website')} label="Website" />
                         <Textfeld {...feld('uid')} label="UID" hinweis="Unternehmens-Identifikationsnummer, falls vorhanden, z.B. CHE-123.456.789" />
+                        <Auswahl
+                            {...feld('anredeform')}
+                            label="Anrede in Briefen"
+                            optionen={{ du: 'du', sie: 'Sie' }}
+                            hinweis="Gilt für alle Kontakte, bei denen nichts anderes eingestellt ist. Die Texte dazu passt du unter «Vorlagen» an."
+                        />
                     </Gruppe>
                     <Gruppe titel="Konto für Zahlungen">
                         <Textfeld

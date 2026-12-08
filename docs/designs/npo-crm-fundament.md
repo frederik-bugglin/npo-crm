@@ -61,7 +61,7 @@ Das Datenmodell für die Kernobjekte wird vollständig und sauber angelegt, die 
 ### Datenmodell (v1)
 
 - **Organisation (Mandant):** der Verein selbst. Jede Tabelle trägt von Anfang an eine `organisation_id`. Die Oberfläche bleibt in v1 auf eine Organisation pro Installation beschränkt, Mehrmandantenbetrieb ist damit später möglich.
-- **Kontakt:** Person oder Organisation (z.B. Firma, Stiftung als Spenderin). Name, Anrede, Adresse, E-Mail, Telefon, Sprache, Kommunikationswunsch (z.B. «keine Post»), Kennzeichen für ungültige E-Mail oder Adresse (z.B. nach Rückläufer). Doppelte Kontakte lassen sich zusammenführen, inklusive Spenden, Mitgliedschaften und IBAN.
+- **Kontakt:** Person oder Organisation (z.B. Firma, Stiftung als Spenderin). Name, Anrede, Anrede in Briefen (du oder Sie, sonst wie die Organisation), Adresse, E-Mail, Telefon, Sprache, Kommunikationswunsch (z.B. «keine Post»), Kennzeichen für ungültige E-Mail oder Adresse (z.B. nach Rückläufer). Doppelte Kontakte lassen sich zusammenführen, inklusive Spenden, Mitgliedschaften und IBAN.
 - **Haushalt:** fasst Personen für Post und Bescheinigung zusammen («Familie Müller-Brunner»).
 - **Beziehung:** Kontakt zu Kontakt (z.B. Ansprechperson einer Firma).
 - **Mitgliedschaft:** Kontakt, Typ (z.B. Einzel, Familie, Gönner), Beitrag, Beginn, Ende. Pro Typ ist festgelegt, ob der Beitrag in die Spendenbescheinigung zählt.
@@ -71,7 +71,7 @@ Das Datenmodell für die Kernobjekte wird vollständig und sauber angelegt, die 
 - **Einzahlungsschein:** QR-Einzahlungsschein für einen Kontakt und Zweck, mit strukturierter Referenz.
 - **Beitragsrechnung:** Mitgliedschaft, Jahr, Betrag, Einzahlungsschein, Zahlungsstatus (offen, teilweise bezahlt, bezahlt, erlassen), getrennt davon Mahnstufe mit Datum, zugeordnete Zahlungen. Entsteht im Beitragslauf oder einzeln, z.B. bei Eintritt während des Jahres.
 - **Guthaben:** Vorauszahlung eines Kontakts, wird beim nächsten Beitragslauf verrechnet.
-- **Organisationsdaten und Vorlagen:** Name, Adresse, Absender, Konto (IBAN oder QR-IBAN), Angaben zur Steuerbefreiung, Unterschrift, Texte für Bescheinigung, Beitragsrechnung, Mahnung, Dankesbrief und Selbstpflege-Mail. Dazu das Erscheinungsbild (siehe «Eigenes Erscheinungsbild»).
+- **Organisationsdaten und Vorlagen:** Name, Adresse, Absender, Konto (IBAN oder QR-IBAN), Angaben zur Steuerbefreiung, Unterschrift, Texte für Bescheinigung, Beitragsrechnung, Mahnung, Dankesbrief und Selbstpflege-Mail, je in einer du- und einer Sie-Fassung samt Zusatz in der E-Mail. Die Organisation legt fest, welche Fassung gilt, einzelne Kontakte können abweichen. Dazu das Erscheinungsbild (siehe «Eigenes Erscheinungsbild»).
 - **Spendenbescheinigung:** Jahr, Empfänger (Kontakt oder Haushalt), Summe, PDF, Versandstatus. Nach der Ausgabe unveränderlich. Korrekturen erzeugen eine neue Version, die die alte ersetzt.
 - **Selbstpflege-Anfrage:** Kontakt, Token, Ablaufdatum, eingereichte Änderungen, Status (offen, eingereicht, übernommen, abgelehnt).
 - **Versandauftrag:** jeder Lauf (Bescheinigungen, Beitragsrechnungen, Mahnungen, Selbstpflege, Dank) mit Empfängern, Kanal (Mail oder Post), Status pro Empfänger (wartend, verschickt, fehlgeschlagen) und Zeitpunkt. Dient als Warteschlange für den Versand über Cron und als Protokoll.

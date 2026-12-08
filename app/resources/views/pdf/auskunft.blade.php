@@ -33,6 +33,6 @@
             </table>
         @endif
     @endforeach
-    <p class="fuss">Diese Auskunft enthält alle Daten, die {{ $organisation->name }} in seiner Mitgliederverwaltung über dich gespeichert hat. Fragen dazu oder ein Wunsch nach Berichtigung oder Löschung: {{ $organisation->email ?? $organisation->name }}.</p>
+    <p class="fuss">Diese Auskunft enthält alle Daten, die {{ $organisation->name }} in seiner Mitgliederverwaltung über {{ ($sie ?? false) ? 'Sie' : 'dich' }} gespeichert hat. Fragen dazu oder ein Wunsch nach Berichtigung oder Löschung: {{ $organisation->email ?? $organisation->name }}.</p>
 </body>
 </html>

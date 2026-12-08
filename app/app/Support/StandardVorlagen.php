@@ -13,7 +13,7 @@ use App\Models\Organisation;
 final class StandardVorlagen
 {
     public const PLATZHALTER_ALLGEMEIN = [
-        'anrede' => 'Briefanrede, z.B. «Sehr geehrte Frau Muster»',
+        'anrede' => 'Briefanrede per Sie, z.B. «Sehr geehrte Frau Muster»',
         'anrede_du' => 'Briefanrede per du, z.B. «Liebe Anna»',
         'vorname' => 'Vorname',
         'nachname' => 'Nachname',
@@ -92,11 +92,47 @@ final class StandardVorlagen
         ],
     ];
 
-    /** @return array{betreff: string, text: string} */
-    public static function text(string $art, string $sprache = 'de'): array
+    /** The same texts for letters that address people with "Sie". */
+    private const TEXTE_SIE = [
+        'beitragsrechnung' => [
+            'betreff' => 'Mitgliederbeitrag {jahr}',
+            'text' => "{anrede}\n\nHerzlichen Dank, dass Sie {organisation} als {mitgliedschaft} unterstützen. Für das Jahr {jahr} beträgt Ihr Beitrag CHF {betrag}.\n\nBitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten. Haben Sie bereits bezahlt, ist dieses Schreiben erledigt.\n\nFreundliche Grüsse",
+            'mail_zusatz' => 'Den Brief mit Einzahlungsschein finden Sie im Anhang. Sie können den QR-Code direkt in Ihrer Banking-App scannen.',
+        ],
+        'mahnung' => [
+            'betreff' => 'Erinnerung: Mitgliederbeitrag {jahr}',
+            'text' => "{anrede}\n\nVielleicht ist es untergegangen: Ihr Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nHat sich Ihre Zahlung mit diesem Schreiben gekreuzt, betrachten Sie es als erledigt. Bei Fragen melden Sie sich gern.\n\nFreundliche Grüsse",
+            'mail_zusatz' => 'Den Brief mit Einzahlungsschein finden Sie im Anhang. Sie können den QR-Code direkt in Ihrer Banking-App scannen.',
+        ],
+        'spendenbescheinigung' => [
+            'betreff' => 'Spendenbescheinigung {jahr}',
+            'text' => "{anrede}\n\nHerzlichen Dank für Ihre Unterstützung im Jahr {jahr}. Wir bestätigen Ihnen gern die folgenden Zuwendungen von insgesamt CHF {betrag} für Ihre Steuererklärung.\n\n{zuwendungen}\n\nFreundliche Grüsse",
+            'mail_zusatz' => 'Die Bescheinigung mit allen Zuwendungen finden Sie als PDF im Anhang. Bitte bewahren Sie sie für Ihre Steuererklärung auf.',
+        ],
+        'dankesbrief' => [
+            'betreff' => 'Herzlichen Dank für Ihre Unterstützung',
+            'text' => "{anrede}\n\nHerzlichen Dank für {spenden_text}. Ihre Unterstützung hilft uns sehr.\n\n{zuwendungen}\n\nFreundliche Grüsse",
+            'mail_zusatz' => '',
+        ],
+        'selbstpflege' => [
+            'betreff' => 'Stimmen Ihre Angaben noch?',
+            'text' => "{anrede}\n\nDamit Rechnungen und Bescheinigungen richtig ankommen, bitten wir Sie, Ihre Adresse und E-Mail kurz zu prüfen. Das dauert eine Minute:\n\n{link}\n\nOhne Internet? Rufen Sie uns an oder schreiben Sie uns, dann übernehmen wir das. Bitte bis {frist}.\n\nFreundliche Grüsse",
+            'mail_zusatz' => '',
+        ],
+        'brief' => [
+            'betreff' => 'Einzahlungsschein',
+            'text' => "{anrede}\n\nUnten finden Sie einen Einzahlungsschein für Ihre Zahlung an {organisation}. Herzlichen Dank.\n\nFreundliche Grüsse",
+            'mail_zusatz' => '',
+        ],
+    ];
+
+    /** @return array{betreff: string, text: string, mail_zusatz: string} */
+    public static function text(string $art, string $sprache = 'de', string $form = 'du'): array
     {
         // v1 ships German defaults only; other languages start from the German text.
-        return (self::TEXTE[$art] ?? []) + ['betreff' => '', 'text' => '', 'mail_zusatz' => ''];
+        $texte = $form === 'sie' ? self::TEXTE_SIE : self::TEXTE;
+
+        return ($texte[$art] ?? []) + ['betreff' => '', 'text' => '', 'mail_zusatz' => ''];
     }
 
     /** Placeholder values that come from the organisation and the date. */

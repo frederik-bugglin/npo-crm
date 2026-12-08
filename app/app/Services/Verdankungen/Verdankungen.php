@@ -149,11 +149,11 @@ class Verdankungen
             'betrag' => Betrag::formatiere($v->betrag_rappen),
             'spendendatum' => $spenden->last()->datum->format('d.m.Y'),
             'anzahl' => (string) $spenden->count(),
-            'spenden_text' => $mehrere
-                ? "deine {$spenden->count()} Spenden von insgesamt CHF ".Betrag::formatiere($v->betrag_rappen)
-                : 'deine Spende von CHF '.Betrag::formatiere($v->betrag_rappen).' vom '.$spenden->first()->datum->format('d.m.Y'),
+            'spenden_text' => ($k->anredeformFuer($o) === 'sie' ? 'Ihre' : 'deine').($mehrere
+                ? " {$spenden->count()} Spenden von insgesamt CHF ".Betrag::formatiere($v->betrag_rappen)
+                : ' Spende von CHF '.Betrag::formatiere($v->betrag_rappen).' vom '.$spenden->first()->datum->format('d.m.Y')),
         ];
-        $vorlage = Vorlage::fuer('dankesbrief', $sprache);
+        $vorlage = Vorlage::fuer('dankesbrief', $sprache, $k->anredeformFuer($o));
         $absaetze = Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte));
         $stelle = array_search('{zuwendungen}', $absaetze, true);
         if ($stelle !== false) {

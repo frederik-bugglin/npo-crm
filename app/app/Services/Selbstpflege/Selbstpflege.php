@@ -201,7 +201,7 @@ class Selbstpflege
             'code' => trim(chunk_split($a->code, 4, ' ')),
             'frist' => $a->runde->frist->format('d.m.Y'),
         ];
-        $vorlage = Vorlage::fuer('selbstpflege', $sprache);
+        $vorlage = Vorlage::fuer('selbstpflege', $sprache, $k->anredeformFuer($o));
         $qr = (new PngWriter)->write(new QrCode(data: $a->link(), size: 300, margin: 0))->getDataUri();
         $absaetze = Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte));
         // On paper the long link is replaced by a QR code and a short code; the mail keeps the link.

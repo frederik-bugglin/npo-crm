@@ -28,6 +28,7 @@ type KontaktDaten = {
     email: string;
     telefon: string;
     sprache: string;
+    anredeform: string;
     geburtsdatum: string;
     haushalt_id: string;
     haushalt_neu: string;
@@ -63,6 +64,8 @@ type Props = {
         anreden: Record<string, string>;
         laender: Record<string, string>;
         sprachen: Record<string, string>;
+        anredeformen: Record<string, string>;
+        anredeformStandard: string;
         mitgliedschaftstypen: Record<string, string>;
         beziehungsarten: Record<string, string>;
         zahlungsarten: Record<string, string>;
@@ -115,6 +118,7 @@ export default function KontaktFormular({
         email: text(kontakt.email),
         telefon: text(kontakt.telefon),
         sprache: text(kontakt.sprache) || 'de',
+        anredeform: text(kontakt.anredeform),
         geburtsdatum: text(kontakt.geburtsdatum),
         haushalt_id: text(kontakt.haushalt_id),
         haushalt_neu: '',
@@ -204,6 +208,12 @@ export default function KontaktFormular({
                             <Textfeld label="E-Mail" {...feld('email')} typ="email" autoComplete="email" inputMode="email" />
                             <Textfeld label="Telefon" {...feld('telefon')} typ="tel" autoComplete="tel" inputMode="tel" />
                             <Auswahl label="Korrespondenzsprache" {...feld('sprache')} optionen={optionen.sprachen} pflicht />
+                            <Auswahl
+                                label="Anrede in Briefen"
+                                {...feld('anredeform')}
+                                optionen={optionen.anredeformen}
+                                leer={`Wie die Organisation (${optionen.anredeformStandard})`}
+                            />
                             {!istOrganisation && <Textfeld label="Geburtsdatum" {...feld('geburtsdatum')} typ="date" />}
                         </Gruppe>
 

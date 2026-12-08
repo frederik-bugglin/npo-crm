@@ -34,6 +34,7 @@ class Auskunft
             ['Strasse', $k->strasse], ['Postfach', $k->postfach], ['PLZ', $k->plz], ['Ort', $k->ort], ['Land', $k->land],
             ['E-Mail', $k->email], ['Telefon', $k->telefon], ['Sprache', $k->sprache], ['Geburtsdatum', $d($k->geburtsdatum)],
             ['Haushalt', $k->haushalt?->name], ['Keine Post', $ja($k->keine_post)], ['Keine E-Mail', $ja($k->keine_mail)],
+            ['Anrede in Briefen', Kontakt::ANREDEFORMEN[$k->anredeform] ?? 'Standard der Organisation'],
             ['E-Mail ungültig', $ja($k->email_ungueltig)], ['Adresse ungültig', $ja($k->adresse_ungueltig)], ['Notiz', $k->notiz],
             ['Erfasst am', $d($k->created_at)], ['Zuletzt geändert', $d($k->updated_at)],
         ];

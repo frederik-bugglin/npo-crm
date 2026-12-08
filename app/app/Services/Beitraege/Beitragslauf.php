@@ -133,7 +133,7 @@ class Beitragslauf
             'mitgliedschaft' => $r->mitgliedschaft?->typ?->name ?? 'Mitglied',
             'stufe' => (string) max(1, $r->mahnstufe),
         ];
-        $vorlage = Vorlage::fuer($art, $sprache);
+        $vorlage = Vorlage::fuer($art, $sprache, $k->anredeformFuer($o));
 
         return [
             'empfaenger' => $k->hatPostadresse() ? $k->adresszeilen($o->land) : [$k->anzeigename()],

@@ -8,6 +8,7 @@ use App\Models\Haushalt;
 use App\Models\Kontakt;
 use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
+use App\Models\Organisation;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Rules\Postleitzahl;
@@ -196,6 +197,8 @@ class KontaktController extends Controller
                 'anreden' => Kontakt::ANREDEN,
                 'laender' => Kontakt::LAENDER,
                 'sprachen' => Kontakt::SPRACHEN,
+                'anredeformen' => Kontakt::ANREDEFORMEN,
+                'anredeformStandard' => Kontakt::ANREDEFORMEN[Organisation::aktuelle()->anredeform] ?? 'du',
                 'mitgliedschaftstypen' => Mitgliedschaftstyp::optionen(),
                 'beziehungsarten' => Beziehung::ARTEN,
                 'zahlungsarten' => collect(Spende::ZAHLUNGSARTEN)->except('bank')->all(),
@@ -222,6 +225,7 @@ class KontaktController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'telefon' => ['nullable', 'string', 'max:40'],
             'sprache' => ['required', Rule::in(array_keys(Kontakt::SPRACHEN))],
+            'anredeform' => ['nullable', Rule::in(array_keys(Kontakt::ANREDEFORMEN))],
             'geburtsdatum' => ['nullable', 'date', 'before:today'],
             'haushalt_id' => ['nullable', Rule::exists('haushalte', 'id')->where('organisation_id', $request->user()->organisation_id)],
             'haushalt_neu' => ['nullable', 'string', 'max:255'],

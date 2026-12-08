@@ -29,7 +29,7 @@ class DatenschutzController extends Controller
     public function auskunftPdf(Kontakt $kontakt, Auskunft $auskunft, Dokument $dokument): Response
     {
         Protokoll::schreibe('Auskunft erstellt (PDF)', $kontakt);
-        $pdf = $dokument->seite(Organisation::aktuelle(), 'pdf.auskunft', ['name' => $kontakt->anzeigename(), 'bereiche' => $auskunft->bereiche($kontakt)]);
+        $pdf = $dokument->seite(Organisation::aktuelle(), 'pdf.auskunft', ['name' => $kontakt->anzeigename(), 'bereiche' => $auskunft->bereiche($kontakt), 'sie' => $kontakt->anredeformFuer() === 'sie']);
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',

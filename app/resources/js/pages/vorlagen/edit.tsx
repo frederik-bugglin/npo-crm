@@ -3,6 +3,7 @@ import { Ankreuzfeld, Auswahl, Textbereich, Textfeld } from '@/components/bauste
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
@@ -13,6 +14,9 @@ type Props = {
     beschreibung: string;
     vorlage: { betreff: string; text: string; mail_zusatz: string };
     perMail: boolean;
+    form: 'du' | 'sie';
+    formStandard: string;
+    anderePasst: boolean;
     angepasst: boolean;
     platzhalter: Record<string, string>;
     unterzeichnende: { id: number; name: string; funktion: string | null; hat_foto: boolean }[];
@@ -33,6 +37,9 @@ export default function VorlageBearbeiten({
     beschreibung,
     vorlage,
     perMail,
+    form,
+    formStandard,
+    anderePasst,
     angepasst,
     platzhalter,
     unterzeichnende,
@@ -41,7 +48,7 @@ export default function VorlageBearbeiten({
     fotoPlaetze,
     maxUnterzeichnende,
 }: Props) {
-    const { data, setData, put, processing, errors } = useForm({ ...vorlage, unterzeichnende: gewaehlt, foto_platz: fotoPlatz });
+    const { data, setData, put, processing, errors } = useForm({ ...vorlage, form, unterzeichnende: gewaehlt, foto_platz: fotoPlatz });
     const mitFoto = unterzeichnende.filter((u) => data.unterzeichnende.includes(u.id) && u.hat_foto).length;
     const waehle = (id: number, an: boolean) =>
         setData('unterzeichnende', an ? [...data.unterzeichnende, id] : data.unterzeichnende.filter((x) => x !== id));
@@ -83,6 +90,28 @@ export default function VorlageBearbeiten({
                     <h1 className="text-xl font-semibold">{titel}</h1>
                     <p className="text-muted-foreground text-sm">{beschreibung}</p>
                 </div>
+                <nav aria-label="Fassung" className="grid gap-2">
+                    <div className="flex flex-wrap gap-2">
+                        {(['du', 'sie'] as const).map((f) => (
+                            <Link
+                                key={f}
+                                href={`/vorlagen/${art}?form=${f}`}
+                                aria-current={form === f ? 'page' : undefined}
+                                className={cn(
+                                    'rounded-full border px-3 py-1 text-sm',
+                                    form === f ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted',
+                                )}
+                            >
+                                {f === 'du' ? 'du-Fassung' : 'Sie-Fassung'}
+                            </Link>
+                        ))}
+                    </div>
+                    <p className="text-muted-foreground text-sm">
+                        Jeder Brief nimmt die Fassung, die beim Kontakt eingestellt ist, sonst die Fassung der Organisation (
+                        {formStandard === 'sie' ? 'Sie' : 'du'}).
+                        {anderePasst && ` Die ${form === 'du' ? 'Sie' : 'du'}-Fassung ist angepasst.`}
+                    </p>
+                </nav>
                 <Meldung />
                 <FehlerUebersicht fehler={errors} />
                 <form onSubmit={absenden} noValidate className="grid gap-4">
@@ -195,7 +224,7 @@ export default function VorlageBearbeiten({
                     <section className="grid gap-2 border-t pt-4">
                         <p className="text-muted-foreground text-sm">Du hast diesen Text angepasst.</p>
                         <div>
-                            <Button variant="outline" onClick={() => router.delete(`/vorlagen/${art}`, { preserveScroll: true })}>
+                            <Button variant="outline" onClick={() => router.delete(`/vorlagen/${art}?form=${form}`, { preserveScroll: true })}>
                                 Standardtext wiederherstellen
                             </Button>
                         </div>

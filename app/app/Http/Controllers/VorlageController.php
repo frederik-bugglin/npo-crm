@@ -35,10 +35,11 @@ class VorlageController extends Controller
         ]);
     }
 
-    public function edit(string $art): Response
+    public function edit(Request $request, string $art): Response
     {
         abort_unless(isset(StandardVorlagen::ARTEN[$art]), 404);
-        $v = Vorlage::fuer($art);
+        $form = $this->form($request);
+        $v = Vorlage::fuer($art, 'de', $form);
 
         return Inertia::render('vorlagen/edit', [
             'art' => $art,
@@ -46,6 +47,9 @@ class VorlageController extends Controller
             'beschreibung' => StandardVorlagen::ARTEN[$art]['beschreibung'],
             'vorlage' => ['betreff' => $v->betreff, 'text' => $v->text, 'mail_zusatz' => $v->mailZusatz()],
             'perMail' => StandardVorlagen::ARTEN[$art]['mail'] ?? false,
+            'form' => $form,
+            'formStandard' => Organisation::aktuelle()->anredeform ?? 'du',
+            'anderePasst' => Vorlage::where('art', $art)->where('sprache', 'de')->where('form', $form === 'du' ? 'sie' : 'du')->exists(),
             'angepasst' => $v->exists,
             'platzhalter' => array_merge(StandardVorlagen::PLATZHALTER_ALLGEMEIN, StandardVorlagen::ARTEN[$art]['platzhalter']),
             'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get(['id', 'name', 'funktion', 'foto'])
@@ -77,18 +81,19 @@ class VorlageController extends Controller
         // An emptied field means no extra sentence, not the built-in one.
         $daten['mail_zusatz'] = (string) ($daten['mail_zusatz'] ?? '');
         // Changing only the signers keeps the built-in text, so later improvements to it still apply.
-        $aktuell = Vorlage::fuer($art);
+        $form = $this->form($request);
+        $aktuell = Vorlage::fuer($art, 'de', $form);
         if ($aktuell->exists || $aktuell->betreff !== $daten['betreff'] || $aktuell->text !== $daten['text'] || $aktuell->mailZusatz() !== $daten['mail_zusatz']) {
-            Vorlage::updateOrCreate(['organisation_id' => $o->id, 'art' => $art, 'sprache' => 'de'], $daten);
+            Vorlage::updateOrCreate(['organisation_id' => $o->id, 'art' => $art, 'sprache' => 'de', 'form' => $form], $daten);
         }
 
         return back()->with('status', 'Vorlage gespeichert.');
     }
 
     /** Back to the built-in text. */
-    public function destroy(string $art): RedirectResponse
+    public function destroy(Request $request, string $art): RedirectResponse
     {
-        Vorlage::where('art', $art)->where('sprache', 'de')->first()?->delete();
+        Vorlage::where('art', $art)->where('sprache', 'de')->where('form', $this->form($request))->first()?->delete();
 
         return back()->with('status', 'Standardtext wiederhergestellt.');
     }
@@ -99,11 +104,13 @@ class VorlageController extends Controller
         abort_unless(isset(StandardVorlagen::ARTEN[$art]), 404);
         $o = Organisation::aktuelle();
         $beispiel = new Kontakt(['typ' => 'person', 'anrede' => 'frau', 'vorname' => 'Anna', 'nachname' => 'Muster', 'strasse' => 'Musterweg 1', 'plz' => '3000', 'ort' => 'Bern', 'land' => 'CH']);
+        $ihre = $this->form($request) === 'sie' ? 'Ihre' : 'deine';
         $werte = [
             ...StandardVorlagen::kontaktWerte($beispiel),
             ...StandardVorlagen::organisationWerte($o),
             'betrag' => '80.00', 'jahr' => now()->year, 'faellig' => now()->addDays(30)->format('d.m.Y'),
             'mitgliedschaft' => 'Aktivmitglied', 'stufe' => 1, 'spendendatum' => now()->format('d.m.Y'),
+            'spenden_text' => "{$ihre} Spende von CHF 50.00 vom ".now()->format('d.m.Y'),
             'link' => config('app.url').'/angaben/ABCD-EFGH', 'code' => 'ABCD-EFGH', 'frist' => now()->addDays(21)->format('d.m.Y'),
         ];
         $betreff = Vorlage::fuelle((string) $request->input('betreff', ''), $werte);
@@ -135,5 +142,11 @@ class VorlageController extends Controller
         ]);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="vorschau.pdf"']);
+    }
+
+    /** "du" or "sie"; the form travels as query or form field. */
+    private function form(Request $request): string
+    {
+        return $request->input('form', $request->query('form')) === 'sie' ? 'sie' : 'du';
     }
 }

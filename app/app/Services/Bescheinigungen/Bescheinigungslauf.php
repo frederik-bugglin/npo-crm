@@ -186,7 +186,7 @@ class Bescheinigungslauf
             'betrag' => Betrag::formatiere($b->betrag_rappen),
             'jahr' => $b->jahr,
         ];
-        $vorlage = Vorlage::fuer('spendenbescheinigung', $sprache);
+        $vorlage = Vorlage::fuer('spendenbescheinigung', $sprache, $k->anredeformFuer($o));
         $absaetze = Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte));
         // The list goes where the text has {zuwendungen}, otherwise after the text.
         $stelle = array_search('{zuwendungen}', $absaetze, true);

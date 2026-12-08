@@ -20,11 +20,21 @@ class Kontakt extends Model
 
     public const FELDER = [
         'typ', 'anrede', 'titel', 'vorname', 'nachname', 'firma', 'adresszusatz', 'strasse', 'postfach',
-        'plz', 'ort', 'land', 'email', 'telefon', 'sprache', 'geburtsdatum', 'haushalt_id',
+        'plz', 'ort', 'land', 'email', 'telefon', 'sprache', 'anredeform', 'geburtsdatum', 'haushalt_id',
         'keine_post', 'keine_mail', 'email_ungueltig', 'adresse_ungueltig', 'notiz',
     ];
 
     protected $fillable = self::FELDER;
+
+    public const ANREDEFORMEN = ['du' => 'du', 'sie' => 'Sie'];
+
+    /** "du" or "sie" for letters: the contact's own choice, otherwise the organisation's default. */
+    public function anredeformFuer(?Organisation $o = null): string
+    {
+        $form = $this->anredeform ?: ($o ?? Organisation::aktuelle())?->anredeform;
+
+        return isset(self::ANREDEFORMEN[$form]) ? $form : 'du';
+    }
 
     public const TYPEN = ['person' => 'Person', 'organisation' => 'Organisation'];
 

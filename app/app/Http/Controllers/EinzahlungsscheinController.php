@@ -29,7 +29,7 @@ class EinzahlungsscheinController extends Controller
         }
         $zweck = $request->input('zweck') === 'spende' ? Referenz::ZWECK_SPENDE : Referenz::ZWECK_ALLGEMEIN;
 
-        $vorlage = Vorlage::fuer('brief', $kontakt->sprache ?: 'de');
+        $vorlage = Vorlage::fuer('brief', $kontakt->sprache ?: 'de', $kontakt->anredeformFuer($o));
         $werte = [...StandardVorlagen::organisationWerte($o), ...StandardVorlagen::kontaktWerte($kontakt)];
         $betreff = Vorlage::fuelle($vorlage->betreff, $werte);
 
