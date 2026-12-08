@@ -8,9 +8,11 @@ use App\Models\Sendung;
 use App\Services\Dokument;
 use App\Services\Verdankungen\Verdankungen;
 use App\Services\Versand\Versand;
+use App\Support\PdfTeile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +32,7 @@ class VersandController extends Controller
         $sendungen = Sendung::query()
             ->when($status === 'druck', fn ($q) => $q->postOffen())
             ->when($status === 'mail', fn ($q) => $q->zuSenden())
-            ->when(in_array($status, ['gesendet', 'fehler', 'gedruckt', 'ruecklaeufer'], true), fn ($q) => $q->where('status', $status))
+            ->when(in_array($status, ['gesendet', 'fehler', 'gedruckt', 'ruecklaeufer', 'hinfaellig'], true), fn ($q) => $q->where('status', $status))
             ->when($art, fn ($q) => $q->where('art', $art))
             ->when(filled($request->query('q')), fn ($q) => $q->whereHas('kontakt', fn ($k) => $k->suche($request->query('q'))))
             ->with('kontakt')
@@ -55,7 +57,7 @@ class VersandController extends Controller
             'sendungen' => $sendungen,
             'filter' => ['q' => $request->query('q', ''), 'status' => $status, 'art' => $art, 'sort' => 'datum', 'dir' => $dir, 'pro_seite' => $proSeite],
             'optionen' => [
-                'status' => ['mail' => 'Mail wartet', 'druck' => 'Druck offen', 'gesendet' => 'Gesendet', 'gedruckt' => 'Gedruckt', 'fehler' => 'Fehlgeschlagen', 'ruecklaeufer' => 'Unzustellbar'],
+                'status' => ['mail' => 'Mail wartet', 'druck' => 'Druck offen', 'gesendet' => 'Gesendet', 'gedruckt' => 'Gedruckt', 'fehler' => 'Fehlgeschlagen', 'ruecklaeufer' => 'Unzustellbar', 'hinfaellig' => 'Nicht mehr nötig'],
                 'arten' => Sendung::ARTEN,
             ],
             'zahlen' => [
@@ -64,7 +66,8 @@ class VersandController extends Controller
                 'fehler' => Sendung::where('status', 'fehler')->count(),
                 'dank_offen' => app(Verdankungen::class)->offeneSpenden()->count(),
             ],
-            'druck_ids' => Sendung::postOffen()->pluck('id'),
+            // Printing goes in batches; each batch PDF holds exactly the letters it later marks as printed.
+            'druck_stapel' => PdfTeile::stapel($this->druckReihenfolge()->pluck('id')),
             'limit' => $o->mail_limit_stunde,
             'kontingent' => $this->versand->kontingent($o),
             // Without a recent cron run, mails only go out through the button.
@@ -99,6 +102,8 @@ class VersandController extends Controller
 
     public function vorschau(Sendung $sendung): HttpResponse
     {
+        abort_unless($sendung->bezug && ($sendung->art !== 'dankesbrief' || $sendung->bezug->spenden()->exists()), 404);
+
         return response(app(Dokument::class)->brief(Organisation::aktuelle(), $this->versand->brief($sendung)), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="sendung-'.$sendung->id.'.pdf"',
@@ -121,14 +126,21 @@ class VersandController extends Controller
             : 'Es wurde keine E-Mail gesendet. Details stehen bei den fehlgeschlagenen Sendungen.');
     }
 
-    public function druckPdf(): HttpResponse
+    public function druckPdf(Request $request): HttpResponse
     {
-        $pdf = $this->versand->postPdf(Sendung::postOffen()->with(['kontakt', 'bezug'])->orderBy('id')->get()->sortBy(fn ($s) => $s->kontakt->listenname()));
+        $ids = $request->validate(['ids' => ['required', 'array', 'max:'.PdfTeile::GROESSE], 'ids.*' => ['integer']])['ids'];
+        $pdf = $this->versand->postPdf($this->druckReihenfolge()->whereIn('id', $ids)->values());
         if ($pdf === null) {
             return back()->with('fehler', 'Es gibt keine Briefe zum Drucken.');
         }
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="briefe-'.today()->format('Y-m-d').'.pdf"']);
+    }
+
+    /** @return Collection<int, Sendung> letters waiting for print, by name as they go into the envelope */
+    private function druckReihenfolge(): Collection
+    {
+        return Sendung::postOffen()->with(['kontakt', 'bezug'])->orderBy('id')->get()->sortBy(fn ($s) => $s->kontakt->listenname())->values();
     }
 
     public function gedruckt(Request $request): RedirectResponse

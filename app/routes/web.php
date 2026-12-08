@@ -84,6 +84,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('bescheinigungen', [BescheinigungController::class, 'index'])->name('bescheinigungen.index');
         Route::post('bescheinigungen/erstellen', [BescheinigungController::class, 'erstellen'])->name('bescheinigungen.erstellen');
         Route::post('bescheinigungen/korrigieren', [BescheinigungController::class, 'korrigieren'])->name('bescheinigungen.korrigieren');
+        Route::post('bescheinigungen/widerrufen', [BescheinigungController::class, 'widerrufen'])->name('bescheinigungen.widerrufen');
         Route::get('bescheinigungen/pdf', [BescheinigungController::class, 'pdf'])->name('bescheinigungen.pdf');
         Route::post('bescheinigungen/versenden', [BescheinigungController::class, 'versenden'])->name('bescheinigungen.versenden');
         Route::get('bescheinigungen/{bescheinigung}/pdf', [BescheinigungController::class, 'einzelPdf'])->name('bescheinigungen.einzel-pdf');

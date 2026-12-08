@@ -33,7 +33,7 @@ class Beitragsrechnung extends Model
 
     public function bezahltRappen(): int
     {
-        return (int) $this->zahlungen()->sum('betrag_rappen');
+        return (int) $this->zahlungen()->whereNull('storniert_am')->sum('betrag_rappen');
     }
 
     public function offenRappen(): int

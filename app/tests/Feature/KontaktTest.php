@@ -4,12 +4,17 @@ namespace Tests\Feature;
 
 use App\Enums\Rolle;
 use App\Models\Bankverbindung;
+use App\Models\Bescheinigung;
 use App\Models\Beziehung;
 use App\Models\Haushalt;
 use App\Models\Kontakt;
 use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
 use App\Models\Protokoll;
+use App\Models\SelbstpflegeAnfrage;
+use App\Models\SelbstpflegeRunde;
+use App\Models\Sendung;
+use App\Models\Spende;
 use App\Models\User;
 use App\Support\Iban;
 use Carbon\Carbon;
@@ -225,5 +230,37 @@ class KontaktTest extends TestCase
 
         $ausland = new Kontakt(['typ' => 'organisation', 'firma' => 'Verein Beispiel', 'strasse' => 'Weg 2', 'plz' => '10115', 'ort' => 'Berlin', 'land' => 'DE']);
         $this->assertSame(['Verein Beispiel', 'Weg 2', 'DE-10115 Berlin', 'Deutschland'], $ausland->adresszeilen());
+    }
+
+    public function test_a_contact_with_only_letters_can_be_deleted_and_its_letters_go_with_it(): void
+    {
+        $k = Kontakt::factory()->create();
+        Sendung::create(['kontakt_id' => $k->id, 'art' => 'selbstpflege', 'bezug_typ' => 'kontakt', 'bezug_id' => $k->id, 'kanal' => 'post', 'status' => 'wartend']);
+
+        $this->delete("/kontakte/{$k->id}")->assertRedirect('/kontakte');
+
+        $this->assertNull(Kontakt::find($k->id));
+        $this->assertSame(0, Sendung::count());
+    }
+
+    public function test_merging_moves_letters_requests_and_receipts_and_supersedes_the_duplicates_receipt_of_the_same_year(): void
+    {
+        [$a, $b] = Kontakt::factory()->count(2)->create();
+        foreach ([$a, $b] as $k) {
+            Spende::create(['kontakt_id' => $k->id, 'betrag_rappen' => 5000, 'datum' => '2025-05-01', 'zahlungsart' => 'bar', 'herkunft' => 'manuell']);
+        }
+        $ra = Bescheinigung::create(['kontakt_id' => $a->id, 'jahr' => 2025, 'nummer' => '2025-0001', 'version' => 1, 'betrag_rappen' => 5000, 'positionen' => [], 'ausgestellt_am' => now()]);
+        $rb = Bescheinigung::create(['kontakt_id' => $b->id, 'jahr' => 2025, 'nummer' => '2025-0002', 'version' => 1, 'betrag_rappen' => 5000, 'positionen' => [], 'ausgestellt_am' => now()]);
+        Sendung::create(['kontakt_id' => $b->id, 'art' => 'spendenbescheinigung', 'bezug_typ' => 'bescheinigung', 'bezug_id' => $rb->id, 'kanal' => 'post', 'status' => 'gedruckt']);
+        $runde = SelbstpflegeRunde::create(['titel' => 'R', 'frist' => '2026-12-31', 'gueltig_bis' => '2027-01-30']);
+        $anfrage = SelbstpflegeAnfrage::create(['runde_id' => $runde->id, 'kontakt_id' => $b->id, 'token' => 't', 'code' => 'c', 'token_hash' => 'h1', 'code_hash' => 'h2', 'status' => 'eingereicht']);
+
+        $this->post("/kontakte/{$a->id}/zusammenfuehren/{$b->id}", ['wahl' => []])->assertRedirect();
+
+        $this->assertNull(Kontakt::find($b->id));
+        $this->assertSame($a->id, Sendung::sole()->kontakt_id);
+        $this->assertSame($a->id, $anfrage->fresh()->kontakt_id);
+        $this->assertSame([$a->id, $ra->id], [$rb->fresh()->kontakt_id, $rb->fresh()->ersetzt_durch_id]);
+        $this->assertSame(1, Bescheinigung::gueltig()->where('kontakt_id', $a->id)->count());
     }
 }

@@ -99,7 +99,8 @@
                 @endif
                 <p>{!! nl2br(e($absatz)) !!}</p>
             @endforeach
-            @if (! empty($brief['zusatz']) && ! is_int($brief['zusatz_nach'] ?? null))
+            {{-- Placed at the end when no position is given or the placeholder was the last paragraph. --}}
+            @if (! empty($brief['zusatz']) && (! is_int($brief['zusatz_nach'] ?? null) || $brief['zusatz_nach'] >= count($brief['absaetze'])))
                 {!! $brief['zusatz'] !!}
             @endif
             @if (count($brief['unterschriften']))

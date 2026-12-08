@@ -67,9 +67,14 @@ class Verdankungen
         return match (true) {
             $o->dank_persoenlich_ab_rappen !== null && $betrag >= $o->dank_persoenlich_ab_rappen => 'persoenlich',
             $betrag < $o->dank_ab_rappen => 'klein',
-            ! $k->istPerMailErreichbar() && ($k->keine_post || ! $k->hatPostadresse()) => 'unerreichbar',
+            ! $this->erreichbar($k) => 'unerreichbar',
             default => 'brief',
         };
+    }
+
+    private function erreichbar(Kontakt $k): bool
+    {
+        return $k->istPerMailErreichbar() || (! $k->keine_post && $k->hatPostadresse());
     }
 
     /**
@@ -80,12 +85,12 @@ class Verdankungen
      */
     public function briefeVorbereiten(Versand $versand, ?array $kontaktIds = null): array
     {
+        // Only donors a letter can reach; others keep their donations open for a personal thank-you.
         $offen = $this->offen(null, $kontaktIds)
-            ->filter(fn ($z) => $kontaktIds === null ? $z['gruppe'] === 'brief' : $z['gruppe'] !== 'unerreichbar');
+            ->filter(fn ($z) => ($kontaktIds !== null || $z['gruppe'] === 'brief') && $this->erreichbar($z['kontakt']));
         $ohne = $kontaktIds === null ? 0 : count($kontaktIds) - $offen->count();
 
-        $verdankungen = DB::transaction(fn () => $offen->map(fn ($z) => $this->erfasse($z, 'brief'))->values());
-        $zahl = $versand->vormerken('dankesbrief', $verdankungen);
+        $zahl = DB::transaction(fn () => $versand->vormerken('dankesbrief', $offen->map(fn ($z) => $this->erfasse($z, 'brief'))->values()));
         $zahl['ohne'] += max(0, $ohne);
 
         return $zahl;

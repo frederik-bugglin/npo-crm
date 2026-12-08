@@ -35,6 +35,9 @@ class Vorlage extends Model
     /** Replaces {platzhalter} with values; unknown placeholders stay visible so mistakes show in the preview. */
     public static function fuelle(string $text, array $werte): string
     {
+        // {unterschrift} came from older default texts; signatures are now placed by the layout.
+        $werte += ['unterschrift' => ''];
+
         return preg_replace_callback('/\{([a-z_]+)\}/', fn ($m) => array_key_exists($m[1], $werte) ? (string) $werte[$m[1]] : $m[0], $text);
     }
 

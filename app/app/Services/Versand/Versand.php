@@ -8,17 +8,12 @@ use App\Models\Bescheinigung;
 use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Sendung;
-use App\Models\Spende;
 use App\Models\Verdankung;
-use App\Models\Vorlage;
 use App\Services\Beitraege\Beitragslauf;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
 use App\Services\Dokument;
 use App\Services\Selbstpflege\Selbstpflege;
 use App\Services\Verdankungen\Verdankungen;
-use App\Support\Betrag;
-use App\Support\StandardVorlagen;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +33,7 @@ class Versand
      * Queues one letter per record. Records that already have this letter are skipped;
      * a reminder counts as new once its level was raised after the last one.
      *
-     * @param  Collection<int, Beitragsrechnung|Spende|Bescheinigung|Verdankung>  $bezuege
+     * @param  Collection<int, Beitragsrechnung|Bescheinigung|Verdankung>  $bezuege
      * @return array{email: int, post: int, ohne: int}
      */
     public function vormerken(string $art, Collection $bezuege): array
@@ -84,33 +79,32 @@ class Versand
 
         return match ($s->art) {
             'beitragsrechnung', 'mahnung' => $this->beitragslauf->brief($bezug, $s->art, $o),
-            'dankesbrief' => $bezug instanceof Verdankung ? app(Verdankungen::class)->brief($bezug, $o) : $this->dankesbrief($bezug, $o),
+            'dankesbrief' => app(Verdankungen::class)->brief($bezug, $o),
             'spendenbescheinigung' => $this->bescheinigungslauf->brief($bezug, $o),
             'selbstpflege' => app(Selbstpflege::class)->brief($bezug, $o),
         };
     }
 
-    private function dankesbrief(Spende $spende, Organisation $o): array
+    /**
+     * Why a queued letter must not go out any more, or null. Payments, corrections and reversals
+     * after queuing would otherwise send a reminder for nothing or a superseded receipt.
+     */
+    public function grundHinfaellig(Sendung $s): ?string
     {
-        $k = $spende->kontakt;
-        $sprache = $k->sprache ?: 'de';
-        $werte = [
-            ...StandardVorlagen::organisationWerte($o),
-            ...StandardVorlagen::kontaktWerte($k),
-            'betrag' => Betrag::formatiere($spende->betrag_rappen),
-            'spendendatum' => $spende->datum->format('d.m.Y'),
-            'anzahl' => '1',
-            'spenden_text' => 'deine Spende von CHF '.Betrag::formatiere($spende->betrag_rappen).' vom '.$spende->datum->format('d.m.Y'),
-        ];
-        $vorlage = Vorlage::fuer('dankesbrief', $sprache);
+        $b = $s->bezug;
 
-        return [
-            'empfaenger' => $k->hatPostadresse() ? $k->adresszeilen($o->land) : [$k->anzeigename()],
-            'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
-            'art' => 'dankesbrief',
-            'absaetze' => array_values(array_filter(Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)), fn ($a) => $a !== '{zuwendungen}')),
-            'sprache' => $sprache,
-        ];
+        return match (true) {
+            ! $b => 'Der zugehörige Beleg existiert nicht mehr.',
+            $s->art === 'beitragsrechnung', $s->art === 'mahnung' => $b->offenRappen() === 0 ? 'Der Beitrag ist inzwischen bezahlt oder erlassen.' : null,
+            $s->art === 'spendenbescheinigung' => $b->ersetzt_durch_id || $b->widerrufen_am ? 'Die Bescheinigung wurde ersetzt oder widerrufen.' : null,
+            $s->art === 'dankesbrief' => $b->spenden()->gueltig()->doesntExist() ? 'Die verdankten Spenden wurden zurückgebucht.' : null,
+            default => null,
+        };
+    }
+
+    private function alsHinfaelligMarkieren(Sendung $s, string $grund): void
+    {
+        $s->update(['status' => 'hinfaellig', 'fehler' => $grund]);
     }
 
     /** How many mails may still go out in the current hour. */
@@ -133,13 +127,26 @@ class Versand
             return 0;
         }
         try {
-            // A run that died mid-send leaves letters in "sendet"; after a while they are retried.
-            Sendung::where('status', 'sendet')->where('updated_at', '<', now()->subMinutes(15))->update(['status' => 'wartend']);
+            // A run that died mid-send leaves letters in "sendet". They count as a failed attempt,
+            // so a letter that crashes PHP every time stops blocking the others.
+            foreach (Sendung::where('status', 'sendet')->where('updated_at', '<', now()->subMinutes(15))->get() as $haengend) {
+                $versuche = $haengend->versuche + 1;
+                $haengend->update([
+                    'versuche' => $versuche,
+                    'status' => $versuche >= Sendung::MAX_VERSUCHE ? 'fehler' : 'wartend',
+                    'fehler' => 'Der Versand dieses Briefs brach ab.',
+                ]);
+            }
 
             $anzahl = min($this->kontingent($o), $hoechstens ?? PHP_INT_MAX);
             $gesendet = 0;
             if ($anzahl > 0) {
-                foreach (Sendung::zuSenden()->with(['kontakt', 'bezug'])->orderBy('id')->limit($anzahl)->get() as $s) {
+                // Stays well within common PHP time limits; the rest goes out with the next run.
+                $ende = microtime(true) + 40;
+                foreach (Sendung::zuSenden()->with(['kontakt', 'bezug'])->orderBy('versuche')->orderBy('id')->limit($anzahl)->get() as $s) {
+                    if (microtime(true) > $ende) {
+                        break;
+                    }
                     $gesendet += $this->sende($s, $o) ? 1 : 0;
                 }
             }
@@ -165,8 +172,8 @@ class Versand
             return false;
         }
         $s->email = $k->email;
-        if (! $s->bezug) {
-            $s->update(['status' => 'fehler', 'fehler' => 'Der zugehörige Beleg existiert nicht mehr.']);
+        if ($grund = $this->grundHinfaellig($s)) {
+            $this->alsHinfaelligMarkieren($s, $grund);
 
             return false;
         }
@@ -196,11 +203,22 @@ class Versand
         return true;
     }
 
-    /** @param  Collection<int, Sendung>  $sendungen */
+    /**
+     * Letters for printing; outdated ones are set aside first, so they neither print nor count as printed.
+     *
+     * @param  Collection<int, Sendung>  $sendungen
+     */
     public function postPdf(Collection $sendungen): ?string
     {
         $o = Organisation::aktuelle();
-        $briefe = $sendungen->filter(fn (Sendung $s) => $s->bezug)->map(fn (Sendung $s) => $this->brief($s, $o))->values()->all();
+        $briefe = $sendungen->filter(function (Sendung $s) {
+            $grund = $this->grundHinfaellig($s);
+            if ($grund) {
+                $this->alsHinfaelligMarkieren($s, $grund);
+            }
+
+            return ! $grund;
+        })->map(fn (Sendung $s) => $this->brief($s, $o))->values()->all();
 
         return $briefe ? $this->dokument->briefe($o, $briefe) : null;
     }
@@ -238,10 +256,8 @@ class Versand
 
     private function erledigt(Sendung $s): void
     {
-        if ($s->art === 'dankesbrief' && $s->bezug instanceof Verdankung) {
+        if ($s->art === 'dankesbrief') {
             app(Verdankungen::class)->versandt($s->bezug);
-        } elseif ($s->art === 'dankesbrief' && $s->bezug instanceof Model) {
-            $s->bezug->update(['dank_status' => 'verschickt']);
         }
     }
 }

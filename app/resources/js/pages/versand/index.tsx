@@ -13,7 +13,7 @@ type Props = {
     filter: ListenZustand;
     optionen: { status: Record<string, string>; arten: Record<string, string> };
     zahlen: { mail: number; druck: number; fehler: number; dank_offen: number };
-    druck_ids: number[];
+    druck_stapel: number[][];
     limit: number;
     kontingent: number;
     cron_aktiv: boolean;
@@ -21,7 +21,7 @@ type Props = {
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Versand', href: '/versand' }];
 
-export default function Versand({ sendungen, filter, optionen, zahlen, druck_ids, limit, kontingent, cron_aktiv }: Props) {
+export default function Versand({ sendungen, filter, optionen, zahlen, druck_stapel, limit, kontingent, cron_aktiv }: Props) {
     const spalten: Spalte<Sendung>[] = [
         { key: 'name', titel: 'Empfänger', karte: 'titel', inhalt: (s) => s.name },
         {
@@ -77,21 +77,33 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_ids
                         {zahlen.druck > 0 && (
                             <>
                                 <p className="text-muted-foreground text-sm">
-                                    Erst drucken, dann als gedruckt markieren. Neue Briefe danach kommen in den nächsten Druck.
+                                    Erst drucken, dann als gedruckt markieren. Briefe, die inzwischen nicht mehr nötig sind, z.B. weil bezahlt wurde,
+                                    lässt das PDF weg.
+                                    {druck_stapel.length > 1 && ' Gedruckt wird in Stapeln zu 100 Briefen.'}
                                 </p>
-                                <div className="flex flex-wrap gap-2">
-                                    <Button variant="outline" asChild>
-                                        <a href="/versand/druck-pdf" target="_blank" rel="noopener">
-                                            {zahlen.druck} Briefe als PDF
-                                        </a>
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => router.post('/versand/gedruckt', { ids: druck_ids }, { preserveScroll: true })}
-                                    >
-                                        Als gedruckt markieren
-                                    </Button>
-                                </div>
+                                <ul className="grid gap-2">
+                                    {druck_stapel.map((ids, i) => (
+                                        <li key={ids[0]} className="flex flex-wrap items-center gap-2">
+                                            <Button variant="outline" asChild>
+                                                <a
+                                                    href={`/versand/druck-pdf?${ids.map((id) => `ids[]=${id}`).join('&')}`}
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                >
+                                                    {druck_stapel.length > 1
+                                                        ? `Stapel ${i + 1}: ${ids.length} Briefe als PDF`
+                                                        : `${ids.length} Briefe als PDF`}
+                                                </a>
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                onClick={() => router.post('/versand/gedruckt', { ids }, { preserveScroll: true })}
+                                            >
+                                                {druck_stapel.length > 1 ? `Stapel ${i + 1} als gedruckt markieren` : 'Als gedruckt markieren'}
+                                            </Button>
+                                        </li>
+                                    ))}
+                                </ul>
                             </>
                         )}
                     </section>

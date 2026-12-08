@@ -7,6 +7,7 @@ use App\Models\Beitragszahlung;
 use App\Models\Bescheinigung;
 use App\Models\Kontakt;
 use App\Models\Organisation;
+use App\Models\Protokoll;
 use App\Models\Spende;
 use App\Models\Vorlage;
 use App\Services\Dokument;
@@ -38,8 +39,8 @@ class Bescheinigungslauf
             ->orderBy('datum')->orderBy('id')->get()
             ->map(fn (Spende $s) => ['kontakt_id' => $s->kontakt_id, 'datum' => $s->datum->format('Y-m-d'), 'betrag_rappen' => $s->betrag_rappen, 'art' => 'Spende', 'zweck' => $s->zweck]);
 
-        // Payments from credit were already counted when the money arrived, so only real payments count here.
-        $beitraege = Beitragszahlung::query()->whereYear('datum', $jahr)->where('herkunft', '!=', 'guthaben')
+        // A prepayment is not a donation when it arrives; a patron fee paid from it counts when it is settled.
+        $beitraege = Beitragszahlung::query()->whereYear('datum', $jahr)->whereNull('storniert_am')
             ->whereHas('beitragsrechnung', fn ($r) => $r->where('zaehlt_als_spende', true)->when($kontaktIds !== null, fn ($q) => $q->whereIn('kontakt_id', $kontaktIds)))
             ->with('beitragsrechnung:id,kontakt_id,jahr')->orderBy('datum')->orderBy('id')->get()
             ->map(fn (Beitragszahlung $z) => ['kontakt_id' => $z->beitragsrechnung->kontakt_id, 'datum' => $z->datum->format('Y-m-d'), 'betrag_rappen' => $z->betrag_rappen, 'art' => 'Gönnerbeitrag', 'zweck' => 'Beitrag '.$z->beitragsrechnung->jahr]);
@@ -62,16 +63,17 @@ class Bescheinigungslauf
     {
         $o ??= Organisation::aktuelle();
         $zuwendungen = $this->zuwendungen($jahr);
-        $gueltige = Bescheinigung::gueltig()->where('jahr', $jahr)->get()->keyBy('kontakt_id');
+        $gueltige = Bescheinigung::aktuell()->where('jahr', $jahr)->get()->keyBy('kontakt_id');
         $kontakte = Kontakt::whereIn('id', $zuwendungen->keys()->merge($gueltige->keys())->unique())->get()->keyBy('id');
 
         $zeilen = $kontakte->map(function (Kontakt $k) use ($zuwendungen, $gueltige, $o) {
             $z = $zuwendungen->get($k->id);
             $b = $gueltige->get($k->id);
             $betrag = $z['betrag_rappen'] ?? 0;
+            $offen = $b === null || $b->widerrufen_am !== null;
             $status = match (true) {
-                $b === null && $betrag < max(1, $o->bescheinigung_minimum_rappen) => 'unter_minimum',
-                $b === null => 'neu',
+                $offen && $betrag < max(1, $o->bescheinigung_minimum_rappen) => $b ? 'widerrufen' : 'unter_minimum',
+                $offen => 'neu',
                 $betrag === 0 => 'ohne_zuwendung',
                 $b->positionen !== $z['positionen'] => 'geaendert',
                 default => 'ausgestellt',
@@ -91,7 +93,8 @@ class Bescheinigungslauf
                 'betrag_rappen' => $betrag,
                 'anzahl' => count($z['positionen'] ?? []),
                 'status' => $status,
-                'bescheinigung' => $b,
+                'bescheinigung' => $b?->widerrufen_am ? null : $b,
+                'widerrufen' => $b?->widerrufen_am ? $b : null,
                 'hinweise' => $hinweise,
             ];
         })->sortBy(fn ($z) => $z['kontakt']->listenname())->values();
@@ -110,7 +113,31 @@ class Bescheinigungslauf
         $o ??= Organisation::aktuelle();
         $neu = $this->vorschau($jahr, $o)['zeilen']->where('status', 'neu');
 
-        return DB::transaction(fn () => $neu->map(fn ($z) => $this->stelleAus($z['kontakt'], $jahr, $this->zuwendungen($jahr, [$z['kontakt']->id])->first(), 1))->values());
+        return DB::transaction(fn () => $neu->map(function ($z) use ($jahr) {
+            $werte = $this->zuwendungen($jahr, [$z['kontakt']->id])->first();
+            // After a revocation the person keeps the number; the new receipt is its next version.
+            $alt = $z['widerrufen'];
+            if (! $alt) {
+                return $this->stelleAus($z['kontakt'], $jahr, $werte, 1);
+            }
+            $neu = $this->stelleAus($z['kontakt'], $jahr, $werte, $alt->version + 1, $alt->nummer);
+            $alt->update(['ersetzt_durch_id' => $neu->id]);
+
+            return $neu;
+        })->values());
+    }
+
+    /** Marks every valid receipt of the year whose donations were all reversed as revoked. */
+    public function widerrufe(int $jahr): Collection
+    {
+        $betroffen = $this->vorschau($jahr)['zeilen']->where('status', 'ohne_zuwendung');
+
+        return DB::transaction(fn () => $betroffen->map(function ($z) {
+            $z['bescheinigung']->update(['widerrufen_am' => now()]);
+            Protokoll::schreibe('widerrufen', $z['bescheinigung'], []);
+
+            return $z['bescheinigung'];
+        })->values());
     }
 
     /** Replaces a receipt with a new version listing the current donations; null if nothing is left to certify. */

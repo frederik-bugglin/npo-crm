@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\BriefMail;
 use App\Models\Beitragsrechnung;
+use App\Models\Beitragszahlung;
 use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\Sendung;
@@ -89,7 +90,7 @@ class VersandTest extends TestCase
         $this->rechnung(['email' => null]);
         $this->post('/beitraege/versenden', ['jahr' => 2026]);
 
-        $pdf = $this->get('/versand/druck-pdf');
+        $pdf = $this->get('/versand/druck-pdf?'.http_build_query(['ids' => Sendung::pluck('id')->all()]));
         $pdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page[^s]/', $pdf->getContent()));
 
@@ -202,5 +203,48 @@ class VersandTest extends TestCase
         $this->post('/versand/senden');
         Mail::assertNothingSent();
         $lock->release();
+    }
+
+    public function test_letters_that_became_unnecessary_are_neither_sent_nor_printed(): void
+    {
+        $mail = $this->rechnung(['email' => 'a@example.org']);
+        $post = $this->rechnung(['email' => null]);
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        foreach ([$mail, $post] as $r) {
+            Beitragszahlung::create(['beitragsrechnung_id' => $r->id, 'betrag_rappen' => $r->betrag_rappen, 'datum' => '2026-03-01', 'herkunft' => 'manuell']);
+            $r->aktualisiereStatus();
+        }
+
+        $this->post('/versand/senden');
+        $this->get('/versand/druck-pdf?'.http_build_query(['ids' => Sendung::pluck('id')->all()]));
+
+        Mail::assertNothingSent();
+        $this->assertSame(['hinfaellig', 'hinfaellig'], Sendung::orderBy('id')->pluck('status')->all());
+        $this->assertSame(0, Sendung::postOffen()->count());
+    }
+
+    public function test_print_comes_in_batches_and_marking_covers_only_the_batch(): void
+    {
+        foreach (range(1, 101) as $i) {
+            $this->rechnung(['email' => null]);
+        }
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+
+        $this->get('/versand')->assertInertia(fn (AssertableInertia $p) => $p->has('druck_stapel', 2)->has('druck_stapel.0', 100)->has('druck_stapel.1', 1));
+        $this->get('/versand/druck-pdf?'.http_build_query(['ids' => Sendung::pluck('id')->all()]))->assertSessionHasErrors('ids');
+    }
+
+    public function test_a_letter_that_keeps_crashing_the_run_stops_blocking_the_queue(): void
+    {
+        $this->rechnung(['email' => 'a@example.org']);
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        $s = Sendung::sole();
+
+        foreach (range(1, Sendung::MAX_VERSUCHE) as $i) {
+            Sendung::whereKey($s->id)->update(['status' => 'sendet', 'updated_at' => now()->subHour()]);
+            app(Versand::class)->abarbeiten(0);
+        }
+
+        $this->assertSame(['fehler', Sendung::MAX_VERSUCHE], [$s->fresh()->status, $s->fresh()->versuche]);
     }
 }

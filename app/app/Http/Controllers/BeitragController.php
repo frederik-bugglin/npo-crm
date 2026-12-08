@@ -10,6 +10,7 @@ use App\Models\Sendung;
 use App\Services\Beitraege\Beitragslauf;
 use App\Services\Versand\Versand;
 use App\Support\Betrag;
+use App\Support\PdfTeile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -71,6 +72,7 @@ class BeitragController extends Controller
                 'anzahl_offen' => $alle->filter(fn ($r) => $r->offenRappen() > 0)->count(),
             ],
             'mahnbar' => $this->lauf->mahnbar()->count(),
+            'gemahnt_heute' => Beitragsrechnung::offen()->whereDate('gemahnt_am', today())->count(),
             'unversendet' => Beitragsrechnung::offen()->where('jahr', $jahr)
                 ->whereNotIn('id', Sendung::where('art', 'beitragsrechnung')->select('bezug_id'))->count(),
             'kannZahlteil' => Organisation::aktuelle()->kannZahlteilErstellen(),
@@ -129,9 +131,10 @@ class BeitragController extends Controller
         if (! Organisation::aktuelle()->kannZahlteilErstellen()) {
             return back()->with('fehler', 'Für Einzahlungsscheine fehlen Konto oder Adresse eures Vereins. Ergänze sie unter «Organisation».');
         }
-        $rechnungen = Beitragsrechnung::offen()->where('jahr', $request->integer('jahr'))->get()->sortBy(fn ($r) => $r->kontakt->listenname());
+        $rechnungen = Beitragsrechnung::offen()->where('jahr', $request->integer('jahr'))->with('kontakt')->get()->sortBy(fn ($r) => $r->kontakt->listenname());
+        $teil = $request->integer('teil') ?: null;
 
-        return $this->antwort($this->lauf->pdf($rechnungen, 'beitragsrechnung'), "beitragsrechnungen-{$request->integer('jahr')}.pdf");
+        return $this->antwort($this->lauf->pdf(PdfTeile::teil($rechnungen, $teil), 'beitragsrechnung'), "beitragsrechnungen-{$request->integer('jahr')}".($teil ? "-teil-{$teil}" : '').'.pdf');
     }
 
     public function show(Beitragsrechnung $rechnung): Response
@@ -189,9 +192,10 @@ class BeitragController extends Controller
     public function mahnungenPdf(Request $request): HttpResponse
     {
         $datum = $request->date('datum') ?? today();
-        $rechnungen = Beitragsrechnung::offen()->whereDate('gemahnt_am', $datum)->get()->sortBy(fn ($r) => $r->kontakt->listenname());
+        $rechnungen = Beitragsrechnung::offen()->whereDate('gemahnt_am', $datum)->with('kontakt')->get()->sortBy(fn ($r) => $r->kontakt->listenname());
+        $teil = $request->integer('teil') ?: null;
 
-        return $this->antwort($this->lauf->pdf($rechnungen, 'mahnung'), 'zahlungserinnerungen-'.$datum->format('Y-m-d').'.pdf');
+        return $this->antwort($this->lauf->pdf(PdfTeile::teil($rechnungen, $teil), 'mahnung'), 'zahlungserinnerungen-'.$datum->format('Y-m-d').($teil ? "-teil-{$teil}" : '').'.pdf');
     }
 
     public function erlassen(Beitragsrechnung $rechnung): RedirectResponse

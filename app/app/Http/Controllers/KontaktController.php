@@ -8,6 +8,7 @@ use App\Models\Haushalt;
 use App\Models\Kontakt;
 use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
+use App\Models\Sendung;
 use App\Models\Spende;
 use App\Rules\Postleitzahl;
 use App\Support\Betrag;
@@ -113,7 +114,11 @@ class KontaktController extends Controller
         if ($kontakt->hatFinanzdaten()) {
             return back()->with('fehler', 'Dieser Kontakt hat Spenden oder Beiträge. Sie müssen für die Buchhaltung erhalten bleiben, deshalb lässt er sich nicht löschen. Doppelt erfasst? Dann zusammenführen.');
         }
-        $kontakt->delete();
+        // Letters are correspondence of this person only; they go with the contact.
+        DB::transaction(function () use ($kontakt) {
+            Sendung::where('kontakt_id', $kontakt->id)->delete();
+            $kontakt->delete();
+        });
 
         return to_route('kontakte.index')->with('status', 'Kontakt gelöscht.');
     }

@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Bescheinigung;
 use App\Models\Kontakt;
 use App\Models\Protokoll;
+use App\Models\SelbstpflegeAnfrage;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -23,6 +25,8 @@ class KontaktZusammenfuehrung
         'beitragsrechnungen' => ['kontakt_id'],
         'guthaben' => ['kontakt_id'],
         'bankbuchungen' => ['kontakt_id'],
+        'verdankungen' => ['kontakt_id'],
+        'sendungen' => ['kontakt_id'],
     ];
 
     /** Pairs that are probably the same person: same e-mail, or same name and postal code. */
@@ -66,6 +70,8 @@ class KontaktZusammenfuehrung
                     DB::table($tabelle)->where($spalte, $dublette->id)->update([$spalte => $bleibt->id]);
                 }
             }
+            $this->bescheinigungenUebernehmen($bleibt, $dublette);
+            $this->anfragenUebernehmen($bleibt, $dublette);
             // A relationship of the merged contact with itself makes no sense after the merge.
             DB::table('beziehungen')->whereColumn('kontakt_id', 'bezogener_kontakt_id')->delete();
 
@@ -76,5 +82,38 @@ class KontaktZusammenfuehrung
 
             return $bleibt->refresh();
         });
+    }
+
+    /**
+     * Receipts move along. Where both had a valid receipt for the same year, the duplicate's becomes
+     * history (superseded by the remaining one), whose total then differs and shows up for correction.
+     */
+    private function bescheinigungenUebernehmen(Kontakt $bleibt, Kontakt $dublette): void
+    {
+        foreach (Bescheinigung::where('kontakt_id', $dublette->id)->orderBy('version')->get() as $b) {
+            $vorhanden = Bescheinigung::where('kontakt_id', $bleibt->id)->where('jahr', $b->jahr);
+            $versionFrei = ! (clone $vorhanden)->where('version', $b->version)->exists();
+            $eigene = (clone $vorhanden)->gueltig()->first();
+            $b->update([
+                'kontakt_id' => $bleibt->id,
+                'version' => $versionFrei ? $b->version : (clone $vorhanden)->max('version') + 1,
+                'ersetzt_durch_id' => $b->ersetzt_durch_id ?? $eigene?->id,
+            ]);
+        }
+    }
+
+    /** Self-service requests move along; in a round where both were asked, the submitted one is kept. */
+    private function anfragenUebernehmen(Kontakt $bleibt, Kontakt $dublette): void
+    {
+        foreach (SelbstpflegeAnfrage::where('kontakt_id', $dublette->id)->get() as $a) {
+            $eigene = SelbstpflegeAnfrage::where('kontakt_id', $bleibt->id)->where('runde_id', $a->runde_id)->first();
+            if ($eigene && ($eigene->status === 'eingereicht' || $a->status !== 'eingereicht')) {
+                $a->delete();
+
+                continue;
+            }
+            $eigene?->delete();
+            $a->update(['kontakt_id' => $bleibt->id]);
+        }
     }
 }

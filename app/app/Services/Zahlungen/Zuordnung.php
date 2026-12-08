@@ -188,9 +188,17 @@ class Zuordnung
             throw new RuntimeException('Die Aufteilung ergibt nicht den Betrag der Buchung.');
         }
         DB::transaction(function () use ($b, $kontakt, $aufteilung) {
-            $this->hebeAuf($b, protokollieren: false);
+            $b = $this->offenGesperrt($b);
+            if ($b->waehrung !== (Organisation::aktuelle()->waehrung ?: 'CHF')) {
+                throw new RuntimeException("Die Buchung ist in {$b->waehrung}. Leg sie ohne Zuordnung ab und erfasse den gutgeschriebenen Betrag in Franken von Hand beim Kontakt.");
+            }
+            $dank = $this->hebeAuf($b, protokollieren: false) ?? ($b->vorschlag['dank'] ?? null);
             $b->fill(['status' => 'bestaetigt', 'kontakt_id' => $kontakt->id, 'hinweis' => null, 'vorschlag' => null])->save();
             $this->verbuche($b, $aufteilung);
+            // A payment that was already thanked must not be thanked a second time after re-booking.
+            if ($dank) {
+                $b->spenden()->update($dank);
+            }
             $this->merkeIban($b, $kontakt);
             Protokoll::schreibe('zugeordnet', $b, ['kontakt' => ['alt' => null, 'neu' => $kontakt->anzeigename()]]);
         });
@@ -199,6 +207,7 @@ class Zuordnung
     public function ignoriere(Bankbuchung $b): void
     {
         DB::transaction(function () use ($b) {
+            $b = $this->offenGesperrt($b);
             $this->hebeAuf($b, protokollieren: false);
             $b->fill(['status' => 'ignoriert', 'hinweis' => null, 'vorschlag' => null])->save();
         });
@@ -208,14 +217,15 @@ class Zuordnung
     public function zurueckZurPruefung(Bankbuchung $b): void
     {
         DB::transaction(function () use ($b) {
-            $this->hebeAuf($b, protokollieren: true);
-            $b->fill(['status' => 'vorgeschlagen', 'hinweis' => 'Zuordnung aufgehoben.'])->save();
+            $dank = $this->hebeAuf($b, protokollieren: true);
+            $b->fill(['status' => 'vorgeschlagen', 'hinweis' => 'Zuordnung aufgehoben.', 'vorschlag' => [...($b->vorschlag ?? []), 'dank' => $dank]])->save();
         });
     }
 
     /**
-     * A reversal cancels the original credit: donations are marked reversed (they drop off the receipt),
-     * fee payments get a counter entry, so the invoice is open again and can be reminded.
+     * A reversal cancels the original credit: donations and fee payments are marked reversed, so they drop off
+     * the receipt of their own year and the invoice is open again. Credit already settled against a fee
+     * takes that fee payment with it.
      */
     public function rueckbuchung(Bankbuchung $belastung, Bankbuchung $original): void
     {
@@ -223,17 +233,33 @@ class Zuordnung
             throw new RuntimeException('Eine Rückbuchung hebt eine Gutschrift auf.');
         }
         DB::transaction(function () use ($belastung, $original) {
+            $belastung = $this->offenGesperrt($belastung);
+            $original = Bankbuchung::lockForUpdate()->findOrFail($original->id);
+            if ($original->aufgehoben_durch_id || ! in_array($original->status, ['automatisch', 'bestaetigt'], true)) {
+                throw new RuntimeException('Diese Gutschrift ist nicht verbucht oder schon zurückgebucht.');
+            }
+            if ($belastung->betrag_rappen !== $original->betrag_rappen) {
+                throw new RuntimeException('Die Beträge stimmen nicht überein. Eine Rückbuchung hebt eine Gutschrift ganz auf.');
+            }
             $datum = $belastung->valuta;
             foreach ($original->spenden()->gueltig()->get() as $spende) {
                 $spende->update(['storniert_am' => $datum]);
             }
-            foreach ($original->guthaben()->verfuegbar()->get() as $g) {
+            $rechnungen = collect();
+            foreach ($original->guthaben()->whereNull('storniert_am')->get() as $g) {
+                if ($g->verrechnet_am) {
+                    foreach (Beitragszahlung::where('guthaben_id', $g->id)->whereNull('storniert_am')->get() as $zahlung) {
+                        $zahlung->update(['storniert_am' => $datum]);
+                        $rechnungen->push($zahlung->beitragsrechnung);
+                    }
+                }
                 $g->update(['storniert_am' => $datum]);
             }
-            foreach ($original->beitragszahlungen()->where('betrag_rappen', '>', 0)->get() as $zahlung) {
-                Beitragszahlung::create(['beitragsrechnung_id' => $zahlung->beitragsrechnung_id, 'bankbuchung_id' => $belastung->id, 'betrag_rappen' => -$zahlung->betrag_rappen, 'datum' => $datum, 'herkunft' => 'bank']);
-                $zahlung->beitragsrechnung->aktualisiereStatus();
+            foreach ($original->beitragszahlungen()->whereNull('storniert_am')->get() as $zahlung) {
+                $zahlung->update(['storniert_am' => $datum]);
+                $rechnungen->push($zahlung->beitragsrechnung);
             }
+            $rechnungen->unique('id')->each(fn ($r) => $r->aktualisiereStatus());
             $original->update(['aufgehoben_durch_id' => $belastung->id]);
             $belastung->fill(['status' => 'bestaetigt', 'kontakt_id' => $original->kontakt_id, 'hinweis' => null, 'vorschlag' => null])->save();
             Protokoll::schreibe('rückgebucht', $original, ['aufgehoben_durch' => ['alt' => null, 'neu' => $belastung->protokollBezeichnung()]]);
@@ -260,12 +286,29 @@ class Zuordnung
         }
     }
 
-    /** Removes everything an entry created (donations, fee payments, unused credit). */
-    private function hebeAuf(Bankbuchung $b, bool $protokollieren): void
+    /** The entry, locked and re-read; only entries still on the review list may be decided. */
+    private function offenGesperrt(Bankbuchung $b): Bankbuchung
+    {
+        $frisch = Bankbuchung::lockForUpdate()->findOrFail($b->id);
+        if ($frisch->status !== 'vorgeschlagen' || $frisch->aufgehoben_durch_id) {
+            throw new RuntimeException('Diese Buchung ist schon erledigt. Lade die Seite neu.');
+        }
+
+        return $frisch;
+    }
+
+    /**
+     * Removes everything an entry created (donations, fee payments, unused credit).
+     *
+     * @return array{dank_status: string, verdankung_id: ?int}|null thank-you state of donations that were already thanked
+     */
+    private function hebeAuf(Bankbuchung $b, bool $protokollieren): ?array
     {
         if (! $b->exists) {
-            return;
+            return null;
         }
+        $bedankt = $b->spenden()->where('dank_status', '!=', 'vorgeschlagen')->first();
+        $dank = $bedankt ? ['dank_status' => $bedankt->dank_status, 'verdankung_id' => $bedankt->verdankung_id] : null;
         if ($b->guthaben()->whereNotNull('verrechnet_am')->exists()) {
             throw new RuntimeException('Das Guthaben aus dieser Zahlung ist schon mit einem Beitrag verrechnet.');
         }
@@ -283,6 +326,8 @@ class Zuordnung
         if ($protokollieren) {
             Protokoll::schreibe('aufgehoben', $b, []);
         }
+
+        return $dank;
     }
 
     private function merkeIban(Bankbuchung $b, Kontakt $kontakt): void

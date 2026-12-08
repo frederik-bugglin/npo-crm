@@ -23,6 +23,7 @@ class Sendung extends Model
         'fehler' => 'Fehlgeschlagen',
         'gedruckt' => 'Gedruckt',
         'ruecklaeufer' => 'Unzustellbar',
+        'hinfaellig' => 'Nicht mehr nötig',
     ];
 
     // After this many failed attempts a mail is no longer retried automatically.

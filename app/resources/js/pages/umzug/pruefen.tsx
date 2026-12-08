@@ -148,13 +148,17 @@ export default function UmzugPruefen({ datei, art, artName, kopf, beispiel, zuor
                     <h2 id="import-titel" className="font-semibold">
                         3. Importieren
                     </h2>
-                    {art === 'kontakte' && zahlen.dubletten > 0 && (
+                    {zahlen.dubletten > 0 && (
                         <Ankreuzfeld
                             id="dubletten"
                             label={`Mögliche Dubletten trotzdem anlegen (${zahlen.dubletten})`}
                             wert={dubletten}
                             setze={setDubletten}
-                            hinweis="Sonst werden sie übersprungen. Angelegte Dubletten führst du später unter «Dubletten» zusammen."
+                            hinweis={
+                                art === 'kontakte'
+                                    ? 'Sonst werden sie übersprungen. Angelegte Dubletten führst du später unter «Dubletten» zusammen.'
+                                    : 'Gleicher Kontakt, gleiches Datum, gleicher Betrag: meist schon importiert. Sonst werden sie übersprungen.'
+                            }
                         />
                     )}
                     <div className="flex flex-wrap gap-2">

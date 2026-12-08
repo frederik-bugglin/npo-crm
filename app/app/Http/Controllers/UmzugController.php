@@ -85,10 +85,20 @@ class UmzugController extends Controller
     {
         $art = $this->art($request);
         $gelesen = $this->lies($datei);
-        $dubletten = $request->boolean('dubletten_anlegen');
-        $geprueft = $this->import->pruefen($gelesen['zeilen'], $this->zuordnung($request, $gelesen['kopf'], $art), $art);
-        $zahl = $this->import->importieren($geprueft, $art, $dubletten);
-        Storage::disk('local')->delete($this->pfad($datei));
+        // Claim the file first: a double click or a second tab finds it gone and imports nothing.
+        $platte = Storage::disk('local');
+        $laeuft = $this->pfad($datei).'.laeuft';
+        abort_unless(@rename($platte->path($this->pfad($datei)), $platte->path($laeuft)), 404);
+        try {
+            $dubletten = $request->boolean('dubletten_anlegen');
+            $geprueft = $this->import->pruefen($gelesen['zeilen'], $this->zuordnung($request, $gelesen['kopf'], $art), $art);
+            $zahl = $this->import->importieren($geprueft, $art, $dubletten);
+        } catch (\Throwable $e) {
+            @rename($platte->path($laeuft), $platte->path($this->pfad($datei)));
+
+            throw $e;
+        }
+        $platte->delete($laeuft);
 
         return redirect($art === 'kontakte' ? '/kontakte' : '/verdankungen')
             ->with('status', "{$zahl['angelegt']} ".($art === 'kontakte' ? 'Kontakte' : 'Spenden').' importiert.'

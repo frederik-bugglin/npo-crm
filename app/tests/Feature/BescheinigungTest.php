@@ -15,7 +15,9 @@ use App\Models\Mitgliedschaftstyp;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Models\User;
+use App\Models\Vorlage;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
+use App\Services\Dokument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -62,7 +64,7 @@ class BescheinigungTest extends TestCase
         $this->assertSame(['2026-03-01', '2026-11-20'], array_column($z['positionen'], 'datum'));
     }
 
-    public function test_patron_fees_count_by_payment_date_but_ordinary_fees_and_credit_do_not(): void
+    public function test_patron_fees_count_by_payment_date_including_settled_credit_but_ordinary_and_reversed_fees_do_not(): void
     {
         $k = Kontakt::factory()->create();
         $goenner = Mitgliedschaftstyp::factory()->create(['name' => 'Gönner', 'beitrag_rappen' => 10000]);
@@ -70,12 +72,14 @@ class BescheinigungTest extends TestCase
         $r = Beitragsrechnung::factory()->create(['kontakt_id' => $k->id, 'mitgliedschaft_id' => $m->id, 'jahr' => 2026, 'betrag_rappen' => 10000, 'zaehlt_als_spende' => true]);
         Beitragszahlung::create(['beitragsrechnung_id' => $r->id, 'betrag_rappen' => 6000, 'datum' => '2026-02-10', 'herkunft' => 'bank']);
         Beitragszahlung::create(['beitragsrechnung_id' => $r->id, 'betrag_rappen' => 4000, 'datum' => '2026-02-10', 'herkunft' => 'guthaben']);
+        Beitragszahlung::create(['beitragsrechnung_id' => $r->id, 'betrag_rappen' => 3000, 'datum' => '2026-02-11', 'herkunft' => 'bank', 'storniert_am' => '2026-03-01']);
         $normal = Beitragsrechnung::factory()->create(['kontakt_id' => $k->id, 'mitgliedschaft_id' => $m->id, 'jahr' => 2025, 'betrag_rappen' => 5000, 'zaehlt_als_spende' => false]);
         Beitragszahlung::create(['beitragsrechnung_id' => $normal->id, 'betrag_rappen' => 5000, 'datum' => '2026-01-05', 'herkunft' => 'bank']);
 
         $z = app(Bescheinigungslauf::class)->zuwendungen(2026)->get($k->id);
 
-        $this->assertSame(6000, $z['betrag_rappen']);
+        // A prepayment is no donation when it arrives, so the part paid from credit counts when settled.
+        $this->assertSame(10000, $z['betrag_rappen']);
         $this->assertSame('Gönnerbeitrag', $z['positionen'][0]['art']);
     }
 
@@ -125,6 +129,46 @@ class BescheinigungTest extends TestCase
         $this->get('/bescheinigungen?jahr=2026')->assertInertia(fn (AssertableInertia $p) => $p->where('zahlen.ohne_zuwendung', 1));
         $this->post('/bescheinigungen/korrigieren', ['jahr' => 2026]);
         $this->assertSame(1, Bescheinigung::count());
+    }
+
+    public function test_a_receipt_without_valid_donations_is_revoked_and_neither_sent_nor_printed(): void
+    {
+        $k = Kontakt::factory()->create();
+        $s = $this->spende($k, 5000, '2026-04-01');
+        $this->post('/bescheinigungen/erstellen', ['jahr' => 2026]);
+        $s->update(['storniert_am' => '2027-01-05']);
+
+        $this->post('/bescheinigungen/widerrufen', ['jahr' => 2026])->assertSessionHas('status');
+
+        $this->assertNotNull(Bescheinigung::sole()->widerrufen_am);
+        $this->assertSame(0, Bescheinigung::gueltig()->count());
+        $this->get('/bescheinigungen?jahr=2026')->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('zahlen.widerrufen', 1)->where('zahlen.ohne_zuwendung', 0)->where('zahlen.gueltig', 0)->where('zeilen.0.status', 'widerrufen'));
+        $this->post('/bescheinigungen/versenden', ['jahr' => 2026]);
+        $this->assertSame(0, Sendung::count());
+
+        // A new donation later gets a new version under the same number instead of a clash.
+        $this->spende($k, 3000, '2026-06-01');
+        $this->post('/bescheinigungen/erstellen', ['jahr' => 2026]);
+        $neu = Bescheinigung::gueltig()->sole();
+        $this->assertSame([2, 3000], [$neu->version, $neu->betrag_rappen]);
+        $this->assertSame($neu->id, Bescheinigung::where('version', 1)->value('ersetzt_durch_id'));
+    }
+
+    public function test_a_placeholder_as_last_paragraph_still_shows_its_block_and_old_signature_placeholders_disappear(): void
+    {
+        Vorlage::create(['art' => 'spendenbescheinigung', 'sprache' => 'de', 'betreff' => 'Bescheinigung {jahr}', 'text' => "Hallo\n\n{unterschrift}\n\n{zuwendungen}"]);
+        $k = Kontakt::factory()->create();
+        $this->spende($k, 5000, '2026-04-01');
+        $this->post('/bescheinigungen/erstellen', ['jahr' => 2026]);
+
+        $brief = app(Bescheinigungslauf::class)->brief(Bescheinigung::sole());
+        $seite = [...app(Dokument::class)->mitUnterschriften($brief), 'datum' => '05.01.2027', 'zahlteil_html' => null];
+        $html = view('pdf.brief', ['briefe' => [$seite], 'organisation' => $this->user->organisation, 'design' => $this->user->organisation->design()])->render();
+
+        $this->assertSame(['Hallo'], $brief['absaetze']);
+        $this->assertStringContainsString('class="zuwendungen"', $html);
+        $this->assertStringNotContainsString('{unterschrift}', $html);
     }
 
     public function test_unassigned_payments_of_the_year_are_reported_before_issuing(): void

@@ -180,4 +180,17 @@ class VerdankungTest extends TestCase
 
         $this->actingAs($leser)->post('/verdankungen/versenden')->assertForbidden();
     }
+
+    public function test_an_unreachable_personal_donor_chosen_for_a_letter_keeps_the_donations_open(): void
+    {
+        $this->user->organisation->update(['dank_persoenlich_ab_rappen' => 100000]);
+        $k = Kontakt::factory()->create(['email' => null, 'strasse' => null, 'plz' => null, 'ort' => null]);
+        $this->spende($k, 200000);
+
+        $this->post('/verdankungen/versenden', ['kontakte' => [$k->id]]);
+
+        $this->assertSame(0, Verdankung::count());
+        $this->assertSame(0, Sendung::count());
+        $this->assertSame([$k->id], $this->gruppe('persoenlich'));
+    }
 }

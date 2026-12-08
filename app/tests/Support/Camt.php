@@ -24,14 +24,15 @@ final class Camt
             $rueck = ! empty($b['rueck']) ? '<RtrInf><Rsn><Cd>AC04</Cd></Rsn></RtrInf>' : '';
             $valuta = $b['valuta'] ?? '2026-03-15';
             $ref = $b['ref'] ?? 'BANKREF'.($i + 1);
+            $ccy = $b['waehrung'] ?? 'CHF';
             $eintraege .= <<<XML
                 <Ntry>
-                    <Amt Ccy="CHF">{$b['betrag']}</Amt><CdtDbtInd>{$richtung}</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+                    <Amt Ccy="{$ccy}">{$b['betrag']}</Amt><CdtDbtInd>{$richtung}</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
                     <BookgDt><Dt>{$valuta}</Dt></BookgDt><ValDt><Dt>{$valuta}</Dt></ValDt>
                     <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>AUTT</SubFmlyCd></Fmly></Domn></BkTxCd>
                     <NtryDtls><TxDtls>
                         <Refs><AcctSvcrRef>{$ref}</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
-                        <Amt Ccy="CHF">{$b['betrag']}</Amt><CdtDbtInd>{$richtung}</CdtDbtInd>
+                        <Amt Ccy="{$ccy}">{$b['betrag']}</Amt><CdtDbtInd>{$richtung}</CdtDbtInd>
                         <RltdPties>{$partei}{$konto}</RltdPties>
                         <RmtInf>{$ustrd}{$strd}</RmtInf>{$rueck}
                     </TxDtls></NtryDtls>

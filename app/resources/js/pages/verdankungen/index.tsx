@@ -63,6 +63,9 @@ function Persoenlich({ eintrag, fertig }: { eintrag: Eintrag; fertig: () => void
     );
 }
 
+// Keeps keyboard and screen reader users in place when a form opens or closes.
+const fokus = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus());
+
 function Karte({ eintrag, gruppe }: { eintrag: Eintrag; gruppe: Gruppe['key'] }) {
     const [offen, setOffen] = useState(false);
 
@@ -70,7 +73,7 @@ function Karte({ eintrag, gruppe }: { eintrag: Eintrag; gruppe: Gruppe['key'] })
         <li className="min-w-0 rounded-lg border p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <Link href={`/kontakte/${eintrag.kontakt_id}/edit`} className="font-medium hover:underline">
+                    <Link id={`karte_${eintrag.kontakt_id}`} href={`/kontakte/${eintrag.kontakt_id}/edit`} className="font-medium hover:underline">
                         {eintrag.name}
                     </Link>
                     <p className="text-muted-foreground text-sm">
@@ -92,7 +95,14 @@ function Karte({ eintrag, gruppe }: { eintrag: Eintrag; gruppe: Gruppe['key'] })
                 )}
                 {gruppe === 'persoenlich' && !offen && (
                     <>
-                        <button type="button" className="underline" onClick={() => setOffen(true)}>
+                        <button
+                            type="button"
+                            className="underline"
+                            onClick={() => {
+                                setOffen(true);
+                                fokus(`notiz_${eintrag.kontakt_id}`);
+                            }}
+                        >
                             Persönlich verdankt
                         </button>
                         <button
@@ -124,7 +134,15 @@ function Karte({ eintrag, gruppe }: { eintrag: Eintrag; gruppe: Gruppe['key'] })
                     </button>
                 )}
             </div>
-            {offen && <Persoenlich eintrag={eintrag} fertig={() => setOffen(false)} />}
+            {offen && (
+                <Persoenlich
+                    eintrag={eintrag}
+                    fertig={() => {
+                        setOffen(false);
+                        fokus(`karte_${eintrag.kontakt_id}`);
+                    }}
+                />
+            )}
         </li>
     );
 }

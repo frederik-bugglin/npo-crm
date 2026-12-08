@@ -6,9 +6,12 @@ use App\Enums\Rolle;
 use App\Models\Bankbuchung;
 use App\Models\Bankverbindung;
 use App\Models\Beitragsrechnung;
+use App\Models\Guthaben;
 use App\Models\Kontakt;
 use App\Models\Spende;
 use App\Models\User;
+use App\Services\Beitraege\Beitragslauf;
+use App\Services\Bescheinigungen\Bescheinigungslauf;
 use App\Services\Zahlungen\CamtLeser;
 use App\Support\Referenz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -232,5 +235,80 @@ class ZahlungTest extends TestCase
 
         $this->actingAs(User::factory()->create(['rolle' => Rolle::Lesen]));
         $this->get('/zahlungen')->assertForbidden();
+    }
+
+    private function id(string $ref): int
+    {
+        return Bankbuchung::where('bankreferenz', $ref)->value('id');
+    }
+
+    public function test_a_debit_reverses_one_credit_only_and_reversed_entries_cannot_be_confirmed_or_ignored(): void
+    {
+        $k = Kontakt::factory()->create();
+        $this->importiere([
+            ['betrag' => '50.00', 'referenz' => Referenz::qr(Referenz::ZWECK_SPENDE, $k->id), 'ref' => 'G1'],
+            ['betrag' => '50.00', 'referenz' => Referenz::qr(Referenz::ZWECK_SPENDE, $k->id), 'ref' => 'G2'],
+            ['betrag' => '50.00', 'richtung' => 'belastung', 'rueck' => true, 'ref' => 'R1'],
+        ]);
+        $this->post('/zahlungen/'.$this->id('R1').'/rueckbuchen', ['original_id' => $this->id('G1')]);
+        $this->post('/zahlungen/'.$this->id('R1').'/rueckbuchen', ['original_id' => $this->id('G2')])->assertSessionHas('fehler');
+        $this->post('/zahlungen/'.$this->id('G1').'/bestaetigen', ['kontakt_id' => $k->id, 'spende' => '50'])->assertSessionHas('fehler');
+        $this->post('/zahlungen/'.$this->id('G1').'/ignorieren')->assertSessionHas('fehler');
+
+        $this->assertSame(5000, (int) Spende::gueltig()->sum('betrag_rappen'));
+        $this->assertSame(1, Spende::whereNotNull('storniert_am')->count());
+    }
+
+    public function test_a_reversed_patron_fee_leaves_the_receipt_of_its_own_year_and_none_of_the_next(): void
+    {
+        $k = Kontakt::factory()->create();
+        $rechnung = Beitragsrechnung::factory()->create(['kontakt_id' => $k->id, 'betrag_rappen' => 8000, 'zaehlt_als_spende' => true]);
+        $this->importiere([
+            ['betrag' => '80.00', 'referenz' => Referenz::scor(Referenz::ZWECK_BEITRAG, $k->id, $rechnung->id), 'ref' => 'G1', 'valuta' => '2025-12-20'],
+            ['betrag' => '80.00', 'richtung' => 'belastung', 'rueck' => true, 'ref' => 'R1', 'valuta' => '2026-01-10'],
+        ]);
+        $this->post('/zahlungen/'.$this->id('R1').'/rueckbuchen', ['original_id' => $this->id('G1')]);
+
+        $lauf = app(Bescheinigungslauf::class);
+        $this->assertFalse($lauf->zuwendungen(2025)->has($k->id));
+        $this->assertFalse($lauf->zuwendungen(2026)->has($k->id));
+        $this->assertSame(['offen', 8000], [$rechnung->fresh()->status, $rechnung->fresh()->offenRappen()]);
+    }
+
+    public function test_reversing_a_prepayment_already_settled_against_a_fee_reopens_the_fee(): void
+    {
+        $k = Kontakt::factory()->create(['email' => 'g@example.org']);
+        $this->importiere([['betrag' => '100.00', 'ref' => 'G1'], ['betrag' => '100.00', 'richtung' => 'belastung', 'rueck' => true, 'ref' => 'R1']]);
+        $this->post('/zahlungen/'.$this->id('G1').'/bestaetigen', ['kontakt_id' => $k->id, 'guthaben' => '100']);
+        $rechnung = Beitragsrechnung::factory()->create(['kontakt_id' => $k->id, 'betrag_rappen' => 10000]);
+        app(Beitragslauf::class)->verrechneGuthaben($rechnung);
+        $this->assertSame('bezahlt', $rechnung->fresh()->status);
+
+        $this->post('/zahlungen/'.$this->id('R1').'/rueckbuchen', ['original_id' => $this->id('G1')]);
+
+        $this->assertSame(['offen', 10000], [$rechnung->fresh()->status, $rechnung->fresh()->offenRappen()]);
+        $this->assertNotNull(Guthaben::sole()->storniert_am);
+    }
+
+    public function test_a_foreign_currency_credit_cannot_be_confirmed_as_francs(): void
+    {
+        $k = Kontakt::factory()->create();
+        $this->importiere([['betrag' => '100.00', 'waehrung' => 'EUR', 'ref' => 'E1']]);
+
+        $this->post('/zahlungen/'.$this->id('E1').'/bestaetigen', ['kontakt_id' => $k->id, 'spende' => '100'])->assertSessionHas('fehler');
+
+        $this->assertSame(0, Spende::count());
+    }
+
+    public function test_confirming_again_after_undoing_keeps_the_thank_you_state(): void
+    {
+        $k = Kontakt::factory()->create();
+        $this->importiere([['betrag' => '50.00', 'referenz' => Referenz::qr(Referenz::ZWECK_SPENDE, $k->id), 'ref' => 'G1']]);
+        Spende::sole()->update(['dank_status' => 'verschickt']);
+
+        $this->post('/zahlungen/'.$this->id('G1').'/aufheben');
+        $this->post('/zahlungen/'.$this->id('G1').'/bestaetigen', ['kontakt_id' => $k->id, 'spende' => '50']);
+
+        $this->assertSame('verschickt', Spende::sole()->dank_status);
     }
 }

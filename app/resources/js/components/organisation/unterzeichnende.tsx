@@ -106,8 +106,20 @@ function Formular({ person, fertig }: { person?: Person; fertig: () => void }) {
 }
 
 /** Signers of letters: tap a person to edit, removing lives inside the form. */
+// Keeps keyboard and screen reader users in place when a form opens or closes.
+const fokus = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus());
+
 export function Unterzeichnende({ personen }: { personen: Person[] }) {
-    const [offen, setOffen] = useState<number | 'neu' | null>(null);
+    const [offen, setOffenRoh] = useState<number | 'neu' | null>(null);
+    const setOffen = (neu: number | 'neu' | null) => {
+        const vorher = offen;
+        setOffenRoh(neu);
+        if (neu !== null) {
+            fokus(neu === 'neu' ? 'neu_name' : `u${neu}_name`);
+        } else {
+            fokus(typeof vorher === 'number' ? `karte_${vorher}` : 'person_neu');
+        }
+    };
 
     return (
         <section className="grid gap-4 border-t pt-8" aria-labelledby="unterschriften-titel">
@@ -133,6 +145,7 @@ export function Unterzeichnende({ personen }: { personen: Person[] }) {
                         ) : (
                             <li key={p.id} className="min-w-0">
                                 <button
+                                    id={`karte_${p.id}`}
                                     type="button"
                                     onClick={() => setOffen(p.id)}
                                     className="hover:bg-accent focus-visible:ring-ring flex w-full items-center gap-4 rounded-lg border p-3 text-left focus-visible:ring-2 focus-visible:outline-none"
@@ -160,7 +173,7 @@ export function Unterzeichnende({ personen }: { personen: Person[] }) {
                 <Formular fertig={() => setOffen(null)} />
             ) : (
                 <div>
-                    <Button type="button" variant="outline" onClick={() => setOffen('neu')}>
+                    <Button id="person_neu" type="button" variant="outline" onClick={() => setOffen('neu')}>
                         Person hinzufügen
                     </Button>
                 </div>

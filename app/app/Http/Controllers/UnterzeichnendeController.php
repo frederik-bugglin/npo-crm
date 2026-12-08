@@ -40,23 +40,26 @@ class UnterzeichnendeController extends Controller
     {
         $daten = $this->validiere($request);
         $werte = ['name' => $daten['name'], 'funktion' => $daten['funktion'] ?? null];
-        if ($request->boolean('bild_entfernen') || $request->file('bild')) {
-            $this->loescheBild($unterzeichnende);
-            $werte['bild'] = null;
-        }
-        if ($bild = $request->file('bild')) {
-            $werte['bild'] = $this->speichere($bild, $unterzeichnende);
-        }
-        if ($request->boolean('foto_entfernen') || $request->file('foto')) {
-            $this->loescheDatei($unterzeichnende->foto);
-            $werte['foto'] = null;
-        }
+        // New files are stored first; old ones go only once the new ones are saved.
         if ($foto = $request->file('foto')) {
             if (! $werte['foto'] = $this->speichereFoto($foto, $unterzeichnende)) {
                 return back()->withErrors(['foto' => 'Das Foto konnte nicht gelesen werden. Versuch es mit einem JPG oder PNG.']);
             }
+        } elseif ($request->boolean('foto_entfernen')) {
+            $werte['foto'] = null;
         }
+        if ($bild = $request->file('bild')) {
+            $werte['bild'] = $this->speichere($bild, $unterzeichnende);
+        } elseif ($request->boolean('bild_entfernen')) {
+            $werte['bild'] = null;
+        }
+        $alt = $unterzeichnende->only(['bild', 'foto']);
         $unterzeichnende->update($werte);
+        foreach (['bild', 'foto'] as $feld) {
+            if (array_key_exists($feld, $werte) && $alt[$feld] !== $werte[$feld]) {
+                $this->loescheDatei($alt[$feld]);
+            }
+        }
 
         return back()->with('status', 'Unterschrift gespeichert.');
     }

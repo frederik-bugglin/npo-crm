@@ -9,6 +9,7 @@ use App\Models\Spende;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
 use App\Services\Versand\Versand;
 use App\Support\Betrag;
+use App\Support\PdfTeile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -25,6 +26,7 @@ class BescheinigungController extends Controller
         'geaendert' => 'Geändert seit Ausstellung',
         'unter_minimum' => 'Unter dem Mindestbetrag',
         'ohne_zuwendung' => 'Keine gültigen Zuwendungen mehr',
+        'widerrufen' => 'Widerrufen, Person informieren',
     ];
 
     public function __construct(private Bescheinigungslauf $lauf) {}
@@ -92,13 +94,25 @@ class BescheinigungController extends Controller
             : "{$neu->count()} korrigierte Bescheinigungen ausgestellt. Sie ersetzen die früheren und gehen beim nächsten Versand mit.");
     }
 
+    /** Revokes receipts whose donations were all reversed; they are no longer sent or printed. */
+    public function widerrufen(Request $request): RedirectResponse
+    {
+        $zahl = $this->lauf->widerrufe($this->jahr($request))->count();
+
+        return back()->with('status', $zahl === 0
+            ? 'Keine Bescheinigung musste widerrufen werden.'
+            : "{$zahl} Bescheinigungen widerrufen. Informiere die Betroffenen persönlich, dass die frühere Bescheinigung nicht mehr gilt.");
+    }
+
     public function pdf(Request $request): HttpResponse
     {
         $jahr = $this->jahr($request);
         $liste = Bescheinigung::gueltig()->where('jahr', $jahr)->with('kontakt')->get()->sortBy(fn ($b) => $b->kontakt->listenname())->values();
         abort_if($liste->isEmpty(), 404);
 
-        return $this->alsPdf($this->lauf->pdf($liste), "spendenbescheinigungen-{$jahr}.pdf");
+        $teil = $request->integer('teil') ?: null;
+
+        return $this->alsPdf($this->lauf->pdf(PdfTeile::teil($liste, $teil)), "spendenbescheinigungen-{$jahr}".($teil ? "-teil-{$teil}" : '').'.pdf');
     }
 
     public function einzelPdf(Bescheinigung $bescheinigung): HttpResponse

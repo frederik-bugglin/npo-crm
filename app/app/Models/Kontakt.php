@@ -158,7 +158,8 @@ class Kontakt extends Model
     /** Donations and invoices are financial records that must be kept (and appear on receipts). */
     public function hatFinanzdaten(): bool
     {
-        return $this->spenden()->exists() || $this->beitragsrechnungen()->exists() || $this->guthaben()->exists();
+        return $this->spenden()->exists() || $this->beitragsrechnungen()->exists() || $this->guthaben()->exists()
+            || Bescheinigung::where('kontakt_id', $this->id)->exists() || Verdankung::where('kontakt_id', $this->id)->exists();
     }
 
     public function beziehungen(): HasMany

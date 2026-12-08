@@ -9,6 +9,7 @@ use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
 use App\Models\Spende;
 use App\Models\User;
+use App\Services\Umzug\CsvImport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -148,5 +149,39 @@ class UmzugTest extends TestCase
         $inhalt = $this->get('/umzug/vorlage/kontakte')->assertOk()->streamedContent();
 
         $this->assertStringContainsString('Vorname;Nachname', $inhalt);
+    }
+
+    public function test_the_own_templates_are_recognised_column_by_column(): void
+    {
+        foreach (['kontakte', 'spenden'] as $art) {
+            $kopf = str_getcsv(trim(substr($this->get("/umzug/vorlage/{$art}")->streamedContent(), 3)), ';');
+            $this->assertCount(count($kopf), app(CsvImport::class)->vorschlag($kopf, $art), $art);
+        }
+    }
+
+    public function test_importing_donations_twice_does_not_double_them_and_a_second_click_on_the_same_file_does_nothing(): void
+    {
+        Kontakt::factory()->create(['email' => 'spender@example.org']);
+        $csv = "E-Mail;Betrag;Datum\nspender@example.org;50;15.06.2024\nspender@example.org;50;15.06.2024\n";
+        $id = $this->hochladen($csv, 'spenden');
+
+        $this->get("/umzug/{$id}?art=spenden")->assertInertia(fn (AssertableInertia $p) => $p->where('zahlen.ok', 1)->where('zahlen.dubletten', 1));
+        $this->post("/umzug/{$id}", ['art' => 'spenden']);
+        $this->post("/umzug/{$id}", ['art' => 'spenden'])->assertNotFound();
+        $this->assertSame(1, Spende::count());
+
+        $nochmals = $this->hochladen($csv, 'spenden');
+        $this->get("/umzug/{$nochmals}?art=spenden")->assertInertia(fn (AssertableInertia $p) => $p->where('zahlen.ok', 0)->where('zahlen.dubletten', 2));
+        $this->post("/umzug/{$nochmals}", ['art' => 'spenden']);
+        $this->assertSame(1, Spende::count());
+    }
+
+    public function test_a_donation_matching_two_contacts_is_not_guessed(): void
+    {
+        Kontakt::factory()->count(2)->create(['email' => 'familie@example.org']);
+        $id = $this->hochladen("E-Mail;Betrag;Datum\nfamilie@example.org;50;15.06.2024\n", 'spenden');
+
+        $this->get("/umzug/{$id}?art=spenden")->assertInertia(fn (AssertableInertia $p) => $p->where('zahlen.ok', 0)->where('zahlen.fehler', 1)
+            ->where('probleme.0.fehler.0', fn ($f) => str_contains($f, 'Mehrere')));
     }
 }

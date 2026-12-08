@@ -1,4 +1,5 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
+import { PdfTeile } from '@/components/bausteine/pdf-teile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -24,13 +25,14 @@ type Props = {
     optionen: { status: Record<string, string>; jahre: Record<string, string> };
     summen: { anzahl: number; total: string; offen: string; anzahl_offen: number };
     mahnbar: number;
+    gemahnt_heute: number;
     unversendet: number;
     kannZahlteil: boolean;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Beiträge', href: '/beitraege' }];
 
-export default function Beitraege({ rechnungen, filter, optionen, summen, mahnbar, unversendet, kannZahlteil }: Props) {
+export default function Beitraege({ rechnungen, filter, optionen, summen, mahnbar, gemahnt_heute, unversendet, kannZahlteil }: Props) {
     const heute = new Date().toISOString().slice(0, 10);
     const spalten: Spalte<Rechnung>[] = [
         { key: 'name', titel: 'Name', sortierung: 'text', karte: 'titel', inhalt: (r) => r.name },
@@ -95,11 +97,12 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
                                 </Button>
                             )}
                             {kannZahlteil && summen.anzahl_offen > 0 && (
-                                <Button variant="outline" asChild>
-                                    <a href={`/beitraege/pdf?jahr=${filter.jahr}`} target="_blank" rel="noopener">
-                                        Offene Rechnungen als PDF
-                                    </a>
-                                </Button>
+                                <PdfTeile
+                                    href={`/beitraege/pdf?jahr=${filter.jahr}`}
+                                    anzahl={summen.anzahl_offen}
+                                    label="Offene Rechnungen als PDF"
+                                    className="self-center text-sm underline"
+                                />
                             )}
                         </div>
                     </section>
@@ -119,15 +122,13 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
                                 {mahnbar} Erinnerungen versenden
                             </Button>
                         )}
-                        {kannZahlteil && (
-                            <a
+                        {kannZahlteil && gemahnt_heute > 0 && (
+                            <PdfTeile
                                 href={`/beitraege/mahnungen-pdf?datum=${heute}`}
-                                target="_blank"
-                                rel="noopener"
+                                anzahl={gemahnt_heute}
+                                label="Erinnerungen von heute als PDF"
                                 className="self-center text-sm underline"
-                            >
-                                Erinnerungen von heute als PDF
-                            </a>
+                            />
                         )}
                     </div>
                 </section>

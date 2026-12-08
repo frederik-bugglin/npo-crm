@@ -88,6 +88,7 @@ class Beitragslauf
             $guthaben->fill(['verrechnet_mit_id' => $rechnung->id, 'verrechnet_am' => today()])->save();
             Beitragszahlung::create([
                 'beitragsrechnung_id' => $rechnung->id,
+                'guthaben_id' => $guthaben->id,
                 'betrag_rappen' => $teil,
                 'datum' => today(),
                 'herkunft' => 'guthaben',

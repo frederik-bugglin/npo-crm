@@ -16,11 +16,11 @@ class Bescheinigung extends Model
 
     protected $table = 'bescheinigungen';
 
-    protected $fillable = ['kontakt_id', 'jahr', 'nummer', 'version', 'betrag_rappen', 'positionen', 'ersetzt_durch_id', 'ausgestellt_am'];
+    protected $fillable = ['kontakt_id', 'jahr', 'nummer', 'version', 'betrag_rappen', 'positionen', 'ersetzt_durch_id', 'ausgestellt_am', 'widerrufen_am'];
 
     protected function casts(): array
     {
-        return ['positionen' => 'array', 'ausgestellt_am' => 'date'];
+        return ['widerrufen_am' => 'datetime', 'positionen' => 'array', 'ausgestellt_am' => 'date'];
     }
 
     public function protokollBezeichnung(): string
@@ -30,6 +30,12 @@ class Bescheinigung extends Model
 
     /** The receipt currently valid for its contact and year. */
     public function scopeGueltig(Builder $q): Builder
+    {
+        return $q->whereNull('ersetzt_durch_id')->whereNull('widerrufen_am');
+    }
+
+    /** Latest version per contact and year, valid or revoked. */
+    public function scopeAktuell(Builder $q): Builder
     {
         return $q->whereNull('ersetzt_durch_id');
     }

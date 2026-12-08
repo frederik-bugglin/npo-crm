@@ -110,8 +110,9 @@ class CsvImport
         $zuordnung = [];
         foreach ($kopf as $i => $spalte) {
             $schluessel = $this->normalisiere($spalte);
-            foreach (self::ZIELE[$art] as $feld => [, $namen]) {
-                if (! isset($vergeben[$feld]) && in_array($schluessel, array_map(fn ($n) => $this->normalisiere($n), $namen), true)) {
+            foreach (self::ZIELE[$art] as $feld => [$label, $namen]) {
+                // The column title of our own template is recognised as well.
+                if (! isset($vergeben[$feld]) && in_array($schluessel, array_map(fn ($n) => $this->normalisiere($n), [$label, ...$namen]), true)) {
                     $zuordnung[$i] = $feld;
                     $vergeben[$feld] = true;
                     break;
@@ -151,12 +152,21 @@ class CsvImport
 
             $dublette = null;
             if ($art === 'kontakte') {
-                $dublette = $treffer ? 'bestand' : (collect($schluessel)->filter()->contains(fn ($s) => isset($inDatei[$s])) ? 'datei' : null);
+                $dublette = $treffer !== null ? 'bestand' : (collect($schluessel)->filter()->contains(fn ($s) => isset($inDatei[$s])) ? 'datei' : null);
                 foreach (array_filter($schluessel) as $s) {
                     $inDatei[$s] = true;
                 }
-            } elseif (! $treffer && $fehler === []) {
+                $treffer = $treffer ?: null;
+            } elseif ($fehler === [] && $treffer === null) {
                 $fehler[] = 'Kein passender Kontakt (gesucht über E-Mail, sonst Name und PLZ)';
+            } elseif ($fehler === [] && $treffer === 0) {
+                $fehler[] = 'Mehrere passende Kontakte. Ergänze Name und PLZ oder führe die Dubletten zuerst zusammen';
+                $treffer = null;
+            } elseif ($fehler === []) {
+                // The same donation already in the CRM or twice in the file is most likely imported before.
+                $sig = $treffer.'|'.$werte['datum'].'|'.$werte['betrag'];
+                $dublette = isset($bestand['spenden'][$sig]) ? 'bestand' : (isset($inDatei[$sig]) ? 'datei' : null);
+                $inDatei[$sig] = true;
             }
 
             return ['nr' => $i + 2, 'werte' => $werte, 'fehler' => $fehler, 'dublette' => $dublette, 'kontakt_id' => $treffer];
@@ -168,14 +178,21 @@ class CsvImport
     {
         $email = [];
         $name = [];
+        // A key shared by several contacts (e.g. a family e-mail) maps to 0: a match, but not a unique one.
+        $merke = function (array &$liste, string $key, int $id) {
+            $liste[$key] = isset($liste[$key]) && $liste[$key] !== $id ? 0 : $id;
+        };
         foreach (Kontakt::query()->get(['id', 'typ', 'vorname', 'nachname', 'firma', 'email', 'plz']) as $k) {
             if (filled($k->email)) {
-                $email[mb_strtolower($k->email)] ??= $k->id;
+                $merke($email, mb_strtolower($k->email), $k->id);
             }
-            $name[$this->nameSchluessel($k->only(['vorname', 'nachname', 'firma', 'plz']))] ??= $k->id;
+            $merke($name, $this->nameSchluessel($k->only(['vorname', 'nachname', 'firma', 'plz'])), $k->id);
         }
 
-        return ['email' => $email, 'name' => $name];
+        $spenden = Spende::query()->get(['kontakt_id', 'datum', 'betrag_rappen'])
+            ->mapWithKeys(fn (Spende $s) => [$s->kontakt_id.'|'.$s->datum->format('Y-m-d').'|'.$s->betrag_rappen => true])->all();
+
+        return ['email' => $email, 'name' => $name, 'spenden' => $spenden];
     }
 
     private function schluessel(array $w): array
@@ -300,7 +317,7 @@ class CsvImport
     public function importieren(Collection $geprueft, string $art, bool $dublettenAnlegen): array
     {
         return DB::transaction(function () use ($geprueft, $art, $dublettenAnlegen) {
-            $ok = $geprueft->filter(fn ($z) => $z['fehler'] === [] && ($art === 'spenden' || $dublettenAnlegen || $z['dublette'] === null));
+            $ok = $geprueft->filter(fn ($z) => $z['fehler'] === [] && ($dublettenAnlegen || $z['dublette'] === null));
             $art === 'kontakte' ? $this->kontakteAnlegen($ok) : $this->spendenAnlegen($ok);
             $zahl = ['angelegt' => $ok->count(), 'uebersprungen' => $geprueft->count() - $ok->count()];
             Protokoll::schreibe('CSV-Import', Organisation::aktuelle(), ['art' => self::ARTEN[$art], ...$zahl]);

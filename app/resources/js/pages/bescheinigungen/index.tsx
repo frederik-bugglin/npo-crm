@@ -1,5 +1,6 @@
 import { Auswahl } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
+import { PdfTeile } from '@/components/bausteine/pdf-teile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -24,6 +25,7 @@ type Zahlen = {
     geaendert: number;
     unter_minimum: number;
     ohne_zuwendung: number;
+    widerrufen: number;
     offene_pruefungen: number;
     total: string;
     unversendet: number;
@@ -40,6 +42,7 @@ const statusFilter: Record<string, string> = {
     ausgestellt: 'Ausgestellt',
     unter_minimum: 'Unter dem Mindestbetrag',
     ohne_zuwendung: 'Keine gültigen Zuwendungen mehr',
+    widerrufen: 'Widerrufen',
     hinweise: 'Mit Hinweis',
 };
 
@@ -89,7 +92,7 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                         </div>
                     </dl>
 
-                    {(zahlen.offene_pruefungen > 0 || zahlen.ohne_zuwendung > 0 || zahlen.unter_minimum > 0) && (
+                    {(zahlen.offene_pruefungen > 0 || zahlen.ohne_zuwendung > 0 || zahlen.widerrufen > 0 || zahlen.unter_minimum > 0) && (
                         <ul className="grid gap-1 text-sm">
                             {zahlen.offene_pruefungen > 0 && (
                                 <li>
@@ -102,7 +105,13 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                             {zahlen.ohne_zuwendung > 0 && (
                                 <li>
                                     {zahlen.ohne_zuwendung} ausgestellte Bescheinigungen haben keine gültigen Zuwendungen mehr, z.B. nach einer
-                                    Rückbuchung. Informiere die Betroffenen persönlich.
+                                    Rückbuchung. Widerrufe sie, damit sie nicht mehr verschickt oder gedruckt werden.
+                                </li>
+                            )}
+                            {zahlen.widerrufen > 0 && (
+                                <li>
+                                    {zahlen.widerrufen} Bescheinigungen sind widerrufen. Informiere die Betroffenen persönlich, dass die frühere
+                                    Bescheinigung nicht mehr gilt.
                                 </li>
                             )}
                             {zahlen.unter_minimum > 0 && (
@@ -122,6 +131,11 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                                 {zahlen.geaendert} korrigierte Fassungen ausstellen
                             </Button>
                         )}
+                        {zahlen.ohne_zuwendung > 0 && (
+                            <Button variant="outline" onClick={() => post('/bescheinigungen/widerrufen')}>
+                                {zahlen.ohne_zuwendung} Bescheinigungen widerrufen
+                            </Button>
+                        )}
                         {zahlen.unversendet > 0 && (
                             <Button
                                 variant={zahlen.neu > 0 || zahlen.geaendert > 0 ? 'outline' : 'default'}
@@ -131,11 +145,12 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                             </Button>
                         )}
                         {zahlen.gueltig > 0 && (
-                            <Button variant="outline" asChild>
-                                <a href={`/bescheinigungen/pdf?jahr=${jahr}`} target="_blank" rel="noopener">
-                                    Alle als PDF
-                                </a>
-                            </Button>
+                            <PdfTeile
+                                href={`/bescheinigungen/pdf?jahr=${jahr}`}
+                                anzahl={zahlen.gueltig}
+                                label="Alle als PDF"
+                                className="self-center text-sm underline"
+                            />
                         )}
                     </div>
                 </section>

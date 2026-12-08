@@ -1,0 +1,29 @@
+const GROESSE = 100;
+
+/** Link to a collective PDF; above 100 letters one link per part, so the server stays within its memory. */
+export function PdfTeile({ href, anzahl, label, className }: { href: string; anzahl: number; label: string; className?: string }) {
+    const teile = Math.ceil(anzahl / GROESSE);
+    const trenner = href.includes('?') ? '&' : '?';
+    if (teile <= 1) {
+        return (
+            <a href={href} target="_blank" rel="noopener" className={className ?? 'text-sm underline'}>
+                {label}
+            </a>
+        );
+    }
+
+    return (
+        <span className="grid gap-1 text-sm">
+            <span>
+                {label} in Teilen zu {GROESSE}:
+            </span>
+            <span className="flex flex-wrap gap-x-3 gap-y-1">
+                {Array.from({ length: teile }, (_, i) => (
+                    <a key={i} href={`${href}${trenner}teil=${i + 1}`} target="_blank" rel="noopener" className="underline">
+                        Teil {i + 1} ({i * GROESSE + 1} bis {Math.min(anzahl, (i + 1) * GROESSE)})
+                    </a>
+                ))}
+            </span>
+        </span>
+    );
+}
