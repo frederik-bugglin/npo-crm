@@ -15,6 +15,7 @@ use App\Support\Betrag;
 use App\Support\StandardVorlagen;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mime\Exception\RfcComplianceException;
@@ -110,24 +111,50 @@ class Versand
         return max(0, $o->mail_limit_stunde - $gesendet);
     }
 
-    /** Sends waiting mails of the current organisation, within the hourly limit. */
+    /**
+     * Sends waiting mails of the current organisation, within the hourly limit. Button and cron
+     * may run at the same time; a lock per organisation keeps them from sending twice.
+     */
     public function abarbeiten(?int $hoechstens = null): int
     {
         $o = Organisation::aktuelle();
-        $anzahl = min($this->kontingent($o), $hoechstens ?? PHP_INT_MAX);
-        if ($anzahl <= 0) {
+        $lock = Cache::lock("versand:organisation:{$o->id}", 600);
+        if (! $lock->get()) {
             return 0;
         }
-        $gesendet = 0;
-        foreach (Sendung::zuSenden()->with(['kontakt', 'bezug'])->orderBy('id')->limit($anzahl)->get() as $s) {
-            $gesendet += $this->sende($s, $o) ? 1 : 0;
-        }
+        try {
+            // A run that died mid-send leaves letters in "sendet"; after a while they are retried.
+            Sendung::where('status', 'sendet')->where('updated_at', '<', now()->subMinutes(15))->update(['status' => 'wartend']);
 
-        return $gesendet;
+            $anzahl = min($this->kontingent($o), $hoechstens ?? PHP_INT_MAX);
+            $gesendet = 0;
+            if ($anzahl > 0) {
+                foreach (Sendung::zuSenden()->with(['kontakt', 'bezug'])->orderBy('id')->limit($anzahl)->get() as $s) {
+                    $gesendet += $this->sende($s, $o) ? 1 : 0;
+                }
+            }
+
+            return $gesendet;
+        } finally {
+            $lock->release();
+        }
     }
 
     public function sende(Sendung $s, Organisation $o): bool
     {
+        // Claim the letter atomically, so a parallel run cannot send it as well.
+        if (Sendung::whereKey($s->id)->where('status', 'wartend')->where('kanal', 'email')->update(['status' => 'sendet', 'updated_at' => now()]) !== 1) {
+            return false;
+        }
+        $s->refresh();
+        $k = $s->kontakt;
+        // Consent and address may have changed since the letter was queued.
+        if (! $k->istPerMailErreichbar()) {
+            $s->update(['kanal' => 'post', 'status' => 'wartend', 'email' => null, 'fehler' => 'Kontakt ist nicht mehr per E-Mail erreichbar, deshalb per Post.']);
+
+            return false;
+        }
+        $s->email = $k->email;
         if (! $s->bezug) {
             $s->update(['status' => 'fehler', 'fehler' => 'Der zugehörige Beleg existiert nicht mehr.']);
 
@@ -139,7 +166,7 @@ class Versand
         } catch (RfcComplianceException) {
             // The address itself is invalid: remember it and print the letter instead.
             $s->kontakt->update(['email_ungueltig' => true]);
-            $s->update(['kanal' => 'post', 'fehler' => 'Ungültige E-Mail-Adresse, deshalb per Post.']);
+            $s->update(['kanal' => 'post', 'status' => 'wartend', 'fehler' => 'Ungültige E-Mail-Adresse, deshalb per Post.']);
 
             return false;
         } catch (Throwable $e) {

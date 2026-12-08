@@ -18,6 +18,7 @@ class Sendung extends Model
 
     public const STATUS = [
         'wartend' => 'Wartet',
+        'sendet' => 'Wird gesendet',
         'gesendet' => 'Gesendet',
         'fehler' => 'Fehlgeschlagen',
         'gedruckt' => 'Gedruckt',

@@ -9,7 +9,9 @@ use App\Models\Organisation;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Models\User;
+use App\Services\Versand\Versand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -172,5 +174,48 @@ class VersandTest extends TestCase
         $this->artisan('schedule:run')->assertSuccessful();
 
         Mail::assertSent(BriefMail::class, 1);
+    }
+
+    public function test_consent_and_address_are_checked_again_when_sending(): void
+    {
+        $neu = $this->rechnung(['email' => 'alt@example.org']);
+        $weg = $this->rechnung(['email' => 'nein@example.org']);
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        $neu->kontakt->update(['email' => 'neu@example.org']);
+        $weg->kontakt->update(['keine_mail' => true]);
+
+        $this->post('/versand/senden');
+
+        Mail::assertSent(BriefMail::class, fn (BriefMail $m) => $m->hasTo('neu@example.org'));
+        Mail::assertNotSent(BriefMail::class, fn (BriefMail $m) => $m->hasTo('nein@example.org') || $m->hasTo('alt@example.org'));
+        $this->assertSame('post', Sendung::where('bezug_id', $weg->id)->value('kanal'));
+    }
+
+    public function test_a_claimed_letter_is_not_sent_twice(): void
+    {
+        $this->rechnung(['email' => 'a@example.org']);
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        $s = Sendung::first();
+        Sendung::whereKey($s->id)->update(['status' => 'sendet']);
+
+        $this->assertFalse(app(Versand::class)->sende($s, $this->user->organisation));
+        Mail::assertNothingSent();
+
+        // A run that died mid-send is retried after 15 minutes.
+        $this->travel(16)->minutes();
+        $this->post('/versand/senden');
+        Mail::assertSent(BriefMail::class, 1);
+    }
+
+    public function test_parallel_run_is_skipped_while_another_holds_the_lock(): void
+    {
+        $this->rechnung(['email' => 'a@example.org']);
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        $lock = Cache::lock('versand:organisation:'.$this->user->organisation_id, 600);
+        $lock->get();
+
+        $this->post('/versand/senden');
+        Mail::assertNothingSent();
+        $lock->release();
     }
 }
