@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Bankbuchung;
 use App\Models\Beitragsrechnung;
+use App\Models\Buchung;
 use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\SelbstpflegeAnfrage;
@@ -36,6 +37,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('sichern', fn (User $user) => $user->istAdministration() && Organisation::count() === 1);
         Route::model('dublette', Kontakt::class);
         Route::model('buchung', Bankbuchung::class);
+        // Journal entries; "buchung" already names bank transactions.
+        Route::model('buchungseintrag', Buchung::class);
         Route::model('rechnung', Beitragsrechnung::class);
         Route::model('anfrage', SelbstpflegeAnfrage::class);
 

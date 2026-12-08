@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Services\Buchhaltung;
+
+use App\Models\Buchung;
+use App\Models\Buchungszeile;
+use App\Models\Eroeffnungssaldo;
+use App\Models\Geschaeftsjahr;
+use App\Models\Konto;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
+/** Writes journal entries: balanced, numbered per year, only into open years, and reversed instead of changed. */
+class Journal
+{
+    public function __construct(private Buchhaltung $buchhaltung) {}
+
+    /**
+     * @param  list<array{konto: Konto, soll?: int, haben?: int}>  $zeilen
+     *
+     * @throws BuchungAbgelehnt
+     */
+    public function buche(\DateTimeInterface $datum, string $text, array $zeilen, ?Model $quelle = null, ?Buchung $stornoVon = null): Buchung
+    {
+        $datum = CarbonImmutable::instance($datum)->startOfDay();
+        $soll = array_sum(array_map(fn ($z) => $z['soll'] ?? 0, $zeilen));
+        $haben = array_sum(array_map(fn ($z) => $z['haben'] ?? 0, $zeilen));
+        if ($soll <= 0 || $soll !== $haben) {
+            throw new BuchungAbgelehnt('Soll und Haben müssen gleich gross und grösser als null sein.');
+        }
+        foreach ($zeilen as $z) {
+            if (($z['soll'] ?? 0) < 0 || ($z['haben'] ?? 0) < 0) {
+                throw new BuchungAbgelehnt('Beträge dürfen nicht negativ sein.');
+            }
+        }
+
+        return DB::transaction(function () use ($datum, $text, $zeilen, $quelle, $stornoVon) {
+            $jahr = $this->buchhaltung->jahrFuer($datum);
+            if (! $jahr) {
+                throw new BuchungAbgelehnt('Das Datum liegt vor dem ersten Geschäftsjahr der Buchhaltung.');
+            }
+            // Lock the year so two entries at the same time cannot take the same number or slip past a closing.
+            $jahr = Geschaeftsjahr::whereKey($jahr->id)->lockForUpdate()->first();
+            if ($jahr->istAbgeschlossen()) {
+                throw new BuchungAbgelehnt("Das Geschäftsjahr {$jahr->bezeichnung()} ist abgeschlossen.");
+            }
+            $buchung = Buchung::create([
+                'geschaeftsjahr_id' => $jahr->id,
+                'nummer' => (int) Buchung::where('geschaeftsjahr_id', $jahr->id)->max('nummer') + 1,
+                'datum' => $datum,
+                'text' => mb_substr($text, 0, 200),
+                'quelle_type' => $quelle?->getMorphClass(),
+                'quelle_id' => $quelle?->getKey(),
+                'storno_von_id' => $stornoVon?->id,
+                'erfasst_von' => auth()->id(),
+            ]);
+            foreach ($zeilen as $z) {
+                $buchung->zeilen()->create(['konto_id' => $z['konto']->id, 'soll_rappen' => $z['soll'] ?? 0, 'haben_rappen' => $z['haben'] ?? 0]);
+            }
+
+            return $buchung->load('zeilen');
+        });
+    }
+
+    /** Reverses an entry with a mirrored one on the same date; an entry can be reversed once. */
+    public function storniere(Buchung $buchung, ?string $grund = null): Buchung
+    {
+        if ($buchung->storno_von_id || $buchung->storniertDurch()->exists()) {
+            throw new BuchungAbgelehnt('Diese Buchung ist schon storniert oder selbst ein Storno.');
+        }
+        $zeilen = $buchung->zeilen()->with('konto')->get()
+            ->map(fn (Buchungszeile $z) => ['konto' => $z->konto, 'soll' => $z->haben_rappen, 'haben' => $z->soll_rappen])->all();
+        $text = "Storno {$buchung->nummer}: {$buchung->text}".($grund ? " ({$grund})" : '');
+
+        return $this->buche($buchung->datum, $text, $zeilen, $buchung->quelle_type ? $buchung->quelle : null, $buchung);
+    }
+
+    /** Balance of an account at the end of a year, or up to a date: positive = debit. */
+    public function saldo(Konto $konto, Geschaeftsjahr $jahr, ?\DateTimeInterface $bis = null): int
+    {
+        $eroeffnung = (int) Eroeffnungssaldo::where('geschaeftsjahr_id', $jahr->id)->where('konto_id', $konto->id)->value('saldo_rappen');
+        $bewegung = Buchungszeile::where('konto_id', $konto->id)
+            ->whereHas('buchung', fn ($q) => $q->where('geschaeftsjahr_id', $jahr->id)->when($bis, fn ($q) => $q->where('datum', '<=', $bis)))
+            ->selectRaw('COALESCE(SUM(soll_rappen), 0) - COALESCE(SUM(haben_rappen), 0) AS s')->value('s');
+
+        return $eroeffnung + (int) $bewegung;
+    }
+
+    /** @return array<int, int> konto_id => balance at the end of the year */
+    public function salden(Geschaeftsjahr $jahr): array
+    {
+        $salden = Eroeffnungssaldo::where('geschaeftsjahr_id', $jahr->id)->pluck('saldo_rappen', 'konto_id')->map(fn ($s) => (int) $s)->all();
+        $bewegungen = Buchungszeile::query()
+            ->join('buchungen', 'buchungen.id', '=', 'buchungszeilen.buchung_id')
+            ->where('buchungen.geschaeftsjahr_id', $jahr->id)
+            ->groupBy('buchungszeilen.konto_id')
+            ->selectRaw('buchungszeilen.konto_id AS konto_id, SUM(soll_rappen) - SUM(haben_rappen) AS s')
+            ->pluck('s', 'konto_id');
+        foreach ($bewegungen as $id => $s) {
+            $salden[$id] = ($salden[$id] ?? 0) + (int) $s;
+        }
+
+        return $salden;
+    }
+}

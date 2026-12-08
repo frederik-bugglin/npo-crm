@@ -8,6 +8,7 @@ use App\Http\Controllers\Betrieb\AktualisierungController;
 use App\Http\Controllers\Betrieb\SicherungController;
 use App\Http\Controllers\BeziehungController;
 use App\Http\Controllers\BuchhaltungController;
+use App\Http\Controllers\BuchungController;
 use App\Http\Controllers\DatenschutzController;
 use App\Http\Controllers\DublettenController;
 use App\Http\Controllers\EinzahlungsscheinController;
@@ -159,6 +160,8 @@ Route::middleware(['auth'])->group(function () {
     // Books: everyone signed in reads, cashiers and administrators keep them.
     Route::get('buchhaltung', [BuchhaltungController::class, 'index'])->name('buchhaltung.index');
     Route::get('buchhaltung/konten', [BuchhaltungController::class, 'konten'])->name('buchhaltung.konten');
+    Route::get('buchhaltung/journal', [BuchungController::class, 'index'])->name('buchhaltung.journal');
+    Route::get('buchhaltung/konten/{konto}/blatt', [BuchungController::class, 'kontoblatt'])->name('buchhaltung.kontoblatt');
     Route::middleware('can:bearbeiten')->group(function () {
         Route::post('buchhaltung/einrichten', [BuchhaltungController::class, 'einrichten'])->name('buchhaltung.einrichten');
         Route::put('buchhaltung/einstellungen', [BuchhaltungController::class, 'einstellungen'])->name('buchhaltung.einstellungen');
@@ -168,8 +171,12 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('buchhaltung/konten/{konto}', [BuchhaltungController::class, 'kontoLoeschen'])->name('buchhaltung.konten.loeschen');
         Route::get('buchhaltung/eroeffnung', [BuchhaltungController::class, 'eroeffnung'])->name('buchhaltung.eroeffnung');
         Route::put('buchhaltung/eroeffnung', [BuchhaltungController::class, 'eroeffnungSpeichern'])->name('buchhaltung.eroeffnung.speichern');
+        Route::get('buchhaltung/buchen', [BuchungController::class, 'create'])->name('buchhaltung.buchen');
+        Route::post('buchhaltung/buchungen', [BuchungController::class, 'store'])->name('buchhaltung.buchungen.speichern');
+        Route::post('buchhaltung/buchungen/{buchungseintrag}/storno', [BuchungController::class, 'storno'])->name('buchhaltung.storno');
     });
     Route::get('buchhaltung/konten/{konto}', [BuchhaltungController::class, 'kontoBearbeiten'])->name('buchhaltung.konten.bearbeiten');
+    Route::get('buchhaltung/buchungen/{buchungseintrag}', [BuchungController::class, 'show'])->name('buchhaltung.buchung');
 
     // Read-only roles open the same form without saving.
     Route::get('kontakte/{kontakt}/edit', [KontaktController::class, 'edit'])->name('kontakte.edit');

@@ -1,0 +1,206 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Buchung;
+use App\Models\Buchungszeile;
+use App\Models\Geschaeftsjahr;
+use App\Models\Konto;
+use App\Services\Buchhaltung\Buchhaltung;
+use App\Services\Buchhaltung\BuchungAbgelehnt;
+use App\Services\Buchhaltung\Journal;
+use App\Support\Betrag;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Journal, manual entries, ledger of an account and reversals. */
+class BuchungController extends Controller
+{
+    // The simple view speaks of money in and out; "soll_haben" is the plain double-entry form.
+    public const ARTEN = ['einnahme' => 'Einnahme', 'ausgabe' => 'Ausgabe', 'umbuchung' => 'Umbuchung', 'soll_haben' => 'Soll und Haben'];
+
+    public function __construct(private Journal $journal, private Buchhaltung $buchhaltung) {}
+
+    public function index(Request $request): Response
+    {
+        $jahr = $this->jahr($request);
+        $proSeite = in_array((int) $request->query('pro_seite'), [25, 50, 100], true) ? (int) $request->query('pro_seite') : 50;
+        $dir = $request->query('dir') === 'asc' ? 'asc' : 'desc';
+        $suche = trim((string) $request->query('q', ''));
+
+        $buchungen = Buchung::where('geschaeftsjahr_id', $jahr->id)
+            ->with('zeilen.konto:id,nummer,name')
+            ->when($suche !== '', fn ($q) => $q->where(fn ($w) => $w->where('text', 'like', "%{$suche}%")
+                ->when(ctype_digit($suche), fn ($w) => $w->orWhere('nummer', (int) $suche))))
+            ->orderBy('datum', $dir)->orderBy('nummer', $dir)
+            ->paginate($proSeite)->withQueryString()
+            ->through(fn (Buchung $b) => $this->zeile($b));
+
+        return Inertia::render('buchhaltung/journal', [
+            'buchungen' => $buchungen,
+            'jahre' => Geschaeftsjahr::orderByDesc('beginn')->get()->mapWithKeys(fn ($j) => [(string) $j->id => $j->bezeichnung()]),
+            'filter' => ['q' => $suche, 'jahr' => (string) $jahr->id, 'sort' => 'datum', 'dir' => $dir, 'pro_seite' => $proSeite],
+            'offen' => ! $jahr->istAbgeschlossen(),
+        ]);
+    }
+
+    public function show(Buchung $buchungseintrag): Response
+    {
+        $buchung = $buchungseintrag;
+        $buchung->load(['zeilen.konto', 'stornoVon', 'storniertDurch', 'geschaeftsjahr']);
+
+        return Inertia::render('buchhaltung/buchung', [
+            'buchung' => [
+                ...$this->zeile($buchung),
+                'jahr' => $buchung->geschaeftsjahr->bezeichnung(),
+                'automatisch' => $buchung->quelle_type !== null,
+                'zeilen' => $buchung->zeilen->map(fn (Buchungszeile $z) => [
+                    'konto' => "{$z->konto->nummer} {$z->konto->name}",
+                    'konto_id' => $z->konto_id,
+                    'soll' => $z->soll_rappen ? Betrag::formatiere($z->soll_rappen) : '',
+                    'haben' => $z->haben_rappen ? Betrag::formatiere($z->haben_rappen) : '',
+                ]),
+                'storno_von' => $buchung->stornoVon ? ['id' => $buchung->stornoVon->id, 'nummer' => $buchung->stornoVon->nummer] : null,
+                'storniert_durch' => $buchung->storniertDurch ? ['id' => $buchung->storniertDurch->id, 'nummer' => $buchung->storniertDurch->nummer] : null,
+                'stornierbar' => ! $buchung->storno_von_id && ! $buchung->storniertDurch && ! $buchung->geschaeftsjahr->istAbgeschlossen(),
+            ],
+        ]);
+    }
+
+    public function create(): Response
+    {
+        abort_unless(Buchhaltung::istEingerichtet(), 404);
+        $konten = Konto::where('aktiv', true)->orderBy('nummer')->get();
+        $liste = fn ($arten) => $konten->whereIn('art', $arten)->mapWithKeys(fn (Konto $k) => [(string) $k->id => "{$k->nummer} {$k->name}"])->all();
+
+        return Inertia::render('buchhaltung/buchen', [
+            'arten' => self::ARTEN,
+            'geld' => $liste(['aktiv']),
+            'ertrag' => $liste(['ertrag']),
+            'aufwand' => $liste(['aufwand']),
+            'alle' => $liste(['aktiv', 'passiv', 'ertrag', 'aufwand']),
+            'bank' => (string) Konto::mitRolle('bank')?->id,
+            'heute' => today()->toDateString(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        abort_unless(Buchhaltung::istEingerichtet(), 404);
+        $d = $request->validate([
+            'art' => ['required', Rule::in(array_keys(self::ARTEN))],
+            'datum' => ['required', 'date'],
+            'text' => ['required', 'string', 'max:200'],
+            'betrag' => ['required', 'string', 'max:20'],
+            'soll' => ['required', 'integer', 'different:haben'],
+            'haben' => ['required', 'integer'],
+        ], ['soll.different' => 'Wähle zwei verschiedene Konten.'], [
+            'datum' => 'Datum', 'text' => 'Buchungstext', 'betrag' => 'Betrag', 'soll' => 'Konto', 'haben' => 'Konto',
+        ]);
+        $rappen = Betrag::lies($d['betrag']);
+        if ($rappen === null || $rappen <= 0) {
+            throw ValidationException::withMessages(['betrag' => 'Bitte einen Betrag grösser als null eingeben, z.B. 120 oder 120.50.']);
+        }
+        $soll = Konto::where('aktiv', true)->find($d['soll']);
+        $haben = Konto::where('aktiv', true)->find($d['haben']);
+        if (! $soll || ! $haben) {
+            throw ValidationException::withMessages(['soll' => 'Bitte Konten aus dem Kontenplan wählen.']);
+        }
+
+        try {
+            $b = $this->journal->buche(CarbonImmutable::parse($d['datum']), $d['text'], [
+                ['konto' => $soll, 'soll' => $rappen],
+                ['konto' => $haben, 'haben' => $rappen],
+            ]);
+        } catch (BuchungAbgelehnt $e) {
+            throw ValidationException::withMessages(['datum' => $e->getMessage()]);
+        }
+
+        return to_route('buchhaltung.journal', ['jahr' => $b->geschaeftsjahr_id])->with('status', "Buchung {$b->nummer} gespeichert.");
+    }
+
+    public function storno(Request $request, Buchung $buchungseintrag): RedirectResponse
+    {
+        $buchung = $buchungseintrag;
+        $grund = $request->validate(['grund' => ['nullable', 'string', 'max:100']])['grund'] ?? null;
+        try {
+            $s = $this->journal->storniere($buchung, $grund);
+        } catch (BuchungAbgelehnt $e) {
+            return back()->with('fehler', $e->getMessage());
+        }
+
+        return to_route('buchhaltung.buchung', $s)->with('status', "Buchung {$buchung->nummer} storniert.");
+    }
+
+    /** Ledger of one account in one year, with running balance. */
+    public function kontoblatt(Request $request, Konto $konto): Response
+    {
+        $jahr = $this->jahr($request);
+        $saldo = (int) $jahr->eroeffnungssalden()->where('konto_id', $konto->id)->value('saldo_rappen');
+        $eroeffnung = $saldo;
+        $zeilen = Buchungszeile::where('konto_id', $konto->id)
+            ->join('buchungen', 'buchungen.id', '=', 'buchungszeilen.buchung_id')
+            ->where('buchungen.geschaeftsjahr_id', $jahr->id)
+            ->orderBy('buchungen.datum')->orderBy('buchungen.nummer')
+            ->get(['buchungszeilen.*', 'buchungen.datum', 'buchungen.nummer', 'buchungen.text'])
+            ->map(function ($z) use (&$saldo) {
+                $saldo += $z->soll_rappen - $z->haben_rappen;
+
+                return [
+                    'buchung_id' => $z->buchung_id,
+                    'nummer' => $z->nummer,
+                    'datum' => CarbonImmutable::parse($z->datum)->format('d.m.Y'),
+                    'text' => $z->text,
+                    'soll' => $z->soll_rappen ? Betrag::formatiere($z->soll_rappen) : '',
+                    'haben' => $z->haben_rappen ? Betrag::formatiere($z->haben_rappen) : '',
+                    'saldo' => $this->saldoText($saldo),
+                ];
+            });
+
+        return Inertia::render('buchhaltung/kontoblatt', [
+            'konto' => ['id' => $konto->id, 'nummer' => $konto->nummer, 'name' => $konto->name, 'bilanz' => $konto->istBilanzkonto()],
+            'jahr' => (string) $jahr->id,
+            'jahre' => Geschaeftsjahr::orderByDesc('beginn')->get()->mapWithKeys(fn ($j) => [(string) $j->id => $j->bezeichnung()]),
+            'eroeffnung' => $this->saldoText($eroeffnung),
+            'zeilen' => $zeilen,
+            'schluss' => $this->saldoText($saldo),
+        ]);
+    }
+
+    /** Balance as shown: amount with "S" (debit) or "H" (credit), the convention in Swiss bookkeeping. */
+    private function saldoText(int $saldo): string
+    {
+        return $saldo === 0 ? '0.00' : Betrag::formatiere(abs($saldo)).($saldo > 0 ? ' S' : ' H');
+    }
+
+    private function zeile(Buchung $b): array
+    {
+        $soll = $b->zeilen->where('soll_rappen', '>', 0)->map(fn ($z) => $z->konto->nummer)->unique()->implode(', ');
+        $haben = $b->zeilen->where('haben_rappen', '>', 0)->map(fn ($z) => $z->konto->nummer)->unique()->implode(', ');
+
+        return [
+            'id' => $b->id,
+            'nummer' => $b->nummer,
+            'datum' => $b->datum->format('d.m.Y'),
+            'text' => $b->text,
+            'betrag' => Betrag::formatiere($b->betragRappen()),
+            'konten' => "{$soll} an {$haben}",
+            'storno' => $b->storno_von_id !== null,
+        ];
+    }
+
+    private function jahr(Request $request): Geschaeftsjahr
+    {
+        abort_unless(Buchhaltung::istEingerichtet(), 404);
+        $id = $request->query('jahr');
+
+        return ($id ? Geschaeftsjahr::find($id) : null)
+            ?? $this->buchhaltung->jahrFuer(today())
+            ?? Geschaeftsjahr::orderByDesc('beginn')->firstOrFail();
+    }
+}

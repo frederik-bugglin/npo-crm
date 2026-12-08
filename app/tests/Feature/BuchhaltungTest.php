@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\Buchung;
 use App\Models\Eroeffnungssaldo;
 use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
 use App\Models\Organisation;
 use App\Models\User;
 use App\Services\Buchhaltung\Buchhaltung;
+use App\Services\Buchhaltung\BuchungAbgelehnt;
+use App\Services\Buchhaltung\Journal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -112,5 +115,79 @@ class BuchhaltungTest extends TestCase
         $lesen = User::factory()->create(['organisation_id' => $this->user->organisation_id, 'rolle' => 'lesen']);
         $this->actingAs($lesen)->get('/buchhaltung/konten')->assertOk();
         $this->actingAs($lesen)->put('/buchhaltung/eroeffnung', ['betraege' => []])->assertForbidden();
+    }
+
+    public function test_manual_entries_are_numbered_per_year_and_move_the_balances(): void
+    {
+        $this->einrichten();
+        $bank = Konto::mitRolle('bank');
+        $miete = Konto::where('nummer', '6000')->sole();
+        $this->put('/buchhaltung/eroeffnung', ['betraege' => [$bank->id => '1000']]);
+
+        $this->post('/buchhaltung/buchungen', ['art' => 'ausgabe', 'datum' => '2026-02-01', 'text' => 'Miete Februar', 'betrag' => '400', 'soll' => $miete->id, 'haben' => $bank->id])
+            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Buchung 1 gespeichert.');
+        $this->post('/buchhaltung/buchungen', ['art' => 'einnahme', 'datum' => '2026-03-01', 'text' => 'Kollekte', 'betrag' => '150.50', 'soll' => $bank->id, 'haben' => Konto::mitRolle('spenden')->id]);
+        $this->post('/buchhaltung/buchungen', ['art' => 'einnahme', 'datum' => '2027-01-05', 'text' => 'Kollekte', 'betrag' => '10', 'soll' => $bank->id, 'haben' => Konto::mitRolle('spenden')->id]);
+
+        $jahr = Geschaeftsjahr::orderBy('beginn')->first();
+        $journal = app(Journal::class);
+        $this->assertSame(100000 - 40000 + 15050, $journal->saldo($bank, $jahr));
+        $this->assertSame(40000, $journal->salden($jahr)[$miete->id]);
+        $this->assertSame([1, 2], Buchung::where('geschaeftsjahr_id', $jahr->id)->orderBy('nummer')->pluck('nummer')->all());
+        $this->assertSame(1, Buchung::whereHas('geschaeftsjahr', fn ($q) => $q->whereDate('beginn', '2027-01-01'))->sole()->nummer);
+
+        $this->get("/buchhaltung/konten/{$bank->id}/blatt?jahr={$jahr->id}")->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('eroeffnung', '1\'000.00 S')->where('zeilen.0.saldo', '600.00 S')->where('schluss', '750.50 S'));
+        $this->get("/buchhaltung/journal?jahr={$jahr->id}&q=Miete")->assertInertia(fn (AssertableInertia $p) => $p->where('buchungen.total', 1)->where('buchungen.data.0.konten', '6000 an 1020'));
+    }
+
+    public function test_entries_cannot_break_the_books(): void
+    {
+        $this->einrichten();
+        $bank = Konto::mitRolle('bank');
+        $journal = app(Journal::class);
+
+        $this->post('/buchhaltung/buchungen', ['art' => 'umbuchung', 'datum' => '2026-02-01', 'text' => 'x', 'betrag' => '0', 'soll' => $bank->id, 'haben' => Konto::mitRolle('kasse')->id])->assertSessionHasErrors('betrag');
+        $this->post('/buchhaltung/buchungen', ['art' => 'umbuchung', 'datum' => '2026-02-01', 'text' => 'x', 'betrag' => '5', 'soll' => $bank->id, 'haben' => $bank->id])->assertSessionHasErrors('soll');
+        $this->post('/buchhaltung/buchungen', ['art' => 'umbuchung', 'datum' => '2025-12-31', 'text' => 'x', 'betrag' => '5', 'soll' => $bank->id, 'haben' => Konto::mitRolle('kasse')->id])->assertSessionHasErrors('datum');
+
+        $this->expectException(BuchungAbgelehnt::class);
+        $journal->buche(new \DateTime('2026-02-01'), 'schief', [['konto' => $bank, 'soll' => 100], ['konto' => Konto::mitRolle('kasse'), 'haben' => 90]]);
+    }
+
+    public function test_a_reversal_mirrors_the_entry_once_and_closed_years_take_no_entries(): void
+    {
+        $this->einrichten();
+        $bank = Konto::mitRolle('bank');
+        $kasse = Konto::mitRolle('kasse');
+        $journal = app(Journal::class);
+        $b = $journal->buche(new \DateTime('2026-04-01'), 'Bargeld bezogen', [['konto' => $kasse, 'soll' => 5000], ['konto' => $bank, 'haben' => 5000]]);
+
+        $this->post("/buchhaltung/buchungen/{$b->id}/storno", ['grund' => 'doppelt'])->assertSessionHas('status');
+        $storno = Buchung::where('storno_von_id', $b->id)->sole();
+        $this->assertSame('Storno 1: Bargeld bezogen (doppelt)', $storno->text);
+        $jahr = $b->geschaeftsjahr;
+        $this->assertSame(0, $journal->saldo($kasse, $jahr));
+        $this->post("/buchhaltung/buchungen/{$b->id}/storno")->assertSessionHas('fehler');
+        $this->post("/buchhaltung/buchungen/{$storno->id}/storno")->assertSessionHas('fehler');
+
+        $jahr->update(['abgeschlossen_am' => now()]);
+        $this->expectException(BuchungAbgelehnt::class);
+        $journal->buche(new \DateTime('2026-05-01'), 'zu spät', [['konto' => $kasse, 'soll' => 100], ['konto' => $bank, 'haben' => 100]]);
+    }
+
+    public function test_entries_of_another_organisation_stay_hidden_and_used_accounts_cannot_be_deleted(): void
+    {
+        $this->einrichten();
+        $druck = Konto::create(['nummer' => '6520', 'name' => 'Druck', 'art' => 'aufwand']);
+        $b = app(Journal::class)->buche(new \DateTime('2026-02-01'), 'Flyer', [['konto' => $druck, 'soll' => 100], ['konto' => Konto::mitRolle('bank'), 'haben' => 100]]);
+        $this->delete("/buchhaltung/konten/{$druck->id}")->assertSessionHas('fehler');
+        $this->put("/buchhaltung/konten/{$druck->id}", ['nummer' => '6520', 'name' => 'Druck', 'art' => 'ertrag'])->assertSessionHasErrors('art');
+
+        Organisation::setzeAktuelle(null);
+        $andere = User::factory()->create(['organisation_id' => Organisation::factory()->create()->id]);
+        Organisation::setzeAktuelle(null);
+        $this->actingAs($andere)->get("/buchhaltung/buchungen/{$b->id}")->assertNotFound();
+        $this->actingAs($andere)->post("/buchhaltung/buchungen/{$b->id}/storno")->assertNotFound();
     }
 }

@@ -42,6 +42,7 @@ export default function Buchhaltung({
                 <h1 className="text-xl font-semibold">Buchhaltung</h1>
                 <Meldung />
                 <ul className="grid gap-2">
+                    <Eintrag href="/buchhaltung/journal" titel="Journal" text="Alle Buchungen eines Geschäftsjahrs, neue Buchung erfassen." />
                     <Eintrag href="/buchhaltung/konten" titel="Kontenplan" text={`${konten} Konten`} />
                     {darf && (
                         <Eintrag

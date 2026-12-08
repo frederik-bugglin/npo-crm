@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Buchungszeile;
 use App\Models\Eroeffnungssaldo;
 use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
@@ -109,8 +110,8 @@ class BuchhaltungController extends Controller
         if ($konto->rolle) {
             $d['art'] = $konto->art;
             $d['aktiv'] = true;
-        } elseif ($d['art'] !== $konto->art && Eroeffnungssaldo::where('konto_id', $konto->id)->exists()) {
-            throw ValidationException::withMessages(['art' => 'Das Konto hat schon einen Anfangsbestand. Die Art lässt sich nicht mehr ändern.']);
+        } elseif ($d['art'] !== $konto->art && $this->bebucht($konto)) {
+            throw ValidationException::withMessages(['art' => 'Das Konto hat schon Bestände oder Buchungen. Die Art lässt sich nicht mehr ändern.']);
         }
         $konto->update($d);
 
@@ -181,7 +182,12 @@ class BuchhaltungController extends Controller
 
     private function loeschbar(Konto $konto): bool
     {
-        return ! $konto->rolle && ! Eroeffnungssaldo::where('konto_id', $konto->id)->exists();
+        return ! $konto->rolle && ! $this->bebucht($konto);
+    }
+
+    private function bebucht(Konto $konto): bool
+    {
+        return Eroeffnungssaldo::where('konto_id', $konto->id)->exists() || Buchungszeile::where('konto_id', $konto->id)->exists();
     }
 
     private function eingerichtet(): void

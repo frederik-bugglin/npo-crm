@@ -35,6 +35,13 @@ export default function KontoFormular({ konto, arten, loeschbar }: Props) {
             <Head title={titel} />
             <div className="flex max-w-xl flex-col gap-4 p-4">
                 <h1 className="text-xl font-semibold">{titel}</h1>
+                {!neu && (
+                    <p>
+                        <Link href={`/buchhaltung/konten/${konto.id}/blatt`} className="text-sm underline underline-offset-4">
+                            Buchungen auf diesem Konto
+                        </Link>
+                    </p>
+                )}
                 <Meldung />
                 {konto.rolle && (
                     <p className="rounded-md border p-3 text-sm">
