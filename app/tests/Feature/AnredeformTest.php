@@ -111,4 +111,30 @@ class AnredeformTest extends TestCase
         $this->put('/organisation', [...$o->only(['name', 'land']), 'anredeform' => 'sie'])->assertSessionHasNoErrors();
         $this->assertSame('sie', $o->fresh()->anredeform);
     }
+
+    private function erinnerung(Kontakt $k, int $stufe): array
+    {
+        $r = Beitragsrechnung::factory()->create(['kontakt_id' => $k->id, 'mahnstufe' => $stufe, 'gemahnt_am' => today()]);
+
+        return app(Beitragslauf::class)->brief($r, 'mahnung');
+    }
+
+    public function test_the_second_reminder_has_its_own_text_and_falls_back_to_an_adapted_first(): void
+    {
+        $k = $this->person('sie');
+        $this->assertStringContainsString('Vielleicht ist es untergegangen', implode(' ', $this->erinnerung($k, 1)['absaetze']));
+        $zweite = $this->erinnerung($k, 2);
+        $this->assertSame('mahnung_2', $zweite['art']);
+        $this->assertStringContainsString('Zweite Erinnerung', $zweite['betreff']);
+        $this->assertStringContainsString('trotz unserer Erinnerung', implode(' ', $zweite['absaetze']));
+        $this->assertStringContainsString('Ihr Mitgliederbeitrag', implode(' ', $zweite['absaetze']));
+
+        // Only the first reminder adapted: its wording also serves the second.
+        $this->put('/vorlagen/mahnung', ['form' => 'sie', 'betreff' => 'Erinnerung {stufe}', 'text' => "{anrede}\n\nEigener Ton."])->assertSessionHasNoErrors();
+        $this->assertSame('Erinnerung 2', $this->erinnerung($k, 2)['betreff']);
+
+        $this->put('/vorlagen/mahnung_2', ['form' => 'sie', 'betreff' => 'Letzte Erinnerung', 'text' => "{anrede}\n\nNoch strenger."])->assertSessionHasNoErrors();
+        $this->assertSame('Letzte Erinnerung', $this->erinnerung($k, 3)['betreff']);
+        $this->assertSame('Erinnerung 1', $this->erinnerung($k, 1)['betreff']);
+    }
 }

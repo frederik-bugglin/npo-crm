@@ -133,12 +133,22 @@ class Beitragslauf
             'mitgliedschaft' => $r->mitgliedschaft?->typ?->name ?? 'Mitglied',
             'stufe' => (string) max(1, $r->mahnstufe),
         ];
-        $vorlage = Vorlage::fuer($art, $sprache, $k->anredeformFuer($o));
+        $form = $k->anredeformFuer($o);
+        $vorlage = Vorlage::fuer($art, $sprache, $form);
+        // From the second reminder on its own text; an organisation that only adapted the first keeps its wording.
+        $briefart = $art;
+        if ($art === 'mahnung' && $r->mahnstufe >= 2) {
+            $zweite = Vorlage::fuer('mahnung_2', $sprache, $form);
+            if ($zweite->exists || ! $vorlage->exists) {
+                $vorlage = $zweite;
+            }
+            $briefart = 'mahnung_2';
+        }
 
         return [
             'empfaenger' => $k->hatPostadresse() ? $k->adresszeilen($o->land) : [$k->anzeigename()],
             'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
-            'art' => $art,
+            'art' => $briefart,
             'absaetze' => Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)),
             'mail_zusatz' => Vorlage::fuelle($vorlage->mailZusatz(), $werte),
             'datum' => ($art === 'mahnung' ? ($r->gemahnt_am ?? today()) : $r->rechnungsdatum)->format('d.m.Y'),

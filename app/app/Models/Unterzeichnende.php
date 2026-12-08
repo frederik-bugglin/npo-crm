@@ -57,9 +57,13 @@ class Unterzeichnende extends Model
         return 'data:image/png;base64,'.self::$runde[$this->foto];
     }
 
+    /** Kinds of letter that take their signers and photo place from another until set themselves. */
+    public const ERBT_VON = ['mahnung_2' => 'mahnung'];
+
     public static function fotoPlatz(string $art, ?Organisation $o = null): string
     {
-        $platz = ($o ?? Organisation::aktuelle())->foto_platz[$art] ?? 'keins';
+        $o ??= Organisation::aktuelle();
+        $platz = $o->foto_platz[$art] ?? $o->foto_platz[self::ERBT_VON[$art] ?? ''] ?? 'keins';
 
         return isset(self::FOTO_PLAETZE[$platz]) ? $platz : 'keins';
     }
@@ -73,7 +77,7 @@ class Unterzeichnende extends Model
     {
         $o ??= Organisation::aktuelle();
         $alle = self::orderBy('reihenfolge')->orderBy('id')->get();
-        $gewaehlt = $o->unterschriften[$art] ?? null;
+        $gewaehlt = $o->unterschriften[$art] ?? $o->unterschriften[self::ERBT_VON[$art] ?? ''] ?? null;
         if ($gewaehlt === null) {
             return $alle->take(1);
         }

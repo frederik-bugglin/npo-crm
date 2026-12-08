@@ -109,7 +109,7 @@ class VorlageController extends Controller
             ...StandardVorlagen::kontaktWerte($beispiel),
             ...StandardVorlagen::organisationWerte($o),
             'betrag' => '80.00', 'jahr' => now()->year, 'faellig' => now()->addDays(30)->format('d.m.Y'),
-            'mitgliedschaft' => 'Aktivmitglied', 'stufe' => 1, 'spendendatum' => now()->format('d.m.Y'),
+            'mitgliedschaft' => 'Aktivmitglied', 'stufe' => $art === 'mahnung_2' ? 2 : 1, 'spendendatum' => now()->format('d.m.Y'),
             'spenden_text' => "{$ihre} Spende von CHF 50.00 vom ".now()->format('d.m.Y'),
             'link' => config('app.url').'/angaben/ABCD-EFGH', 'code' => 'ABCD-EFGH', 'frist' => now()->addDays(21)->format('d.m.Y'),
         ];
@@ -117,7 +117,7 @@ class VorlageController extends Controller
         $text = Vorlage::fuelle((string) $request->input('text', ''), $werte);
 
         $zahlteil = null;
-        if (in_array($art, ['beitragsrechnung', 'mahnung', 'brief'], true) && $o->kannZahlteilErstellen()) {
+        if (in_array($art, ['beitragsrechnung', 'mahnung', 'mahnung_2', 'brief'], true) && $o->kannZahlteilErstellen()) {
             try {
                 $zahlteil = $qr->erstelle($o, $beispiel, $art === 'brief' ? null : 8000, Referenz::ZWECK_BEITRAG, 0, $betreff);
             } catch (\Throwable $e) {

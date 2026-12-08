@@ -35,6 +35,12 @@ final class StandardVorlagen
             'beschreibung' => 'Freundliche Erinnerung für offene Beiträge, mit QR-Einzahlungsschein.',
             'platzhalter' => ['betrag' => 'Offener Betrag in CHF', 'jahr' => 'Beitragsjahr', 'faellig' => 'Neues Zahlungsziel', 'stufe' => 'Mahnstufe (1, 2, …)'],
         ],
+        'mahnung_2' => [
+            'titel' => 'Zweite Zahlungserinnerung',
+            'mail' => true,
+            'beschreibung' => 'Ab der zweiten Erinnerung, etwas bestimmter. Passt ihr nur die erste Erinnerung an, gilt deren Text auch hier.',
+            'platzhalter' => ['betrag' => 'Offener Betrag in CHF', 'jahr' => 'Beitragsjahr', 'faellig' => 'Neues Zahlungsziel', 'stufe' => 'Mahnstufe (2, 3, …)'],
+        ],
         'spendenbescheinigung' => [
             'titel' => 'Spendenbescheinigung',
             'mail' => true,
@@ -71,6 +77,11 @@ final class StandardVorlagen
             'text' => "{anrede_du}\n\nVielleicht ist es untergegangen: Dein Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nHat sich deine Zahlung mit diesem Schreiben gekreuzt, betrachte es als erledigt. Bei Fragen melde dich gern.\n\nFreundliche Grüsse",
             'mail_zusatz' => 'Den Brief mit Einzahlungsschein findest du im Anhang. Du kannst den QR-Code direkt in deiner Banking-App scannen.',
         ],
+        'mahnung_2' => [
+            'betreff' => 'Zweite Erinnerung: Mitgliederbeitrag {jahr}',
+            'text' => "{anrede_du}\n\nDein Mitgliederbeitrag {jahr} von CHF {betrag} ist trotz unserer Erinnerung noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nKannst du den Beitrag im Moment nicht bezahlen oder möchtest du austreten, melde dich bitte bei uns. Wir finden gemeinsam eine Lösung.\n\nHat sich deine Zahlung mit diesem Schreiben gekreuzt, betrachte es als erledigt.\n\nFreundliche Grüsse",
+            'mail_zusatz' => 'Den Brief mit Einzahlungsschein findest du im Anhang. Du kannst den QR-Code direkt in deiner Banking-App scannen.',
+        ],
         'spendenbescheinigung' => [
             'betreff' => 'Spendenbescheinigung {jahr}',
             'text' => "{anrede_du}\n\nHerzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.\n\n{zuwendungen}\n\nFreundliche Grüsse",
@@ -102,6 +113,11 @@ final class StandardVorlagen
         'mahnung' => [
             'betreff' => 'Erinnerung: Mitgliederbeitrag {jahr}',
             'text' => "{anrede}\n\nVielleicht ist es untergegangen: Ihr Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nHat sich Ihre Zahlung mit diesem Schreiben gekreuzt, betrachten Sie es als erledigt. Bei Fragen melden Sie sich gern.\n\nFreundliche Grüsse",
+            'mail_zusatz' => 'Den Brief mit Einzahlungsschein finden Sie im Anhang. Sie können den QR-Code direkt in Ihrer Banking-App scannen.',
+        ],
+        'mahnung_2' => [
+            'betreff' => 'Zweite Erinnerung: Mitgliederbeitrag {jahr}',
+            'text' => "{anrede}\n\nIhr Mitgliederbeitrag {jahr} von CHF {betrag} ist trotz unserer Erinnerung noch offen. Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nKönnen Sie den Beitrag im Moment nicht bezahlen oder möchten Sie austreten, melden Sie sich bitte bei uns. Wir finden gemeinsam eine Lösung.\n\nHat sich Ihre Zahlung mit diesem Schreiben gekreuzt, betrachten Sie es als erledigt.\n\nFreundliche Grüsse",
             'mail_zusatz' => 'Den Brief mit Einzahlungsschein finden Sie im Anhang. Sie können den QR-Code direkt in Ihrer Banking-App scannen.',
         ],
         'spendenbescheinigung' => [
