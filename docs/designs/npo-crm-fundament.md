@@ -219,7 +219,7 @@ Optionale Anbindung an eine bestehende DocuSeal-Installation oder den DocuSeal-D
 
 ## Open Questions
 
-- **Tech-Stack.** Stand und Begründung in `docs/decisions/stack-vergleich.md`: Oberfläche mit Inertia, React, shadcn/ui, Radix UI und Tailwind entschieden. Backend Laravel, endgültig nach vollständiger Probeinstallation ohne Shell.
+- **Tech-Stack.** Stand und Begründung in `docs/decisions/stack-vergleich.md`: entschieden ist Laravel mit Inertia, React, shadcn/ui, Radix UI und Tailwind, bestätigt durch die Probeinstallation ohne Shell.
 - Haushalts-Bescheinigungen: Welche Spenden fasst eine Bescheinigung pro Haushalt zusammen, und was gilt bei Änderungen im Haushalt während des Jahres?
 - Beitrag bei Eintritt während des Jahres: voller Betrag oder anteilig?
 - Produktname.

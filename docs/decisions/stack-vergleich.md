@@ -1,6 +1,6 @@
 # Stack-Vergleich
 
-Stand: 2026-12-07. Oberfläche entschieden: Inertia, React, shadcn/ui, Radix UI und Tailwind. Filament und Carbon verworfen. Backend Laravel als Favorit, Probeinstallation läuft.
+Stand: 2026-12-08. Entschieden: Laravel mit Inertia, React, shadcn/ui, Radix UI und Tailwind. Filament und Carbon verworfen.
 
 ## Ausgangslage
 
@@ -77,10 +77,17 @@ Jeder Verstoss wird im betroffenen Baustein behoben, damit alle Masken, die ihn 
 
 Django scheidet unter der Leitplanke praktisch aus. Laravel löst Betrieb ohne Shell und Warteschlange mit einem Cron. Für die Oberfläche ist **Inertia mit React, shadcn/ui und Radix UI** entschieden (siehe oben), Filament ist verworfen.
 
-Erste Ergebnisse aus der Probeinstallation in `deploy/shared-hosting-sim/`: Laravel lief nur mit hochgeladenen Dateien. Migration und Testdaten liefen über eine geschützte Adresse im Browser. Diese Adresse muss ausserhalb der Session-Middleware liegen, weil die Tabelle für die Sessions erst dabei entsteht.
+**Laravel ist bestätigt.** Die Probeinstallation in `deploy/shared-hosting-sim/` (Apache, PHP, MariaDB, keine Shell) hat gezeigt:
+
+- Das Release-Paket läuft mit hochgeladenen Dateien allein, ohne Composer, Node oder Shell auf dem Server.
+- Der Web-Installer richtet Datenbank, Organisation und ersten Zugang ein und schreibt die `.env`. Er muss ausserhalb der Session-Middleware liegen, weil die Tabellen dafür erst dabei entstehen.
+- Cron läuft auch als Aufruf einer Webadresse. Versand, Sicherungen und Aufräumarbeiten kommen damit ohne Warteschlangen-Dienst aus.
+- Sicherungen und Updates laufen in kleinen Schritten über den Browser und bleiben so unter dem Zeitlimit.
+- Ein Speicher-Symlink ist nicht nötig: Hochgeladene Dateien bleiben im privaten Speicher und laufen über die App.
+- Eine automatische Prüfung aller Seiten mit axe-core (WCAG 2.2 AA, auch bei 320 und 375 px Breite) ist ohne Befund.
 
 Noch offen:
 
-1. **Barrierefreiheits-Test** der React-Bausteine gegen WCAG 2.2 AA (automatisch und von Hand)
-2. **Rest der Probeinstallation:** Upload mit einem SFTP-Programm, Update mit neuer Migration, Cron als URL-Aufruf, Ersatz für den Speicher-Symlink
+1. **Barrierefreiheit von Hand:** Tastatur, Screenreader, Zoom auf 200 %
+2. **Upload mit einem SFTP-Programm** und ein Update mit neuer Migration auf der Probeinstallation (das Update ist bisher automatisch getestet)
 3. **Ein echtes Hosting-Konto:** die Probeinstallation einmal bei einem Schweizer Hoster wiederholen
