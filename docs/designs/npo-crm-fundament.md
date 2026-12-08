@@ -222,6 +222,22 @@ Viele Vereine betreiben bereits eine Nextcloud. Wer eine hat, verbindet sie mit 
 
 Bilanz, Betriebsrechnung, Geldflussrechnung, Rechnung über die Veränderung des Kapitals (inklusive Fonds), Anhang und Leistungsbericht. Gedacht für Organisationen, die nach FER 21 abschliessen müssen oder wollen. Organisationen ohne FER-Pflicht nutzen die einfache Jahresrechnung. Die genauen Anforderungen vor der Umsetzung mit einer Fachperson klären.
 
+### ZEWO-Anforderungen (v2)
+
+Organisationen mit ZEWO-Gütesiegel müssen die 21 ZEWO-Standards erfüllen. Die meisten betreffen die Organisation selbst (Gemeinnützigkeit, Integrität, Trennung von Vorstand und Geschäftsleitung, Revision, Anlagen, Netzwerke, Sammlungskalender). Folgende lassen sich im CRM unterstützen:
+
+- **Kosten nach Funktion (Standards 13 und 9):** Jedes Aufwandskonto und jede Kostenstelle erhält eine Funktion: Projekt- und Dienstleistungsaufwand, Mittelbeschaffung oder Administration. Gemischte Kosten (z.B. Personal, Miete) werden mit Umlageschlüsseln verteilt. Daraus entstehen die Betriebsrechnung nach FER 21 und die Kosten nach der Zewo-Methode. Die Übersicht zeigt die Effizienz-Kennzahlen (Anteil Projektaufwand, Anteil Mittelbeschaffung) gegen die ZEWO-Grenzwerte.
+- **Reserven (Standard 11):** Kennzahl, wie viele Monate Aufwand das Organisationskapital und das Organisations- plus Fondskapital decken.
+- **Zweckgebundene Spenden (Standard 18):** Eine Spende ist ausdrücklich frei oder zweckgebunden, mit dem Fonds, auf den sie geht. Nur zweckgebundene fliessen in die Fondsrechnung; die Verwendung ist pro Fonds nachvollziehbar.
+- **Datenschutz der Spenderinnen und Spender (Standard 19):** Wünsche nach weniger Kontakt (keine Spendenaufrufe, nur einmal im Jahr, nur per Mail) werden pro Kontakt erfasst und von Versand und Spendenaufrufen berücksichtigt. Adressen werden nie an Dritte weitergegeben; der Export von Kontaktdaten wird protokolliert.
+- **Fundraising-Partner (Standard 20):** Spenderdaten von Zahlungsanbietern und Partnern landen beim Import in der eigenen Datenbank (in v1 umgesetzt).
+- **Jahresbericht und Veröffentlichung (Standards 12 und 10):** Fester Schritt im Jahreskalender: Jahresbericht und geprüfte Jahresrechnung spätestens sechs Monate nach Abschluss veröffentlichen. Der Jahresbericht enthält Zweck, Organe, Leistungen und Wirkungsbericht.
+- **Anhang nach FER 21 (Standards 5 und 8):** Vergütungen an Vorstand und Geschäftsleitung sowie Geschäfte mit nahestehenden Personen werden erfasst und im Anhang ausgewiesen.
+- **Organe (Standards 3 und 4):** In den Gremien warnt die App, wenn der Vorstand weniger als fünf Mitglieder hat, nahestehende Personen gemeinsam darin sitzen oder eine Amtsdauer vier Jahre übersteigt. Sitzungen mit Protokoll belegen ein funktionierendes oberstes Organ.
+- **Interne Kontrolle (Standard 7):** Zahlungen aus Belegen und Spesen brauchen die Freigabe von zwei Personen (Kollektivunterschrift).
+
+Die Funktionen sind für alle Organisationen nutzbar; die ZEWO-Kennzahlen und Warnungen erscheinen nur, wenn die Organisation «ZEWO-zertifiziert» eingeschaltet hat. Vor der Umsetzung mit der aktuellen Fassung der Standards und einer Fachperson abgleichen.
+
 ### Stiftungsfundraising (v3)
 
 Anträge an Stiftungen und andere Geldgeberinnen mit Projektbeschrieb, Budget, Fristen und Status (geplant, eingereicht, bewilligt, abgelehnt). Bewilligte Beiträge sind an ein Projekt gebunden. Das Reporting an die Geldgeberin entsteht aus Projektbudget, gebuchten Kosten und Bericht. Antrags- und Reportingfristen erscheinen im Jahreskalender.
