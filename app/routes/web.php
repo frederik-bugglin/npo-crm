@@ -1,6 +1,11 @@
 <?php
 
+use App\Http\Controllers\BankverbindungController;
+use App\Http\Controllers\BeziehungController;
+use App\Http\Controllers\DublettenController;
 use App\Http\Controllers\KontaktController;
+use App\Http\Controllers\MitgliedschaftController;
+use App\Http\Controllers\MitgliedschaftstypController;
 use App\Http\Controllers\ProtokollController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -12,16 +17,34 @@ Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', fn () => Inertia::render('dashboard'))->name('dashboard');
 
     Route::get('kontakte', [KontaktController::class, 'index'])->name('kontakte.index');
+    Route::get('kontakte/suche', [KontaktController::class, 'suche'])->name('kontakte.suche');
+
     Route::middleware('can:bearbeiten')->group(function () {
         Route::get('kontakte/create', [KontaktController::class, 'create'])->name('kontakte.create');
         Route::post('kontakte', [KontaktController::class, 'store'])->name('kontakte.store');
         Route::put('kontakte/{kontakt}', [KontaktController::class, 'update'])->name('kontakte.update');
         Route::delete('kontakte/{kontakt}', [KontaktController::class, 'destroy'])->name('kontakte.destroy');
+
+        Route::post('kontakte/{kontakt}/mitgliedschaften', [MitgliedschaftController::class, 'store'])->name('mitgliedschaften.store');
+        Route::put('mitgliedschaften/{mitgliedschaft}', [MitgliedschaftController::class, 'update'])->name('mitgliedschaften.update');
+        Route::delete('mitgliedschaften/{mitgliedschaft}', [MitgliedschaftController::class, 'destroy'])->name('mitgliedschaften.destroy');
+        Route::post('kontakte/{kontakt}/bankverbindungen', [BankverbindungController::class, 'store'])->name('bankverbindungen.store');
+        Route::delete('bankverbindungen/{bankverbindung}', [BankverbindungController::class, 'destroy'])->name('bankverbindungen.destroy');
+        Route::post('kontakte/{kontakt}/beziehungen', [BeziehungController::class, 'store'])->name('beziehungen.store');
+        Route::delete('beziehungen/{beziehung}', [BeziehungController::class, 'destroy'])->name('beziehungen.destroy');
+
+        Route::get('dubletten', [DublettenController::class, 'index'])->name('dubletten.index');
+        Route::get('kontakte/{kontakt}/zusammenfuehren/{dublette}', [DublettenController::class, 'vergleich'])->name('dubletten.vergleich');
+        Route::post('kontakte/{kontakt}/zusammenfuehren/{dublette}', [DublettenController::class, 'zusammenfuehren'])->name('dubletten.zusammenfuehren');
     });
     // Read-only roles open the same form without saving.
     Route::get('kontakte/{kontakt}/edit', [KontaktController::class, 'edit'])->name('kontakte.edit');
 
-    Route::get('protokoll', [ProtokollController::class, 'index'])->middleware('can:verwalten')->name('protokoll.index');
+    Route::middleware('can:verwalten')->group(function () {
+        Route::resource('mitgliedschaftstypen', MitgliedschaftstypController::class)
+            ->except('show')->parameters(['mitgliedschaftstypen' => 'mitgliedschaftstyp']);
+        Route::get('protokoll', [ProtokollController::class, 'index'])->name('protokoll.index');
+    });
 });
 
 require __DIR__.'/settings.php';

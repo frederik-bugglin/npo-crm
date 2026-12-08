@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { History, LayoutGrid, Users } from 'lucide-react';
+import { BadgeCheck, History, LayoutGrid, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -25,7 +25,13 @@ const footerNavItems: NavItem[] = [];
 export function AppSidebar() {
     const { auth } = usePage<SharedData>().props;
     // The audit log is for administrators only.
-    const eintraege = auth.darf?.verwalten ? [...mainNavItems, { title: 'Protokoll', url: '/protokoll', icon: History }] : mainNavItems;
+    const eintraege = auth.darf?.verwalten
+        ? [
+              ...mainNavItems,
+              { title: 'Mitgliedschaftsarten', url: '/mitgliedschaftstypen', icon: BadgeCheck },
+              { title: 'Protokoll', url: '/protokoll', icon: History },
+          ]
+        : mainNavItems;
 
     return (
         <Sidebar collapsible="icon" variant="inset">

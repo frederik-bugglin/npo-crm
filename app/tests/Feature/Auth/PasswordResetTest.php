@@ -70,4 +70,19 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_reset_link_uses_app_url_not_the_request_host()
+    {
+        Notification::fake();
+        config(['app.url' => 'https://crm.example.org']);
+        $user = User::factory()->create();
+
+        $this->post('http://angreifer.example/forgot-password', ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user) {
+            $url = $notification->toMail($user)->actionUrl;
+
+            return str_starts_with($url, 'https://crm.example.org/reset-password/');
+        });
+    }
 }

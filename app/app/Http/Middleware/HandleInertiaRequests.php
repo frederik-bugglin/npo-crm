@@ -50,6 +50,7 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             'status' => fn () => $request->session()->get('status'),
+            'fehler' => fn () => $request->session()->get('fehler'),
         ]);
     }
 }

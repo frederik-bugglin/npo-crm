@@ -36,7 +36,7 @@ class GrundgeruestTest extends TestCase
         $this->actingAs($a)->get('/kontakte')
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('kontakte.total', 1)
-                ->where('kontakte.data.0.nachname', 'Eigen'));
+                ->where('kontakte.data.0.id', $eigener->id));
         $this->actingAs($b)->get("/kontakte/{$eigener->id}/edit")->assertNotFound();
     }
 
@@ -51,7 +51,7 @@ class GrundgeruestTest extends TestCase
         $this->get('/kontakte')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('auth.darf.bearbeiten', false));
         $this->get("/kontakte/{$kontakt->id}/edit")->assertOk();
         $this->get('/kontakte/create')->assertForbidden();
-        $this->put("/kontakte/{$kontakt->id}", ['vorname' => 'X', 'nachname' => 'Y', 'land' => 'CH', 'mitgliedschaft' => 'keine'])->assertForbidden();
+        $this->put("/kontakte/{$kontakt->id}", ['vorname' => 'X', 'nachname' => 'Y', 'land' => 'CH', 'typ' => 'person', 'sprache' => 'de'])->assertForbidden();
         $this->delete("/kontakte/{$kontakt->id}")->assertForbidden();
         $this->get('/protokoll')->assertForbidden();
     }
@@ -60,8 +60,8 @@ class GrundgeruestTest extends TestCase
     {
         $kasse = User::factory()->create(['rolle' => Rolle::Kasse]);
         $this->actingAs($kasse)
-            ->post('/kontakte', ['vorname' => 'Anna', 'nachname' => 'Muster', 'land' => 'CH', 'mitgliedschaft' => 'aktiv'])
-            ->assertRedirect('/kontakte');
+            ->post('/kontakte', ['vorname' => 'Anna', 'nachname' => 'Muster', 'land' => 'CH', 'typ' => 'person', 'sprache' => 'de'])
+            ->assertSessionHasNoErrors()->assertRedirect();
         $this->get('/protokoll')->assertForbidden();
     }
 
@@ -70,9 +70,9 @@ class GrundgeruestTest extends TestCase
         $admin = User::factory()->create(['name' => 'Kassierin']);
         $this->actingAs($admin);
 
-        $this->post('/kontakte', ['vorname' => 'Anna', 'nachname' => 'Muster', 'ort' => 'Bern', 'land' => 'CH', 'mitgliedschaft' => 'aktiv']);
+        $this->post('/kontakte', ['vorname' => 'Anna', 'nachname' => 'Muster', 'ort' => 'Bern', 'land' => 'CH', 'typ' => 'person', 'sprache' => 'de']);
         $kontakt = Kontakt::where('nachname', 'Muster')->firstOrFail();
-        $this->put("/kontakte/{$kontakt->id}", ['vorname' => 'Anna', 'nachname' => 'Muster', 'ort' => 'Thun', 'land' => 'CH', 'mitgliedschaft' => 'aktiv']);
+        $this->put("/kontakte/{$kontakt->id}", ['vorname' => 'Anna', 'nachname' => 'Muster', 'ort' => 'Thun', 'land' => 'CH', 'typ' => 'person', 'sprache' => 'de']);
         $this->delete("/kontakte/{$kontakt->id}");
 
         $eintraege = Protokoll::orderBy('id')->get();
@@ -95,7 +95,7 @@ class GrundgeruestTest extends TestCase
         $this->seed();
         $this->assertSame(1, Organisation::count());
         $this->assertSame(3, User::count());
-        $this->assertSame(120, Kontakt::withoutGlobalScopes()->count());
+        $this->assertSame(121, Kontakt::withoutGlobalScopes()->count());
     }
 
     public function test_forwarded_https_is_honoured_only_for_trusted_proxies(): void

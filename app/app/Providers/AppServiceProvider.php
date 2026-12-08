@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Kontakt;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,5 +29,23 @@ class AppServiceProvider extends ServiceProvider
         // Lesen sees everything; Kasse and Administration change data; only Administration manages users and settings.
         Gate::define('bearbeiten', fn (User $user) => $user->darfBearbeiten());
         Gate::define('verwalten', fn (User $user) => $user->istAdministration());
+        Route::model('dublette', Kontakt::class);
+
+        // Links sent by mail are built from APP_URL, never from the request's Host header,
+        // so a forged Host cannot redirect a password reset token to a foreign server.
+        ResetPassword::createUrlUsing(fn (User $user, string $token) => self::absolut(
+            route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)
+        ));
+        VerifyEmail::createUrlUsing(fn (User $user) => self::absolut(URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(config('auth.verification.expire', 60)),
+            ['id' => $user->getKey(), 'hash' => sha1($user->getEmailForVerification())],
+            false
+        )));
+    }
+
+    private static function absolut(string $pfad): string
+    {
+        return rtrim((string) config('app.url'), '/').$pfad;
     }
 }

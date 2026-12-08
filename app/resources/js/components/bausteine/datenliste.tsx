@@ -2,9 +2,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { FormEvent, ReactNode, useState } from 'react';
+import { Meldung } from './meldung';
 
 // One column definition drives both layouts: the table (from md up) and the card (below md).
 export type Spalte<T> = {
@@ -112,7 +113,6 @@ export function Datenliste<T>({
     schluessel,
     href,
 }: Props<T>) {
-    const { status } = usePage<{ status?: string }>().props;
     const [q, setQ] = useState(zustand.q);
     const [filterOffen, setFilterOffen] = useState(false);
 
@@ -149,13 +149,7 @@ export function Datenliste<T>({
                 )}
             </div>
 
-            <div role="status" aria-live="polite">
-                {status && (
-                    <p className="rounded-md border border-green-700 bg-green-50 px-3 py-2 text-sm text-green-900 dark:border-green-400 dark:bg-green-950 dark:text-green-100">
-                        {status}
-                    </p>
-                )}
-            </div>
+            <Meldung />
 
             <search className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
                 <form onSubmit={suchen} className="flex items-end gap-2">

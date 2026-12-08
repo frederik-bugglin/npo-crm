@@ -1,0 +1,162 @@
+import InputError from '@/components/input-error';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+import { ReactNode } from 'react';
+
+// Form fields with label, error text and the ARIA wiring between them. Native <select> on purpose:
+// it is fully accessible and opens the platform picker on phones.
+
+type Basis = {
+    id: string;
+    label: string;
+    fehler?: string;
+    pflicht?: boolean;
+    hinweis?: ReactNode;
+    className?: string;
+};
+
+function beschreibung(id: string, fehler?: string, hinweis?: ReactNode) {
+    const ids = [hinweis ? `${id}-hinweis` : null, fehler ? `${id}-fehler` : null].filter(Boolean).join(' ');
+    return { 'aria-invalid': Boolean(fehler), 'aria-describedby': ids || undefined };
+}
+
+function Rahmen({ id, label, fehler, pflicht, hinweis, className, children }: Basis & { children: ReactNode }) {
+    return (
+        <div className={cn('grid content-start gap-1', className)}>
+            <Label htmlFor={id}>
+                {label}
+                {pflicht && <span aria-hidden="true"> *</span>}
+            </Label>
+            {children}
+            {hinweis && (
+                <p id={`${id}-hinweis`} className="text-muted-foreground text-sm">
+                    {hinweis}
+                </p>
+            )}
+            <InputError id={`${id}-fehler`} message={fehler} />
+        </div>
+    );
+}
+
+export function Textfeld({
+    wert,
+    setze,
+    typ = 'text',
+    autoComplete,
+    inputMode,
+    ...basis
+}: Basis & {
+    wert: string;
+    setze: (wert: string) => void;
+    typ?: string;
+    autoComplete?: string;
+    inputMode?: 'text' | 'numeric' | 'decimal' | 'email' | 'tel';
+}) {
+    return (
+        <Rahmen {...basis}>
+            <Input
+                id={basis.id}
+                name={basis.id}
+                type={typ}
+                value={wert}
+                onChange={(e) => setze(e.target.value)}
+                required={basis.pflicht}
+                autoComplete={autoComplete}
+                inputMode={inputMode}
+                {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
+            />
+        </Rahmen>
+    );
+}
+
+export function Textbereich({ wert, setze, zeilen = 4, ...basis }: Basis & { wert: string; setze: (wert: string) => void; zeilen?: number }) {
+    return (
+        <Rahmen {...basis}>
+            <textarea
+                id={basis.id}
+                name={basis.id}
+                rows={zeilen}
+                value={wert}
+                onChange={(e) => setze(e.target.value)}
+                className="border-input bg-background focus-visible:ring-ring rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:outline-hidden md:text-sm"
+                {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
+            />
+        </Rahmen>
+    );
+}
+
+export function Auswahl({
+    wert,
+    setze,
+    optionen,
+    leer,
+    ...basis
+}: Basis & { wert: string; setze: (wert: string) => void; optionen: Record<string, string>; leer?: string }) {
+    return (
+        <Rahmen {...basis}>
+            <select
+                id={basis.id}
+                name={basis.id}
+                value={wert}
+                onChange={(e) => setze(e.target.value)}
+                required={basis.pflicht}
+                className="border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden disabled:opacity-50 md:text-sm"
+                {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
+            >
+                {leer !== undefined && <option value="">{leer}</option>}
+                {Object.entries(optionen).map(([schluessel, text]) => (
+                    <option key={schluessel} value={schluessel}>
+                        {text}
+                    </option>
+                ))}
+            </select>
+        </Rahmen>
+    );
+}
+
+export function Ankreuzfeld({
+    id,
+    label,
+    wert,
+    setze,
+    hinweis,
+}: {
+    id: string;
+    label: string;
+    wert: boolean;
+    setze: (wert: boolean) => void;
+    hinweis?: string;
+}) {
+    return (
+        <div className="flex items-start gap-2">
+            <input
+                id={id}
+                name={id}
+                type="checkbox"
+                checked={wert}
+                onChange={(e) => setze(e.target.checked)}
+                className="accent-primary mt-0.5 size-5 shrink-0"
+                aria-describedby={hinweis ? `${id}-hinweis` : undefined}
+            />
+            <div className="grid gap-0.5">
+                <Label htmlFor={id}>{label}</Label>
+                {hinweis && (
+                    <p id={`${id}-hinweis`} className="text-muted-foreground text-sm">
+                        {hinweis}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}
+
+// A titled group inside a long form. Fieldset and legend name the group for screen readers.
+export function Gruppe({ titel, children, className }: { titel: string; children: ReactNode; className?: string }) {
+    return (
+        <fieldset className={cn('grid gap-4 sm:grid-cols-2', className)}>
+            <legend className="mb-2 text-base font-medium">{titel}</legend>
+            {children}
+        </fieldset>
+    );
+}

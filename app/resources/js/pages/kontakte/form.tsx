@@ -1,174 +1,241 @@
+import { EntfernenKnopf } from '@/components/bausteine/entfernen-knopf';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
+import { Ankreuzfeld, Auswahl, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Loeschbereich } from '@/components/bausteine/loeschbereich';
-import InputError from '@/components/input-error';
+import { Meldung } from '@/components/bausteine/meldung';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { betrag, datum } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { FormEvent, ReactNode } from 'react';
+import { FormEvent, ReactNode, useState } from 'react';
 
 type KontaktDaten = {
-    id?: number;
+    typ: string;
+    anrede: string;
+    titel: string;
     vorname: string;
     nachname: string;
-    email: string;
+    firma: string;
+    adresszusatz: string;
     strasse: string;
+    postfach: string;
     plz: string;
     ort: string;
     land: string;
-    eintritt: string;
-    mitgliedschaft: string;
+    email: string;
+    telefon: string;
+    sprache: string;
+    geburtsdatum: string;
+    haushalt_id: string;
+    haushalt_neu: string;
+    keine_post: boolean;
+    keine_mail: boolean;
+    email_ungueltig: boolean;
+    adresse_ungueltig: boolean;
     notiz: string;
 };
 
+type Mitgliedschaft = {
+    id: number;
+    typ: string | null;
+    mitgliedschaftstyp_id: number;
+    beitrag: number | null;
+    beitrag_effektiv: number;
+    beginn: string;
+    ende: string | null;
+    aktiv: boolean;
+};
+
 type Props = {
-    kontakt: Partial<Record<keyof KontaktDaten, string | number | null>>;
-    laender: Record<string, string>;
-    mitgliedschaften: Record<string, string>;
+    kontakt: Record<string, string | number | boolean | null> & { id: number | null; name: string | null };
+    mitgliedschaften: Mitgliedschaft[];
+    bankverbindungen: { id: number; iban: string; inhaber: string | null }[];
+    beziehungen: { id: number; art: string; kontakt_id: number; name: string | null; richtung: 'von' | 'zu' }[];
+    haushalt: { id: number; name: string; mitglieder: { id: number; name: string }[] } | null;
+    optionen: {
+        typen: Record<string, string>;
+        anreden: Record<string, string>;
+        laender: Record<string, string>;
+        sprachen: Record<string, string>;
+        mitgliedschaftstypen: Record<string, string>;
+        beziehungsarten: Record<string, string>;
+        haushalte: Record<string, string>;
+    };
 };
 
-type Feld = keyof Omit<KontaktDaten, 'id'>;
+const text = (wert: unknown) => (wert === null || wert === undefined ? '' : String(wert));
 
-const FELDNAMEN: Record<Feld, string> = {
-    vorname: 'Vorname',
-    nachname: 'Nachname',
-    email: 'E-Mail',
-    strasse: 'Strasse und Nr.',
-    plz: 'PLZ',
-    ort: 'Ort',
-    land: 'Land',
-    eintritt: 'Eintritt',
-    mitgliedschaft: 'Mitgliedschaft',
-    notiz: 'Notiz',
-};
-
-export default function KontaktFormular({ kontakt, laender, mitgliedschaften }: Props) {
+export default function KontaktFormular({ kontakt, mitgliedschaften, bankverbindungen, beziehungen, haushalt, optionen }: Props) {
     const neu = !kontakt.id;
     const darfBearbeiten = Boolean(usePage<SharedData>().props.auth.darf?.bearbeiten);
-    const titel = neu ? 'Neuer Kontakt' : `${kontakt.vorname} ${kontakt.nachname} bearbeiten`;
+
+    const { data, setData, post, put, processing, errors } = useForm<KontaktDaten>({
+        typ: text(kontakt.typ) || 'person',
+        anrede: text(kontakt.anrede),
+        titel: text(kontakt.titel),
+        vorname: text(kontakt.vorname),
+        nachname: text(kontakt.nachname),
+        firma: text(kontakt.firma),
+        adresszusatz: text(kontakt.adresszusatz),
+        strasse: text(kontakt.strasse),
+        postfach: text(kontakt.postfach),
+        plz: text(kontakt.plz),
+        ort: text(kontakt.ort),
+        land: text(kontakt.land) || 'CH',
+        email: text(kontakt.email),
+        telefon: text(kontakt.telefon),
+        sprache: text(kontakt.sprache) || 'de',
+        geburtsdatum: text(kontakt.geburtsdatum),
+        haushalt_id: text(kontakt.haushalt_id),
+        haushalt_neu: '',
+        keine_post: Boolean(kontakt.keine_post),
+        keine_mail: Boolean(kontakt.keine_mail),
+        email_ungueltig: Boolean(kontakt.email_ungueltig),
+        adresse_ungueltig: Boolean(kontakt.adresse_ungueltig),
+        notiz: text(kontakt.notiz),
+    });
+
+    const istOrganisation = data.typ === 'organisation';
+    const titel = neu ? (istOrganisation ? 'Neue Organisation' : 'Neue Person') : (kontakt.name ?? 'Kontakt');
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Kontakte', href: '/kontakte' },
-        { title: neu ? 'Neu' : 'Bearbeiten', href: '#' },
+        { title: neu ? 'Neu' : titel, href: '#' },
     ];
-
-    const { data, setData, post, put, processing, errors } = useForm<Omit<KontaktDaten, 'id'>>({
-        vorname: String(kontakt.vorname ?? ''),
-        nachname: String(kontakt.nachname ?? ''),
-        email: String(kontakt.email ?? ''),
-        strasse: String(kontakt.strasse ?? ''),
-        plz: String(kontakt.plz ?? ''),
-        ort: String(kontakt.ort ?? ''),
-        land: String(kontakt.land ?? 'CH'),
-        eintritt: String(kontakt.eintritt ?? ''),
-        mitgliedschaft: String(kontakt.mitgliedschaft ?? 'keine'),
-        notiz: String(kontakt.notiz ?? ''),
-    });
 
     const absenden = (event: FormEvent) => {
         event.preventDefault();
         if (neu) post('/kontakte');
-        else put(`/kontakte/${kontakt.id}`);
+        else put(`/kontakte/${kontakt.id}`, { preserveScroll: true });
     };
 
-    const fehlerAttribute = (feld: Feld) =>
-        errors[feld] ? { 'aria-invalid': true as const, 'aria-describedby': `${feld}-fehler` } : { 'aria-invalid': false as const };
-
-    const Textfeld = ({
-        feld,
-        typ = 'text',
-        pflicht = false,
-        autoComplete,
-    }: {
-        feld: Feld;
-        typ?: string;
-        pflicht?: boolean;
-        autoComplete?: string;
-    }) => (
-        <div className="grid gap-1">
-            <Label htmlFor={feld}>
-                {FELDNAMEN[feld]}
-                {pflicht && <span aria-hidden="true"> *</span>}
-            </Label>
-            <Input
-                id={feld}
-                name={feld}
-                type={typ}
-                value={data[feld]}
-                onChange={(e) => setData(feld, e.target.value)}
-                required={pflicht}
-                autoComplete={autoComplete}
-                {...fehlerAttribute(feld)}
-            />
-            <InputError id={`${feld}-fehler`} message={errors[feld]} />
-        </div>
-    );
-
-    const Auswahl = ({ feld, optionen }: { feld: Feld; optionen: Record<string, string> }): ReactNode => (
-        <div className="grid gap-1">
-            <Label id={`${feld}-label`} htmlFor={feld}>
-                {FELDNAMEN[feld]}
-                <span aria-hidden="true"> *</span>
-            </Label>
-            <Select value={data[feld]} onValueChange={(wert) => setData(feld, wert)} required>
-                <SelectTrigger id={feld} aria-labelledby={`${feld}-label`} {...fehlerAttribute(feld)}>
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {Object.entries(optionen).map(([wert, text]) => (
-                        <SelectItem key={wert} value={wert}>
-                            {text}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <InputError id={`${feld}-fehler`} message={errors[feld]} />
-        </div>
-    );
+    const feld = (name: keyof KontaktDaten) => ({
+        id: name,
+        wert: data[name] as string,
+        setze: (wert: string) => setData(name, wert),
+        fehler: errors[name],
+    });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={titel} />
-            <div className="flex max-w-3xl flex-col gap-4 p-4">
-                <h1 className="text-xl font-semibold">{titel}</h1>
+            <div className="flex max-w-3xl flex-col gap-6 p-4">
+                <div className="grid gap-3">
+                    <h1 className="text-xl font-semibold">{titel}</h1>
+                    <Meldung />
+                    <FehlerUebersicht fehler={errors} />
+                </div>
 
-                <FehlerUebersicht fehler={errors} />
-
-                <p className="text-muted-foreground text-sm">Mit * markierte Felder sind Pflichtfelder.</p>
-
-                <form onSubmit={absenden} noValidate className="grid gap-4 sm:grid-cols-2">
+                <form onSubmit={absenden} noValidate className="grid gap-8">
                     {/* Read-only role: same form, fields locked. */}
-                    <fieldset disabled={!darfBearbeiten} className="contents">
-                        {Textfeld({ feld: 'vorname', pflicht: true, autoComplete: 'given-name' })}
-                        {Textfeld({ feld: 'nachname', pflicht: true, autoComplete: 'family-name' })}
-                        {Textfeld({ feld: 'email', typ: 'email', autoComplete: 'email' })}
-                        {Textfeld({ feld: 'strasse', autoComplete: 'street-address' })}
-                        {Textfeld({ feld: 'plz', autoComplete: 'postal-code' })}
-                        {Textfeld({ feld: 'ort', autoComplete: 'address-level2' })}
-                        {Auswahl({ feld: 'land', optionen: laender })}
-                        {Textfeld({ feld: 'eintritt', typ: 'date' })}
-                        {Auswahl({ feld: 'mitgliedschaft', optionen: mitgliedschaften })}
+                    <fieldset disabled={!darfBearbeiten} className="grid gap-8">
+                        <p className="text-muted-foreground text-sm">Mit * markierte Felder sind Pflichtfelder.</p>
 
-                        <div className="grid gap-1 sm:col-span-2">
-                            <Label htmlFor="notiz">Notiz</Label>
-                            <textarea
-                                id="notiz"
-                                name="notiz"
-                                rows={4}
-                                value={data.notiz}
-                                onChange={(e) => setData('notiz', e.target.value)}
-                                className="border-input bg-background focus-visible:ring-ring rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-hidden"
-                                {...fehlerAttribute('notiz')}
+                        <Gruppe titel="Name">
+                            <div className="sm:col-span-2">
+                                <Auswahl label="Art" {...feld('typ')} optionen={optionen.typen} pflicht className="sm:max-w-xs" />
+                            </div>
+                            {istOrganisation ? (
+                                <>
+                                    <Textfeld
+                                        label="Name der Organisation"
+                                        {...feld('firma')}
+                                        pflicht
+                                        autoComplete="organization"
+                                        className="sm:col-span-2"
+                                    />
+                                    <Textfeld label="Vorname Kontaktperson" {...feld('vorname')} />
+                                    <Textfeld label="Nachname Kontaktperson" {...feld('nachname')} />
+                                </>
+                            ) : (
+                                <>
+                                    <Auswahl label="Anrede" {...feld('anrede')} optionen={optionen.anreden} leer="Keine Angabe" />
+                                    <Textfeld label="Titel" {...feld('titel')} autoComplete="honorific-prefix" />
+                                    <Textfeld label="Vorname" {...feld('vorname')} autoComplete="given-name" />
+                                    <Textfeld label="Nachname" {...feld('nachname')} pflicht autoComplete="family-name" />
+                                </>
+                            )}
+                        </Gruppe>
+
+                        <Gruppe titel="Adresse">
+                            <Textfeld label="Adresszusatz" {...feld('adresszusatz')} hinweis="z.B. c/o oder Abteilung" className="sm:col-span-2" />
+                            <Textfeld label="Strasse und Nr." {...feld('strasse')} autoComplete="address-line1" />
+                            <Textfeld label="Postfach" {...feld('postfach')} />
+                            <Textfeld label="PLZ" {...feld('plz')} autoComplete="postal-code" inputMode="numeric" />
+                            <Textfeld label="Ort" {...feld('ort')} autoComplete="address-level2" />
+                            <Auswahl label="Land" {...feld('land')} optionen={optionen.laender} pflicht />
+                        </Gruppe>
+
+                        <Gruppe titel="Erreichbarkeit">
+                            <Textfeld label="E-Mail" {...feld('email')} typ="email" autoComplete="email" inputMode="email" />
+                            <Textfeld label="Telefon" {...feld('telefon')} typ="tel" autoComplete="tel" inputMode="tel" />
+                            <Auswahl label="Korrespondenzsprache" {...feld('sprache')} optionen={optionen.sprachen} pflicht />
+                            {!istOrganisation && <Textfeld label="Geburtsdatum" {...feld('geburtsdatum')} typ="date" />}
+                        </Gruppe>
+
+                        <Gruppe titel="Versand">
+                            <div className="grid gap-3 sm:col-span-2">
+                                <Ankreuzfeld
+                                    id="keine_post"
+                                    label="Keine Post schicken"
+                                    wert={data.keine_post}
+                                    setze={(w) => setData('keine_post', w)}
+                                />
+                                <Ankreuzfeld
+                                    id="keine_mail"
+                                    label="Keine E-Mails schicken"
+                                    wert={data.keine_mail}
+                                    setze={(w) => setData('keine_mail', w)}
+                                    hinweis="Bescheinigungen und Rechnungen gehen dann per Post."
+                                />
+                                <Ankreuzfeld
+                                    id="email_ungueltig"
+                                    label="E-Mail-Adresse kommt zurück"
+                                    wert={data.email_ungueltig}
+                                    setze={(w) => setData('email_ungueltig', w)}
+                                />
+                                <Ankreuzfeld
+                                    id="adresse_ungueltig"
+                                    label="Post kommt zurück"
+                                    wert={data.adresse_ungueltig}
+                                    setze={(w) => setData('adresse_ungueltig', w)}
+                                />
+                            </div>
+                        </Gruppe>
+
+                        <Gruppe titel="Haushalt">
+                            <Auswahl
+                                label="Haushalt"
+                                {...feld('haushalt_id')}
+                                optionen={optionen.haushalte}
+                                leer="Kein Haushalt"
+                                hinweis="Personen im selben Haushalt erhalten Post gemeinsam."
                             />
-                            <InputError id="notiz-fehler" message={errors.notiz} />
-                        </div>
+                            <Textfeld label="Oder neuer Haushalt" {...feld('haushalt_neu')} hinweis="z.B. Familie Muster" />
+                            {haushalt && haushalt.mitglieder.length > 0 && (
+                                <p className="text-muted-foreground text-sm sm:col-span-2">
+                                    Ebenfalls im Haushalt:{' '}
+                                    {haushalt.mitglieder.map((m, i) => (
+                                        <span key={m.id}>
+                                            {i > 0 && ', '}
+                                            <Link href={`/kontakte/${m.id}/edit`} className="underline">
+                                                {m.name}
+                                            </Link>
+                                        </span>
+                                    ))}
+                                </p>
+                            )}
+                        </Gruppe>
+
+                        <Textbereich label="Notiz" {...feld('notiz')} />
                     </fieldset>
-                    <div className="flex gap-2 sm:col-span-2">
+
+                    <div className="flex flex-wrap gap-2">
                         {darfBearbeiten && (
                             <Button type="submit" disabled={processing}>
-                                Speichern
+                                {neu ? 'Erfassen' : 'Speichern'}
                             </Button>
                         )}
                         <Button asChild variant="outline">
@@ -177,10 +244,355 @@ export default function KontaktFormular({ kontakt, laender, mitgliedschaften }: 
                     </div>
                 </form>
 
+                {!neu && kontakt.id && (
+                    <>
+                        <MitgliedschaftenBereich
+                            kontaktId={kontakt.id}
+                            eintraege={mitgliedschaften}
+                            typen={optionen.mitgliedschaftstypen}
+                            darfBearbeiten={darfBearbeiten}
+                        />
+                        <BankBereich kontaktId={kontakt.id} eintraege={bankverbindungen} darfBearbeiten={darfBearbeiten} />
+                        <BeziehungenBereich
+                            kontaktId={kontakt.id}
+                            eintraege={beziehungen}
+                            arten={optionen.beziehungsarten}
+                            darfBearbeiten={darfBearbeiten}
+                        />
+                    </>
+                )}
+
                 {!neu && darfBearbeiten && (
-                    <Loeschbereich art="Kontakt" bezeichnung={`${kontakt.vorname} ${kontakt.nachname}`} url={`/kontakte/${kontakt.id}`} />
+                    <Loeschbereich
+                        art="Kontakt"
+                        bezeichnung={kontakt.name ?? 'Der Kontakt'}
+                        url={`/kontakte/${kontakt.id}`}
+                        hinweis={`${kontakt.name} wird mit Mitgliedschaften, Bankverbindungen und Beziehungen endgültig gelöscht. Doppelt erfasst? Dann besser zusammenführen.`}
+                    />
                 )}
             </div>
         </AppLayout>
+    );
+}
+
+function Bereich({ titel, children, aktion }: { titel: string; children: ReactNode; aktion?: ReactNode }) {
+    const id = titel.toLowerCase().replace(/\W+/g, '-');
+    return (
+        <section aria-labelledby={id} className="grid gap-3 border-t pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id={id} className="text-lg font-semibold">
+                    {titel}
+                </h2>
+                {aktion}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+type MitgliedschaftForm = { mitgliedschaftstyp_id: string; beitrag: string; beginn: string; ende: string };
+
+function MitgliedschaftFormular({
+    kontaktId,
+    eintrag,
+    typen,
+    fertig,
+}: {
+    kontaktId: number;
+    eintrag?: Mitgliedschaft;
+    typen: Record<string, string>;
+    fertig: () => void;
+}) {
+    const prefix = eintrag ? `m${eintrag.id}` : 'm-neu';
+    const { data, setData, post, put, processing, errors } = useForm<MitgliedschaftForm>({
+        mitgliedschaftstyp_id: eintrag ? String(eintrag.mitgliedschaftstyp_id) : (Object.keys(typen)[0] ?? ''),
+        beitrag: eintrag?.beitrag !== null && eintrag?.beitrag !== undefined ? String(eintrag.beitrag) : '',
+        beginn: eintrag?.beginn ?? new Date().toISOString().slice(0, 10),
+        ende: eintrag?.ende ?? '',
+    });
+    const optionen = { preserveScroll: true, onSuccess: fertig };
+    const absenden = (e: FormEvent) => {
+        e.preventDefault();
+        if (eintrag) put(`/mitgliedschaften/${eintrag.id}`, optionen);
+        else post(`/kontakte/${kontaktId}/mitgliedschaften`, optionen);
+    };
+
+    return (
+        <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3 sm:grid-cols-2">
+            <Auswahl
+                id={`${prefix}-typ`}
+                label="Art"
+                wert={data.mitgliedschaftstyp_id}
+                setze={(w) => setData('mitgliedschaftstyp_id', w)}
+                optionen={typen}
+                fehler={errors.mitgliedschaftstyp_id}
+                pflicht
+            />
+            <Textfeld
+                id={`${prefix}-beitrag`}
+                label="Abweichender Beitrag (CHF)"
+                wert={data.beitrag}
+                setze={(w) => setData('beitrag', w)}
+                fehler={errors.beitrag}
+                inputMode="decimal"
+                hinweis="Leer lassen für den Beitrag der Art."
+            />
+            <Textfeld
+                id={`${prefix}-beginn`}
+                label="Beginn"
+                typ="date"
+                wert={data.beginn}
+                setze={(w) => setData('beginn', w)}
+                fehler={errors.beginn}
+                pflicht
+            />
+            <Textfeld
+                id={`${prefix}-ende`}
+                label="Ende"
+                typ="date"
+                wert={data.ende}
+                setze={(w) => setData('ende', w)}
+                fehler={errors.ende}
+                hinweis="Bei Austritt das letzte Mitgliedsdatum."
+            />
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+                <Button type="submit" disabled={processing}>
+                    Speichern
+                </Button>
+                <Button type="button" variant="outline" onClick={fertig}>
+                    Abbrechen
+                </Button>
+            </div>
+            {eintrag && (
+                <div className="sm:col-span-2">
+                    <EntfernenKnopf was={`Mitgliedschaft ${eintrag.typ ?? ''} ab ${datum(eintrag.beginn)}`} url={`/mitgliedschaften/${eintrag.id}`} />
+                </div>
+            )}
+        </form>
+    );
+}
+
+function MitgliedschaftenBereich({
+    kontaktId,
+    eintraege,
+    typen,
+    darfBearbeiten,
+}: {
+    kontaktId: number;
+    eintraege: Mitgliedschaft[];
+    typen: Record<string, string>;
+    darfBearbeiten: boolean;
+}) {
+    const [offen, setOffen] = useState<number | 'neu' | null>(null);
+    const keineTypen = Object.keys(typen).length === 0;
+
+    return (
+        <Bereich
+            titel="Mitgliedschaften"
+            aktion={
+                darfBearbeiten &&
+                offen !== 'neu' &&
+                !keineTypen && (
+                    <Button variant="outline" size="sm" onClick={() => setOffen('neu')}>
+                        Mitgliedschaft erfassen
+                    </Button>
+                )
+            }
+        >
+            {keineTypen && (
+                <p className="text-muted-foreground text-sm">
+                    Es gibt noch keine Mitgliedschaftsarten. Die Administration legt sie unter «Mitgliedschaftsarten» an.
+                </p>
+            )}
+            {offen === 'neu' && <MitgliedschaftFormular kontaktId={kontaktId} typen={typen} fertig={() => setOffen(null)} />}
+            {eintraege.length === 0 && offen !== 'neu' && !keineTypen && <p className="text-muted-foreground text-sm">Keine Mitgliedschaft.</p>}
+            <ul className="grid gap-2">
+                {eintraege.map((m) =>
+                    offen === m.id ? (
+                        <li key={m.id}>
+                            <MitgliedschaftFormular kontaktId={kontaktId} eintrag={m} typen={typen} fertig={() => setOffen(null)} />
+                        </li>
+                    ) : (
+                        <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+                            <div className="grid gap-0.5">
+                                <span className="flex flex-wrap items-center gap-2 font-medium">
+                                    {m.typ}
+                                    <Badge variant={m.aktiv ? 'secondary' : 'outline'}>{m.aktiv ? 'aktiv' : 'beendet'}</Badge>
+                                </span>
+                                <span className="text-muted-foreground text-sm tabular-nums">
+                                    {datum(m.beginn)}
+                                    {m.ende ? ` bis ${datum(m.ende)}` : ''} · CHF {betrag(m.beitrag_effektiv)} pro Jahr
+                                </span>
+                            </div>
+                            {darfBearbeiten && (
+                                <Button variant="ghost" size="sm" onClick={() => setOffen(m.id)}>
+                                    Bearbeiten<span className="sr-only">: {m.typ}</span>
+                                </Button>
+                            )}
+                        </li>
+                    ),
+                )}
+            </ul>
+        </Bereich>
+    );
+}
+
+function BankBereich({
+    kontaktId,
+    eintraege,
+    darfBearbeiten,
+}: {
+    kontaktId: number;
+    eintraege: { id: number; iban: string; inhaber: string | null }[];
+    darfBearbeiten: boolean;
+}) {
+    const [offen, setOffen] = useState(false);
+    const { data, setData, post, processing, errors, reset } = useForm({ iban: '', inhaber: '' });
+    const absenden = (e: FormEvent) => {
+        e.preventDefault();
+        post(`/kontakte/${kontaktId}/bankverbindungen`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                setOffen(false);
+            },
+        });
+    };
+
+    return (
+        <Bereich
+            titel="Bankverbindungen"
+            aktion={
+                darfBearbeiten &&
+                !offen && (
+                    <Button variant="outline" size="sm" onClick={() => setOffen(true)}>
+                        IBAN erfassen
+                    </Button>
+                )
+            }
+        >
+            <p className="text-muted-foreground text-sm">Zahlungen von diesen Konten werden dem Kontakt automatisch zugeordnet.</p>
+            {offen && (
+                <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3 sm:grid-cols-2">
+                    <Textfeld id="iban" label="IBAN" wert={data.iban} setze={(w) => setData('iban', w)} fehler={errors.iban} pflicht />
+                    <Textfeld
+                        id="inhaber"
+                        label="Kontoinhaberin/-inhaber"
+                        wert={data.inhaber}
+                        setze={(w) => setData('inhaber', w)}
+                        fehler={errors.inhaber}
+                        hinweis="Nur nötig, wenn abweichend."
+                    />
+                    <div className="flex gap-2 sm:col-span-2">
+                        <Button type="submit" disabled={processing}>
+                            Speichern
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => setOffen(false)}>
+                            Abbrechen
+                        </Button>
+                    </div>
+                </form>
+            )}
+            {eintraege.length > 0 && (
+                <ul className="grid gap-2">
+                    {eintraege.map((b) => (
+                        <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+                            <span className="grid">
+                                <span className="font-mono text-sm [overflow-wrap:anywhere]">{b.iban}</span>
+                                {b.inhaber && <span className="text-muted-foreground text-sm">{b.inhaber}</span>}
+                            </span>
+                            {darfBearbeiten && <EntfernenKnopf was={`IBAN ${b.iban}`} url={`/bankverbindungen/${b.id}`} />}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Bereich>
+    );
+}
+
+function BeziehungenBereich({
+    kontaktId,
+    eintraege,
+    arten,
+    darfBearbeiten,
+}: {
+    kontaktId: number;
+    eintraege: Props['beziehungen'];
+    arten: Record<string, string>;
+    darfBearbeiten: boolean;
+}) {
+    const [offen, setOffen] = useState(false);
+    const { data, setData, post, processing, errors, reset } = useForm<{ bezogener_kontakt_id: number | null; art: string }>({
+        bezogener_kontakt_id: null,
+        art: 'ansprechperson',
+    });
+    const absenden = (e: FormEvent) => {
+        e.preventDefault();
+        post(`/kontakte/${kontaktId}/beziehungen`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                setOffen(false);
+            },
+        });
+    };
+
+    return (
+        <Bereich
+            titel="Beziehungen"
+            aktion={
+                darfBearbeiten &&
+                !offen && (
+                    <Button variant="outline" size="sm" onClick={() => setOffen(true)}>
+                        Beziehung erfassen
+                    </Button>
+                )
+            }
+        >
+            {offen && (
+                <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3">
+                    <Auswahl
+                        id="beziehung-art"
+                        label="Art der Beziehung"
+                        wert={data.art}
+                        setze={(w) => setData('art', w)}
+                        optionen={arten}
+                        fehler={errors.art}
+                        pflicht
+                    />
+                    <KontaktAuswahl
+                        label="Mit Kontakt"
+                        ohne={kontaktId}
+                        gewaehlt={data.bezogener_kontakt_id}
+                        setze={(id) => setData('bezogener_kontakt_id', id)}
+                        fehler={errors.bezogener_kontakt_id}
+                    />
+                    <div className="flex gap-2">
+                        <Button type="submit" disabled={processing || !data.bezogener_kontakt_id}>
+                            Speichern
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => setOffen(false)}>
+                            Abbrechen
+                        </Button>
+                    </div>
+                </form>
+            )}
+            {eintraege.length === 0 && !offen && <p className="text-muted-foreground text-sm">Keine Beziehungen.</p>}
+            {eintraege.length > 0 && (
+                <ul className="grid gap-2">
+                    {eintraege.map((b) => (
+                        <li key={`${b.richtung}-${b.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+                            <span>
+                                <span className="text-muted-foreground text-sm">{b.richtung === 'von' ? b.art : `${b.art} von`}: </span>
+                                <Link href={`/kontakte/${b.kontakt_id}/edit`} className="underline">
+                                    {b.name}
+                                </Link>
+                            </span>
+                            {darfBearbeiten && <EntfernenKnopf was={`Beziehung zu ${b.name}`} url={`/beziehungen/${b.id}`} />}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Bereich>
     );
 }

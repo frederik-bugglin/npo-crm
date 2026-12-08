@@ -2,55 +2,88 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Beziehung;
+use App\Models\Haushalt;
 use App\Models\Kontakt;
+use App\Models\Mitgliedschaft;
+use App\Models\Mitgliedschaftstyp;
+use App\Rules\Postleitzahl;
+use App\Support\Iban;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class KontaktController extends Controller
 {
-    private const SORTIERBAR = ['nachname', 'vorname', 'ort', 'eintritt'];
-
     public function index(Request $request): Response
     {
-        $sort = in_array($request->query('sort'), self::SORTIERBAR, true) ? $request->query('sort') : 'nachname';
+        $sort = in_array($request->query('sort'), ['name', 'ort'], true) ? $request->query('sort') : 'name';
         $dir = $request->query('dir') === 'desc' ? 'desc' : 'asc';
-        $proSeite = in_array((int) $request->query('pro_seite'), [10, 25, 50], true) ? (int) $request->query('pro_seite') : 10;
+        $proSeite = in_array((int) $request->query('pro_seite'), [10, 25, 50], true) ? (int) $request->query('pro_seite') : 25;
+        $heute = today();
+        $typ = $request->query('mitgliedschaft');
 
         $kontakte = Kontakt::query()
-            ->when($request->query('q'), function ($query, $q) {
-                $query->where(fn ($w) => $w
-                    ->where('vorname', 'like', "%{$q}%")
-                    ->orWhere('nachname', 'like', "%{$q}%")
-                    ->orWhere('email', 'like', "%{$q}%")
-                    ->orWhere('ort', 'like', "%{$q}%"));
-            })
-            ->when($request->query('mitgliedschaft'), fn ($query, $m) => $query->where('mitgliedschaft', $m))
-            ->when($request->query('land'), fn ($query, $l) => $query->where('land', $l))
-            ->orderBy($sort, $dir)
+            ->suche($request->query('q'))
+            ->when($request->query('typ'), fn ($q, $t) => $q->where('typ', $t))
+            ->when($request->query('land'), fn ($q, $l) => $q->where('land', $l))
+            ->when($typ === 'keine', fn ($q) => $q->whereDoesntHave('mitgliedschaften', fn ($m) => $m->aktivAm($heute)))
+            ->when($typ && $typ !== 'keine', fn ($q) => $q->whereHas('mitgliedschaften', fn ($m) => $m->aktivAm($heute)->where('mitgliedschaftstyp_id', $typ)))
+            ->with(['mitgliedschaften' => fn ($m) => $m->aktivAm($heute)->with('typ:id,name')])
+            ->when($sort === 'name',
+                fn ($q) => $q->orderByRaw("COALESCE(nachname, firma) {$dir}")->orderBy('vorname', $dir),
+                fn ($q) => $q->orderBy('ort', $dir))
+            ->orderBy('id')
             ->paginate($proSeite)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (Kontakt $k) => [
+                'id' => $k->id,
+                'name' => $k->listenname(),
+                'typ' => $k->typ,
+                'email' => $k->email,
+                'ort' => $k->ort,
+                'land' => $k->land,
+                'mitgliedschaft' => $k->mitgliedschaften->first()?->typ?->name,
+                'seit' => $k->mitgliedschaften->first()?->beginn?->format('Y-m-d'),
+            ]);
 
         return Inertia::render('kontakte/index', [
             'kontakte' => $kontakte,
             'filter' => [
                 'q' => $request->query('q', ''),
-                'mitgliedschaft' => $request->query('mitgliedschaft', ''),
+                'typ' => $request->query('typ', ''),
+                'mitgliedschaft' => (string) $request->query('mitgliedschaft', ''),
                 'land' => $request->query('land', ''),
                 'sort' => $sort,
                 'dir' => $dir,
                 'pro_seite' => $proSeite,
             ],
-            'laender' => Kontakt::LAENDER,
-            'mitgliedschaften' => Kontakt::MITGLIEDSCHAFTEN,
+            'optionen' => [
+                'typen' => Kontakt::TYPEN,
+                'laender' => Kontakt::LAENDER,
+                'mitgliedschaften' => ['keine' => 'Ohne Mitgliedschaft'] + Mitgliedschaftstyp::optionen(false),
+            ],
         ]);
     }
 
-    public function create(): Response
+    /** Small JSON search for pickers (relationships, merge). */
+    public function suche(Request $request): JsonResponse
     {
-        return $this->formular(new Kontakt(['land' => 'CH', 'mitgliedschaft' => 'keine']));
+        $treffer = Kontakt::query()->suche($request->query('q'))
+            ->when($request->query('ohne'), fn ($q, $id) => $q->whereKeyNot($id))
+            ->orderByRaw('COALESCE(nachname, firma)')->limit(10)->get()
+            ->map(fn (Kontakt $k) => ['id' => $k->id, 'name' => $k->listenname(), 'ort' => $k->ort]);
+
+        return response()->json($treffer);
+    }
+
+    public function create(Request $request): Response
+    {
+        return $this->formular(new Kontakt(['typ' => $request->query('typ') === 'organisation' ? 'organisation' : 'person', 'land' => 'CH', 'sprache' => 'de']));
     }
 
     public function edit(Kontakt $kontakt): Response
@@ -60,16 +93,16 @@ class KontaktController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        Kontakt::create($this->validiere($request));
+        $kontakt = DB::transaction(fn () => Kontakt::create($this->validiere($request)));
 
-        return to_route('kontakte.index')->with('status', 'Kontakt gespeichert.');
+        return to_route('kontakte.edit', $kontakt)->with('status', 'Kontakt erfasst. Mitgliedschaft und Bankverbindung kannst du unten ergänzen.');
     }
 
     public function update(Request $request, Kontakt $kontakt): RedirectResponse
     {
-        $kontakt->update($this->validiere($request));
+        DB::transaction(fn () => $kontakt->update($this->validiere($request)));
 
-        return to_route('kontakte.index')->with('status', 'Kontakt gespeichert.');
+        return back()->with('status', 'Kontakt gespeichert.');
     }
 
     public function destroy(Kontakt $kontakt): RedirectResponse
@@ -81,41 +114,95 @@ class KontaktController extends Controller
 
     private function formular(Kontakt $kontakt): Response
     {
+        $kontakt->loadMissing(['mitgliedschaften.typ', 'bankverbindungen', 'beziehungen.bezogenerKontakt', 'beziehungenZuMir.kontakt', 'haushalt.mitglieder']);
+        $heute = today();
+
         return Inertia::render('kontakte/form', [
             'kontakt' => [
-                ...$kontakt->only(['id', 'vorname', 'nachname', 'email', 'strasse', 'plz', 'ort', 'land', 'mitgliedschaft', 'notiz']),
-                'eintritt' => $kontakt->eintritt?->format('Y-m-d'),
+                ...$kontakt->only(Kontakt::FELDER),
+                'id' => $kontakt->id,
+                'geburtsdatum' => $kontakt->geburtsdatum?->format('Y-m-d'),
+                'name' => $kontakt->exists ? $kontakt->anzeigename() : null,
             ],
-            'laender' => Kontakt::LAENDER,
-            'mitgliedschaften' => Kontakt::MITGLIEDSCHAFTEN,
+            'mitgliedschaften' => $kontakt->mitgliedschaften->sortByDesc('beginn')->values()->map(fn (Mitgliedschaft $m) => [
+                'id' => $m->id,
+                'typ' => $m->typ?->name,
+                'mitgliedschaftstyp_id' => $m->mitgliedschaftstyp_id,
+                'beitrag' => $m->beitrag_rappen !== null ? $m->beitrag_rappen / 100 : null,
+                'beitrag_effektiv' => $m->beitragRappen() / 100,
+                'beginn' => $m->beginn->format('Y-m-d'),
+                'ende' => $m->ende?->format('Y-m-d'),
+                'aktiv' => $m->istAktivAm($heute),
+            ]),
+            'bankverbindungen' => $kontakt->bankverbindungen->map(fn ($b) => ['id' => $b->id, 'iban' => Iban::formatiere($b->iban), 'inhaber' => $b->inhaber]),
+            'beziehungen' => [
+                ...$kontakt->beziehungen->map(fn ($b) => ['id' => $b->id, 'art' => Beziehung::ARTEN[$b->art] ?? $b->art, 'kontakt_id' => $b->bezogener_kontakt_id, 'name' => $b->bezogenerKontakt?->anzeigename(), 'richtung' => 'von']),
+                ...$kontakt->beziehungenZuMir->map(fn ($b) => ['id' => $b->id, 'art' => Beziehung::ARTEN[$b->art] ?? $b->art, 'kontakt_id' => $b->kontakt_id, 'name' => $b->kontakt?->anzeigename(), 'richtung' => 'zu']),
+            ],
+            'haushalt' => $kontakt->haushalt ? [
+                'id' => $kontakt->haushalt->id,
+                'name' => $kontakt->haushalt->name,
+                'mitglieder' => $kontakt->haushalt->mitglieder->where('id', '!=', $kontakt->id)->values()->map(fn ($k) => ['id' => $k->id, 'name' => $k->anzeigename()]),
+            ] : null,
+            'optionen' => [
+                'typen' => Kontakt::TYPEN,
+                'anreden' => Kontakt::ANREDEN,
+                'laender' => Kontakt::LAENDER,
+                'sprachen' => Kontakt::SPRACHEN,
+                'mitgliedschaftstypen' => Mitgliedschaftstyp::optionen(),
+                'beziehungsarten' => Beziehung::ARTEN,
+                'haushalte' => Haushalt::orderBy('name')->pluck('name', 'id'),
+            ],
         ]);
     }
 
     private function validiere(Request $request): array
     {
-        return $request->validate([
-            'vorname' => ['required', 'string', 'max:100'],
-            'nachname' => ['required', 'string', 'max:100'],
-            'email' => ['nullable', 'email'],
+        $daten = $request->validate([
+            'typ' => ['required', Rule::in(array_keys(Kontakt::TYPEN))],
+            'anrede' => ['nullable', Rule::in(array_keys(Kontakt::ANREDEN))],
+            'titel' => ['nullable', 'string', 'max:40'],
+            'vorname' => ['nullable', 'string', 'max:100'],
+            'nachname' => ['nullable', 'required_if:typ,person', 'string', 'max:100'],
+            'firma' => ['nullable', 'required_if:typ,organisation', 'string', 'max:255'],
+            'adresszusatz' => ['nullable', 'string', 'max:255'],
             'strasse' => ['nullable', 'string', 'max:255'],
-            'plz' => ['nullable', 'regex:/^\d{4,5}$/'],
+            'postfach' => ['nullable', 'string', 'max:40'],
+            'plz' => ['nullable', new Postleitzahl($request->input('land', 'CH'))],
             'ort' => ['nullable', 'string', 'max:255'],
             'land' => ['required', Rule::in(array_keys(Kontakt::LAENDER))],
-            'eintritt' => ['nullable', 'date'],
-            'mitgliedschaft' => ['required', Rule::in(array_keys(Kontakt::MITGLIEDSCHAFTEN))],
-            'notiz' => ['nullable', 'string'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'telefon' => ['nullable', 'string', 'max:40'],
+            'sprache' => ['required', Rule::in(array_keys(Kontakt::SPRACHEN))],
+            'geburtsdatum' => ['nullable', 'date', 'before:today'],
+            'haushalt_id' => ['nullable', Rule::exists('haushalte', 'id')->where('organisation_id', $request->user()->organisation_id)],
+            'haushalt_neu' => ['nullable', 'string', 'max:255'],
+            'keine_post' => ['boolean'],
+            'keine_mail' => ['boolean'],
+            'email_ungueltig' => ['boolean'],
+            'adresse_ungueltig' => ['boolean'],
+            'notiz' => ['nullable', 'string', 'max:5000'],
         ], [
-            'required' => ':attribute ist ein Pflichtfeld.',
-            'email' => 'Bitte eine gültige E-Mail-Adresse eingeben, z.B. name@beispiel.ch.',
-            'plz.regex' => 'Die PLZ besteht aus 4 (CH, AT) oder 5 Ziffern (DE).',
-            'max' => ':attribute darf höchstens :max Zeichen lang sein.',
-            'date' => 'Bitte ein gültiges Datum eingeben.',
-            'in' => 'Bitte einen Eintrag aus der Liste wählen.',
+            'nachname.required_if' => 'Nachname ist ein Pflichtfeld.',
+            'firma.required_if' => 'Name der Organisation ist ein Pflichtfeld.',
         ], [
-            'vorname' => 'Vorname',
-            'nachname' => 'Nachname',
-            'land' => 'Land',
-            'mitgliedschaft' => 'Mitgliedschaft',
+            'firma' => 'Name der Organisation',
+            'geburtsdatum' => 'Geburtsdatum',
+            'telefon' => 'Telefon',
+            'postfach' => 'Postfach',
+            'adresszusatz' => 'Adresszusatz',
         ]);
+
+        // A new household is created on the fly from its name, so the form needs no second step.
+        if (filled($daten['haushalt_neu'] ?? null)) {
+            $daten['haushalt_id'] = Haushalt::create(['name' => $daten['haushalt_neu']])->id;
+        }
+        unset($daten['haushalt_neu']);
+
+        if ($daten['typ'] === 'organisation') {
+            $daten['anrede'] = null;
+        }
+
+        return $daten;
     }
 }

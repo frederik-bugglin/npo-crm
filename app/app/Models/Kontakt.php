@@ -5,8 +5,11 @@ namespace App\Models;
 use App\Models\Concerns\GehoertZurOrganisation;
 use App\Models\Concerns\WirdProtokolliert;
 use Database\Factories\KontaktFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kontakt extends Model
 {
@@ -15,27 +18,135 @@ class Kontakt extends Model
 
     protected $table = 'kontakte';
 
-    protected $fillable = [
-        'vorname', 'nachname', 'email', 'strasse', 'plz', 'ort', 'land',
-        'eintritt', 'mitgliedschaft', 'notiz',
+    public const FELDER = [
+        'typ', 'anrede', 'titel', 'vorname', 'nachname', 'firma', 'adresszusatz', 'strasse', 'postfach',
+        'plz', 'ort', 'land', 'email', 'telefon', 'sprache', 'geburtsdatum', 'haushalt_id',
+        'keine_post', 'keine_mail', 'email_ungueltig', 'adresse_ungueltig', 'notiz',
     ];
+
+    protected $fillable = self::FELDER;
+
+    public const TYPEN = ['person' => 'Person', 'organisation' => 'Organisation'];
+
+    public const ANREDEN = ['frau' => 'Frau', 'herr' => 'Herr', 'divers' => 'Ohne Anrede'];
+
+    public const LAENDER = ['CH' => 'Schweiz', 'LI' => 'Liechtenstein', 'DE' => 'Deutschland', 'AT' => 'Österreich', 'FR' => 'Frankreich', 'IT' => 'Italien'];
+
+    public const SPRACHEN = ['de' => 'Deutsch', 'fr' => 'Französisch', 'it' => 'Italienisch', 'en' => 'Englisch'];
 
     protected function casts(): array
     {
-        return ['eintritt' => 'date'];
+        return [
+            'geburtsdatum' => 'date',
+            'keine_post' => 'boolean',
+            'keine_mail' => 'boolean',
+            'email_ungueltig' => 'boolean',
+            'adresse_ungueltig' => 'boolean',
+        ];
+    }
+
+    public function istOrganisation(): bool
+    {
+        return $this->typ === 'organisation';
+    }
+
+    /** Name for lists, sorted by family name: "Muster Anna" or "Stiftung Beispiel". */
+    public function listenname(): string
+    {
+        if ($this->istOrganisation()) {
+            return (string) $this->firma;
+        }
+
+        return trim("{$this->nachname} {$this->vorname}");
+    }
+
+    /** Name as written on letters: "Anna Muster" or "Stiftung Beispiel". */
+    public function anzeigename(): string
+    {
+        if ($this->istOrganisation()) {
+            return (string) $this->firma;
+        }
+
+        return trim("{$this->vorname} {$this->nachname}");
     }
 
     public function protokollBezeichnung(): string
     {
-        return trim("{$this->vorname} {$this->nachname}");
+        return $this->anzeigename();
     }
 
-    public const LAENDER = ['CH' => 'Schweiz', 'DE' => 'Deutschland', 'AT' => 'Österreich'];
+    /** Address lines for an envelope window, without country for domestic mail. */
+    public function adresszeilen(string $heimatland = 'CH'): array
+    {
+        $zeilen = [];
+        if ($this->istOrganisation()) {
+            $zeilen[] = $this->firma;
+            if ($this->vorname || $this->nachname) {
+                $zeilen[] = trim("{$this->vorname} {$this->nachname}");
+            }
+        } else {
+            if ($anrede = self::ANREDEN[$this->anrede] ?? null) {
+                $zeilen[] = $this->anrede === 'divers' ? null : $anrede;
+            }
+            $zeilen[] = trim("{$this->titel} {$this->vorname} {$this->nachname}");
+        }
+        $zeilen[] = $this->adresszusatz;
+        $zeilen[] = $this->strasse;
+        $zeilen[] = $this->postfach;
+        $zeilen[] = trim(($this->land !== $heimatland ? $this->land.'-' : '')."{$this->plz} {$this->ort}");
+        if ($this->land !== $heimatland) {
+            $zeilen[] = self::LAENDER[$this->land] ?? $this->land;
+        }
 
-    public const MITGLIEDSCHAFTEN = [
-        'aktiv' => 'Aktivmitglied',
-        'passiv' => 'Passivmitglied',
-        'goenner' => 'Gönnerin/Gönner',
-        'keine' => 'Keine Mitgliedschaft',
-    ];
+        return array_values(array_filter($zeilen, fn ($z) => $z !== null && trim($z) !== ''));
+    }
+
+    public function hatPostadresse(): bool
+    {
+        return ! $this->adresse_ungueltig && filled($this->plz) && filled($this->ort) && (filled($this->strasse) || filled($this->postfach));
+    }
+
+    public function istPerMailErreichbar(): bool
+    {
+        return filled($this->email) && ! $this->email_ungueltig && ! $this->keine_mail;
+    }
+
+    public function scopeSuche(Builder $query, ?string $suche): Builder
+    {
+        if (blank($suche)) {
+            return $query;
+        }
+
+        return $query->where(fn ($w) => $w
+            ->where('vorname', 'like', "%{$suche}%")
+            ->orWhere('nachname', 'like', "%{$suche}%")
+            ->orWhere('firma', 'like', "%{$suche}%")
+            ->orWhere('email', 'like', "%{$suche}%")
+            ->orWhere('ort', 'like', "%{$suche}%"));
+    }
+
+    public function haushalt(): BelongsTo
+    {
+        return $this->belongsTo(Haushalt::class);
+    }
+
+    public function mitgliedschaften(): HasMany
+    {
+        return $this->hasMany(Mitgliedschaft::class);
+    }
+
+    public function bankverbindungen(): HasMany
+    {
+        return $this->hasMany(Bankverbindung::class);
+    }
+
+    public function beziehungen(): HasMany
+    {
+        return $this->hasMany(Beziehung::class);
+    }
+
+    public function beziehungenZuMir(): HasMany
+    {
+        return $this->hasMany(Beziehung::class, 'bezogener_kontakt_id');
+    }
 }
