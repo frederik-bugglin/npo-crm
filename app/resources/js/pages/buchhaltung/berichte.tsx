@@ -102,7 +102,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                         <select
                             value={String(jahr.id)}
                             onChange={(e) => router.get('/buchhaltung/berichte', { jahr: e.target.value })}
-                            className="border-input bg-background focus-visible:ring-ring h-10 border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden md:text-sm"
+                            className="feld focus-visible:ring-ring w-auto focus-visible:ring-2 focus-visible:outline-hidden"
                         >
                             {Object.entries(jahre).map(([id, name]) => (
                                 <option key={id} value={id}>

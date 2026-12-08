@@ -67,13 +67,7 @@ export function KontaktAuswahl({
                     <legend className="sr-only">Treffer</legend>
                     {treffer.map((t) => (
                         <label key={t.id} className="hover:bg-muted flex min-h-9 items-center gap-2 rounded px-2 text-sm">
-                            <input
-                                type="radio"
-                                name={`${id}-treffer`}
-                                checked={gewaehlt === t.id}
-                                onChange={() => setze(t.id)}
-                                className="accent-primary size-4"
-                            />
+                            <input type="radio" name={`${id}-treffer`} checked={gewaehlt === t.id} onChange={() => setze(t.id)} />
                             <span>
                                 {t.name}
                                 {t.ort && <span className="text-muted-foreground">, {t.ort}</span>}

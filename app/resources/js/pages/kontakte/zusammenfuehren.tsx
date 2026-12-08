@@ -65,7 +65,6 @@ export default function Zusammenfuehren({ bleibt, dublette, felder }: Props) {
                                             name={`wahl-${feld}`}
                                             checked={data.wahl[feld] === quelle}
                                             onChange={() => setData('wahl', { ...data.wahl, [feld]: quelle })}
-                                            className="accent-primary size-4 shrink-0"
                                         />
                                         <span className="[overflow-wrap:anywhere]">{zeige((quelle === 'bleibt' ? bleibt : dublette)[feld])}</span>
                                     </label>

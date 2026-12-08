@@ -31,7 +31,7 @@ export default function Kontoblatt({ konto, jahr, jahre, eroeffnung, zeilen, sch
                         <select
                             value={jahr}
                             onChange={(e) => router.get(`/buchhaltung/konten/${konto.id}/blatt`, { jahr: e.target.value })}
-                            className="border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden md:text-sm"
+                            className="feld focus-visible:ring-ring w-auto focus-visible:ring-2 focus-visible:outline-hidden"
                         >
                             {Object.entries(jahre).map(([id, name]) => (
                                 <option key={id} value={id}>
