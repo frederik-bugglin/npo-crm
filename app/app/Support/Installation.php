@@ -115,6 +115,9 @@ class Installation
         $this->pruefeVerbindung($verbindung);
 
         $schluessel = 'base64:'.base64_encode(random_bytes(32));
+        $cronToken = Str::random(40);
+        // Built before the database changes, so a mistake here leaves nothing half done.
+        $text = $this->envText($d, $verbindung, $schluessel, $cronToken, $url);
         $vorher = [config('database.default'), config('app.key')];
         config(['app.key' => $schluessel, 'database.default' => 'installation', 'database.connections.installation' => $verbindung]);
         try {
@@ -128,8 +131,7 @@ class Installation
         // A fresh database is up to date: no update pending.
         @file_put_contents($this->ordner.'/schema-version.txt', config('app.version')."\n", LOCK_EX);
 
-        $cronToken = Str::random(40);
-        $this->schreibeEnv($d, $verbindung, $schluessel, $cronToken, $url);
+        $this->schreibeEnv($text);
 
         return ['cron_token' => $cronToken];
     }
@@ -189,10 +191,10 @@ class Installation
         }
     }
 
-    private function schreibeEnv(array $d, array $v, string $schluessel, string $cronToken, string $url): void
+    private function envText(array $d, array $v, string $schluessel, string $cronToken, string $url): string
     {
         $mail = filled($d['mail_host'] ?? null)
-            ? ['MAIL_MAILER' => 'smtp', 'MAIL_HOST' => $d['mail_host'], 'MAIL_PORT' => $d['mail_port'] ?: '587', 'MAIL_USERNAME' => $d['mail_benutzer'] ?? '', 'MAIL_PASSWORD' => $d['mail_passwort'] ?? '', 'MAIL_FROM_ADDRESS' => $d['mail_absender'] ?: $d['email']]
+            ? ['MAIL_MAILER' => 'smtp', 'MAIL_HOST' => $d['mail_host'], 'MAIL_PORT' => ($d['mail_port'] ?? null) ?: '587', 'MAIL_USERNAME' => $d['mail_benutzer'] ?? '', 'MAIL_PASSWORD' => $d['mail_passwort'] ?? '', 'MAIL_FROM_ADDRESS' => ($d['mail_absender'] ?? null) ?: $d['email']]
             : ['MAIL_MAILER' => 'log', 'MAIL_FROM_ADDRESS' => $d['email']];
         $db = $v['driver'] === 'sqlite'
             ? ['DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $v['database']]
@@ -206,8 +208,13 @@ class Installation
             ...$mail, 'MAIL_FROM_NAME' => $d['organisation'],
             'CRON_TOKEN' => $cronToken,
         ];
+
         // Double quotes with \, " and $ escaped: phpdotenv reads every value back unchanged (passwords included).
-        $text = collect($werte)->map(fn ($w, $k) => $k.'="'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], (string) $w).'"')->implode("\n")."\n";
+        return collect($werte)->map(fn ($w, $k) => $k.'="'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], (string) $w).'"')->implode("\n")."\n";
+    }
+
+    private function schreibeEnv(string $text): void
+    {
 
         // 'x' never overwrites: an existing .env means someone else finished first.
         $datei = @fopen($this->envPfad, 'x');

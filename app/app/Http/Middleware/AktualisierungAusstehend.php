@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 /**
  * After new files were uploaded, the old database must not be used until it is migrated:
- * the administration is led to the update page, everyone else sees a short notice.
+ * the operator (administration of a single organisation) is led to the update page, everyone else sees a short notice.
  */
 class AktualisierungAusstehend
 {
@@ -20,7 +20,7 @@ class AktualisierungAusstehend
             return $next($request);
         }
 
-        if ($request->user()?->istAdministration()) {
+        if ($request->user()?->can('sichern')) {
             return redirect('/aktualisieren');
         }
 

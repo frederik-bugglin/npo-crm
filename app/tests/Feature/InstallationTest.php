@@ -64,6 +64,14 @@ class InstallationTest extends TestCase
         $this->assertSame('CHF', DB::connection('installation')->table('organisationen')->value('waehrung'));
     }
 
+    public function test_smtp_without_sender_uses_the_administrators_address(): void
+    {
+        $this->post('/installieren', $this->daten(['mail_host' => 'smtp.example.org', 'mail_benutzer' => 'kasse']))->assertOk();
+
+        $env = Dotenv::parse(file_get_contents("{$this->ordner}/.env"));
+        $this->assertSame(['smtp', 'smtp.example.org', '587', 'petra@example.org'], [$env['MAIL_MAILER'], $env['MAIL_HOST'], $env['MAIL_PORT'], $env['MAIL_FROM_ADDRESS']]);
+    }
+
     public function test_errors_are_shown_on_the_page_without_echoing_passwords(): void
     {
         $antwort = $this->post('/installieren', $this->daten(['email' => 'kein-mail', 'passwort_confirmation' => 'anders', 'db' => 'mysql', 'db_passwort' => 'geheim-db']));

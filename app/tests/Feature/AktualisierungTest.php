@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Rolle;
+use App\Models\Organisation;
 use App\Models\Sicherung;
 use App\Models\User;
 use App\Services\Betrieb\Sicherungslauf;
@@ -112,5 +113,10 @@ class AktualisierungTest extends TestCase
 
         $this->actingAs($kasse)->post('/aktualisieren')->assertForbidden();
         $this->postJson('/aktualisieren/weiter')->assertForbidden();
+
+        // With several organisations, their administrators only see the notice.
+        Organisation::create(['name' => 'Andere']);
+        $this->actingAs($this->admin)->get('/kontakte')->assertStatus(503);
+        $this->post('/aktualisieren')->assertForbidden();
     }
 }

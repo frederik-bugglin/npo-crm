@@ -125,8 +125,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('versand/{sendung}/post', [VersandController::class, 'perPost'])->name('versand.post');
         Route::post('versand/{sendung}/ruecklaeufer', [VersandController::class, 'ruecklaeufer'])->name('versand.ruecklaeufer');
 
-        // Moving in creates many contacts at once, so it is for administrators.
-        Route::middleware('can:verwalten')->group(function () {
+        // Update and backup act on the whole installation: only for the administration of a single-organisation installation.
+        Route::middleware('can:sichern')->group(function () {
             Route::get('aktualisieren', [AktualisierungController::class, 'show'])->name('aktualisieren.show');
             Route::post('aktualisieren', [AktualisierungController::class, 'start'])->name('aktualisieren.start');
             Route::post('aktualisieren/weiter', [AktualisierungController::class, 'weiter'])->name('aktualisieren.weiter');
@@ -140,6 +140,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('sicherungen/{sicherung}/download', [SicherungController::class, 'download'])->name('sicherungen.download');
         });
 
+        // Moving in creates many contacts at once, so it is for administrators.
         Route::middleware('can:verwalten')->group(function () {
             Route::get('umzug', [UmzugController::class, 'index'])->name('umzug.index');
             Route::post('umzug', [UmzugController::class, 'hochladen'])->name('umzug.hochladen');
