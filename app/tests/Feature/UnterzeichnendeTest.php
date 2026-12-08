@@ -10,11 +10,12 @@ use App\Services\Dokument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\PdfA;
 use Tests\TestCase;
 
 class UnterzeichnendeTest extends TestCase
 {
-    use RefreshDatabase;
+    use PdfA, RefreshDatabase;
 
     private User $user;
 
@@ -129,7 +130,7 @@ class UnterzeichnendeTest extends TestCase
 
         $pdf = app(Dokument::class)->brief($this->user->organisation, ['art' => 'brief', 'empfaenger' => ['Anna Muster'], 'betreff' => 'Test', 'absaetze' => ['Hallo']]);
 
-        $this->assertStringStartsWith('%PDF', $pdf);
+        $this->assertArchivtauglich($pdf);
         $this->assertStringContainsString('/Subtype /Image', $pdf);
     }
 

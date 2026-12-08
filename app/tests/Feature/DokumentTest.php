@@ -13,11 +13,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
+use Tests\Support\PdfA;
 use Tests\TestCase;
 
 class DokumentTest extends TestCase
 {
-    use RefreshDatabase;
+    use PdfA, RefreshDatabase;
 
     private User $user;
 
@@ -73,7 +74,7 @@ class DokumentTest extends TestCase
         $antwort = $this->get("/kontakte/{$kontakt->id}/einzahlungsschein?zweck=spende");
 
         $antwort->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->assertStringStartsWith('%PDF', $antwort->getContent());
+        $this->assertArchivtauglich($antwort->getContent());
     }
 
     public function test_payment_slip_explains_what_is_missing_without_account(): void

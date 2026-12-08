@@ -22,11 +22,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
+use Tests\Support\PdfA;
 use Tests\TestCase;
 
 class BescheinigungTest extends TestCase
 {
-    use RefreshDatabase;
+    use PdfA, RefreshDatabase;
 
     private User $user;
 
@@ -196,7 +197,7 @@ class BescheinigungTest extends TestCase
         $this->assertIsInt($brief['zusatz_nach']);
 
         $antwort = $this->get("/bescheinigungen/{$b->id}/pdf")->assertOk();
-        $this->assertStringStartsWith('%PDF', $antwort->getContent());
+        $this->assertArchivtauglich($antwort->getContent());
         $this->get('/bescheinigungen/pdf?jahr=2026')->assertOk();
     }
 

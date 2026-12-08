@@ -54,13 +54,13 @@ class Dokument
             'briefe' => $seiten,
         ])->render();
 
-        return $this->pdf($html, $organisation);
+        return $this->pdf($html, $organisation, count($briefe) === 1 ? ($briefe[0]['betreff'] ?? 'Brief') : 'Briefe');
     }
 
     /** A plain A4 document from a view, e.g. the data export for a person. */
     public function seite(Organisation $organisation, string $view, array $daten): string
     {
-        return $this->pdf(view($view, ['organisation' => $organisation, ...$daten])->render(), $organisation);
+        return $this->pdf(view($view, ['organisation' => $organisation, ...$daten])->render(), $organisation, $daten['titel'] ?? $organisation->name);
     }
 
     public function zahlteil(QrBill $rechnung, string $sprache = 'de'): string
@@ -72,7 +72,27 @@ class Dokument
         ])->render();
     }
 
-    private function pdf(string $html, Organisation $organisation): string
+    /**
+     * Every font in an archival PDF must be embedded. The standard PDF fonts are not, so their names
+     * point to embeddable files: Liberation Sans for Helvetica and Arial (metrically identical and
+     * allowed for the Swiss QR payment part), DejaVu for serif and monospaced text.
+     */
+    private const SCHRIFTEN = [
+        'sans' => ['families' => ['liberation sans', 'helvetica', 'arial', 'sans-serif'], 'dateien' => [
+            'normal normal' => 'liberation/LiberationSans-Regular.ttf', 'bold normal' => 'liberation/LiberationSans-Bold.ttf',
+            'normal italic' => 'liberation/LiberationSans-Italic.ttf', 'bold italic' => 'liberation/LiberationSans-BoldItalic.ttf',
+        ]],
+        'serif' => ['families' => ['times', 'times-roman', 'serif'], 'dateien' => [
+            'normal normal' => '@DejaVuSerif.ttf', 'bold normal' => '@DejaVuSerif-Bold.ttf',
+            'normal italic' => '@DejaVuSerif-Italic.ttf', 'bold italic' => '@DejaVuSerif-BoldItalic.ttf',
+        ]],
+        'mono' => ['families' => ['courier', 'monospace'], 'dateien' => [
+            'normal normal' => '@DejaVuSansMono.ttf', 'bold normal' => '@DejaVuSansMono-Bold.ttf',
+            'normal italic' => '@DejaVuSansMono-Oblique.ttf', 'bold italic' => '@DejaVuSansMono-BoldOblique.ttf',
+        ]],
+    ];
+
+    private function pdf(string $html, Organisation $organisation, string $titel): string
     {
         $cache = storage_path('framework/dompdf');
         File::ensureDirectoryExists($cache);
@@ -82,14 +102,33 @@ class Dokument
         $optionen->setFontDir($cache);
         $optionen->setFontCache($cache);
         $optionen->setTempDir($cache);
-        $optionen->setChroot([storage_path('app/private'), resource_path('fonts')]);
-        $optionen->setDefaultFont('Helvetica');
+        $optionen->setChroot([storage_path('app/private'), resource_path('fonts'), $this->dompdfSchriften()]);
+        $optionen->setDefaultFont('Liberation Sans');
+        $optionen->setIsPdfAEnabled(true);
         $optionen->setDefaultPaperSize('a4');
 
         $dompdf = new Dompdf($optionen);
+        $metriken = $dompdf->getFontMetrics();
+        foreach (self::SCHRIFTEN as $gruppe) {
+            foreach ($gruppe['dateien'] as $stil => $datei) {
+                [$gewicht, $schnitt] = explode(' ', $stil);
+                $pfad = str_starts_with($datei, '@') ? $this->dompdfSchriften().'/'.substr($datei, 1) : resource_path('fonts/'.$datei);
+                foreach ($gruppe['families'] as $familie) {
+                    $metriken->registerFont(['family' => $familie, 'weight' => $gewicht, 'style' => $schnitt], $pfad);
+                }
+            }
+        }
+        $dompdf->addInfo('Title', $titel);
+        $dompdf->addInfo('Author', $organisation->name);
+        $dompdf->addInfo('Creator', 'npo-crm');
         $dompdf->loadHtml($html, 'UTF-8');
         $dompdf->render();
 
         return (string) $dompdf->output();
+    }
+
+    private function dompdfSchriften(): string
+    {
+        return base_path('vendor/dompdf/dompdf/lib/fonts');
     }
 }

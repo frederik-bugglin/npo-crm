@@ -18,11 +18,12 @@ use App\Models\Verdankung;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Tests\Support\PdfA;
 use Tests\TestCase;
 
 class DatenschutzTest extends TestCase
 {
-    use RefreshDatabase;
+    use PdfA, RefreshDatabase;
 
     private User $user;
 
@@ -55,7 +56,7 @@ class DatenschutzTest extends TestCase
             $this->assertStringContainsString($text, $csv);
         }
         $this->assertStringContainsString("'=HYPERLINK", $csv);
-        $this->assertStringStartsWith('%PDF', $this->get("/kontakte/{$k->id}/auskunft.pdf")->assertOk()->getContent());
+        $this->assertArchivtauglich($this->get("/kontakte/{$k->id}/auskunft.pdf")->assertOk()->getContent());
         $this->assertSame(2, Protokoll::where('objekt_typ', 'Kontakt')->where('objekt_id', $k->id)->where('aktion', 'like', 'Auskunft%')->count());
     }
 
