@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Beitragsrechnung;
+use App\Models\Beitragszahlung;
 use App\Models\Beziehung;
 use App\Models\Haushalt;
 use App\Models\Kontakt;
@@ -12,9 +13,11 @@ use App\Models\Organisation;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Rules\Postleitzahl;
+use App\Services\Kalender\Jahreskalender;
 use App\Services\Versand\Versand;
 use App\Support\Betrag;
 use App\Support\Iban;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +28,49 @@ use Inertia\Response;
 
 class KontaktController extends Controller
 {
+    /** Years shown in the payment barcode of the contact list. */
+    private const VERLAUF_JAHRE = 5;
+
+    /**
+     * Payments of the last years per contact (donations and membership fees), for the barcode in the list.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array{zahlungen: list<array{0: float, 1: int}>, jahre: list<string>, beschreibung: string}>
+     */
+    private function verlaeufe(array $ids): array
+    {
+        $beginn = today()->startOfYear()->subYears(self::VERLAUF_JAHRE - 1);
+        $ende = today()->endOfYear();
+        $spanne = $ende->getTimestamp() - $beginn->getTimestamp();
+        $spenden = Spende::gueltig()->whereIn('kontakt_id', $ids)->where('datum', '>=', $beginn)
+            ->get(['kontakt_id', 'datum', 'betrag_rappen']);
+        $beitraege = Beitragszahlung::whereNull('beitragszahlungen.storniert_am')->where('beitragszahlungen.datum', '>=', $beginn)
+            ->join('beitragsrechnungen', 'beitragsrechnungen.id', '=', 'beitragszahlungen.beitragsrechnung_id')
+            ->whereIn('beitragsrechnungen.kontakt_id', $ids)
+            ->get(['beitragsrechnungen.kontakt_id', 'beitragszahlungen.datum', 'beitragszahlungen.betrag_rappen']);
+        $alle = $spenden->concat($beitraege)->groupBy('kontakt_id');
+        $jahre = array_map(fn ($i) => (string) ($beginn->year + $i), range(0, self::VERLAUF_JAHRE - 1));
+
+        $ergebnis = [];
+        foreach ($ids as $id) {
+            $zahlungen = ($alle[$id] ?? collect())->sortBy('datum')->values();
+            $letzte = $zahlungen->last();
+            $ergebnis[$id] = [
+                'zahlungen' => $zahlungen->map(fn ($z) => [
+                    round((Carbon::parse($z->datum)->getTimestamp() - $beginn->getTimestamp()) / $spanne, 4),
+                    // Weight by amount: up to CHF 50, up to CHF 200, more.
+                    $z->betrag_rappen <= 5000 ? 1 : ($z->betrag_rappen <= 20000 ? 2 : 3),
+                ])->all(),
+                'jahre' => $jahre,
+                'beschreibung' => $zahlungen->isEmpty()
+                    ? 'Keine Zahlungen seit '.$jahre[0]
+                    : $zahlungen->count().' Zahlungen seit '.$jahre[0].', zuletzt am '.Carbon::parse($letzte->datum)->format('d.m.Y'),
+            ];
+        }
+
+        return $ergebnis;
+    }
+
     public function index(Request $request): Response
     {
         $sort = in_array($request->query('sort'), ['name', 'ort'], true) ? $request->query('sort') : 'name';
@@ -51,14 +97,20 @@ class KontaktController extends Controller
                 'name' => $k->listenname(),
                 'typ' => $k->typ,
                 'email' => $k->email,
+                'plz' => $k->plz,
                 'ort' => $k->ort,
                 'land' => $k->land,
                 'mitgliedschaft' => $k->mitgliedschaften->first()?->typ?->name,
                 'seit' => $k->mitgliedschaften->first()?->beginn?->format('Y-m-d'),
             ]);
+        $verlaeufe = $this->verlaeufe($kontakte->getCollection()->pluck('id')->all());
+        $kontakte->through(fn (array $k) => [...$k, 'verlauf' => $verlaeufe[$k['id']]]);
+
+        $naechster = collect(app(Jahreskalender::class)->uebersicht())->firstWhere('status', '!=', 'erledigt');
 
         return Inertia::render('kontakte/index', [
             'kontakte' => $kontakte,
+            'naechster' => $naechster ? ['titel' => $naechster['titel'], 'monat' => $naechster['monat'], 'faellig' => $naechster['status'] === 'faellig'] : null,
             'filter' => [
                 'q' => $request->query('q', ''),
                 'typ' => $request->query('typ', ''),

@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Link, router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
 import { FormEvent, ReactNode, useState } from 'react';
 import { Meldung } from './meldung';
 
@@ -14,8 +14,9 @@ export type Spalte<T> = {
     inhalt: (eintrag: T) => ReactNode;
     // Sortable columns get a clickable header and appear in the mobile sort select.
     sortierung?: 'text' | 'datum';
-    // Where the value appears on the card: as card title, as badge next to it, as a labelled detail, or not at all.
-    karte?: 'titel' | 'marke' | 'detail' | 'aus';
+    // Where the value appears on the card: as card title, as badge next to it, as a labelled detail,
+    // full width at the bottom, or not at all.
+    karte?: 'titel' | 'marke' | 'detail' | 'unten' | 'aus';
 };
 
 export type Filter = { key: string; titel: string; optionen: Record<string, string> };
@@ -124,6 +125,7 @@ export function Datenliste<T>({
     const titelSpalte = spalten.find((s) => s.karte === 'titel') ?? spalten[0];
     const marken = spalten.filter((s) => s.karte === 'marke');
     const details = spalten.filter((s) => s.karte === 'detail');
+    const unten = spalten.filter((s) => s.karte === 'unten');
     const aktiveSpalte = sortierbar.find((s) => s.key === zustand.sort);
 
     const laden = (aenderung: Partial<ListenZustand>) => {
@@ -143,8 +145,15 @@ export function Datenliste<T>({
 
     return (
         <div className="flex min-w-0 flex-col gap-4 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                {titelEbene === 1 ? <h1 className="text-xl font-semibold">{titel}</h1> : <h2 className="text-lg font-semibold">{titel}</h2>}
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-3">
+                <div className="flex items-baseline gap-3">
+                    {titelEbene === 1 ? (
+                        <h1 className="text-3xl leading-none font-semibold tracking-tight [font-stretch:125%]">{titel}</h1>
+                    ) : (
+                        <h2 className="text-xl leading-none font-semibold [font-stretch:115%]">{titel}</h2>
+                    )}
+                    <span className="text-sm tabular-nums">{eintraege.total}</span>
+                </div>
                 {neuHref && (
                     <Button asChild>
                         <Link href={neuHref}>{neuText}</Link>
@@ -160,23 +169,31 @@ export function Datenliste<T>({
                         <Label htmlFor="suche">Suche</Label>
                         <Input id="suche" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={suchHinweis} />
                     </div>
-                    <Button type="submit" variant="secondary">
-                        Suchen
+                    <Button type="submit" variant="secondary" aria-label="Suchen" className="max-md:w-10 max-md:px-0">
+                        <Search className="md:hidden" aria-hidden="true" />
+                        <span className="max-md:hidden">Suchen</span>
                     </Button>
                 </form>
 
                 {/* Below md the filters fold away behind a toggle; from md up they are always visible. */}
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="self-start md:hidden"
-                    aria-expanded={filterOffen}
-                    aria-controls="listen-filter"
-                    onClick={() => setFilterOffen(!filterOffen)}
-                >
-                    <SlidersHorizontal className="size-4" aria-hidden="true" />
-                    Filter und Sortierung{aktiveFilter > 0 && ` (${aktiveFilter} aktiv)`}
-                </Button>
+                <div className="flex items-center justify-between gap-2 md:hidden">
+                    <p className="text-sm tabular-nums" aria-live="polite">
+                        {eintraege.total} {einheit}
+                        {eintraege.total > 0 && `, ${eintraege.from} bis ${eintraege.to}`}
+                    </p>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="shrink-0"
+                        aria-expanded={filterOffen}
+                        aria-controls="listen-filter"
+                        onClick={() => setFilterOffen(!filterOffen)}
+                    >
+                        <SlidersHorizontal className="size-4" aria-hidden="true" />
+                        Filter{aktiveFilter > 0 && ` (${aktiveFilter})`}
+                        <span className="sr-only"> und Sortierung</span>
+                    </Button>
+                </div>
 
                 <div id="listen-filter" className={`${filterOffen ? 'grid' : 'hidden'} gap-3 sm:grid-cols-2 md:flex md:items-end`}>
                     {filter.map((f) => (
@@ -208,18 +225,13 @@ export function Datenliste<T>({
                 </div>
             </search>
 
-            <p className="text-sm md:hidden" aria-live="polite">
-                {eintraege.total} {einheit}
-                {eintraege.total > 0 && `, ${eintraege.from} bis ${eintraege.to}`}
-            </p>
-
             {/* Below md: one card per entry; the whole card opens the entry (stretched link on the title). */}
             <ul className="flex flex-col gap-3 md:hidden" aria-label={titel}>
-                {eintraege.data.length === 0 && <li className="rounded-md border px-3 py-6 text-center">Keine {einheit} gefunden.</li>}
+                {eintraege.data.length === 0 && <li className="border px-3 py-6 text-center">Keine {einheit} gefunden.</li>}
                 {eintraege.data.map((e) => (
                     <li
                         key={schluessel(e)}
-                        className={`relative rounded-md border p-3 ${href ? 'hover:bg-muted/50 focus-within:ring-ring pr-10 focus-within:ring-2' : ''}`}
+                        className={`relative border p-3 ${href ? 'focus-within:bg-foreground focus-within:text-background pr-10 transition-colors duration-150 [&:hover_a]:underline' : ''}`}
                     >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                             {href ? (
@@ -234,38 +246,41 @@ export function Datenliste<T>({
                             ))}
                         </div>
                         {details.length > 0 && (
-                            <dl className="text-muted-foreground mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm tabular-nums">
+                            <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm tabular-nums max-[359px]:grid-cols-1 max-[359px]:gap-y-0">
                                 {details.map((s) => {
                                     const wert = s.inhalt(e);
                                     if (wert === '' || wert === null || wert === undefined) return null;
                                     return (
                                         <div key={s.key} className="contents">
-                                            <dt>{s.titel}</dt>
-                                            <dd className="text-foreground min-w-0 [overflow-wrap:anywhere]">{wert}</dd>
+                                            <dt className="text-xs leading-5 tracking-wider uppercase">{s.titel}</dt>
+                                            <dd className="min-w-0 [overflow-wrap:anywhere] max-[359px]:mb-1.5">{wert}</dd>
                                         </div>
                                     );
                                 })}
                             </dl>
                         )}
-                        {href && (
-                            <ChevronRight className="text-muted-foreground absolute top-1/2 right-3 size-5 -translate-y-1/2" aria-hidden="true" />
-                        )}
+                        {unten.map((s) => (
+                            <div key={s.key} className="mt-3">
+                                {s.inhalt(e)}
+                            </div>
+                        ))}
+                        {href && <ChevronRight className="absolute top-3 right-3 size-5" aria-hidden="true" />}
                     </li>
                 ))}
             </ul>
 
-            <div className="hidden overflow-x-auto rounded-md border md:block">
+            <div className="hidden overflow-x-auto border md:block">
                 <table className="w-full text-sm tabular-nums">
                     <caption className="sr-only">
                         {titel}, {eintraege.total} Einträge
                         {aktiveSpalte && `, sortiert nach ${aktiveSpalte.titel} ${richtungText(aktiveSpalte.sortierung!, zustand.dir)}`}
                     </caption>
-                    <thead className="bg-muted/50 border-b">
+                    <thead className="border-b text-xs tracking-wider uppercase">
                         <tr>
                             {spalten.map((s) => {
                                 if (!s.sortierung) {
                                     return (
-                                        <th key={s.key} scope="col" className="px-3 py-2 text-left font-medium">
+                                        <th key={s.key} scope="col" className="px-3 py-2 text-left font-medium whitespace-nowrap">
                                             {s.titel}
                                         </th>
                                     );
@@ -277,11 +292,11 @@ export function Datenliste<T>({
                                         key={s.key}
                                         scope="col"
                                         aria-sort={aktiv ? (zustand.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                        className="px-3 py-2 text-left font-medium"
+                                        className="px-3 py-2 text-left font-medium whitespace-nowrap"
                                     >
                                         <button
                                             type="button"
-                                            className="focus-visible:ring-ring inline-flex min-h-6 items-center gap-1 rounded-sm focus-visible:ring-2 focus-visible:outline-hidden"
+                                            className="focus-visible:ring-ring inline-flex min-h-6 items-center gap-1 tracking-wider uppercase focus-visible:ring-2 focus-visible:outline-hidden"
                                             onClick={() => laden({ sort: s.key, dir: aktiv && zustand.dir === 'asc' ? 'desc' : 'asc' })}
                                         >
                                             {s.titel}
@@ -302,7 +317,10 @@ export function Datenliste<T>({
                         )}
                         {eintraege.data.map((e) => (
                             // The title cell's link stretches over the whole row, so any click on the row opens the entry.
-                            <tr key={schluessel(e)} className="hover:bg-muted/50 focus-within:bg-muted/50 relative border-b last:border-0">
+                            <tr
+                                key={schluessel(e)}
+                                className="focus-within:bg-foreground focus-within:text-background relative border-b transition-colors duration-150 last:border-0 [&:hover_a]:underline"
+                            >
                                 {spalten.map((s) => (
                                     <td key={s.key} className="px-3 py-2">
                                         {s === titelSpalte && href ? (
@@ -372,7 +390,7 @@ export function Datenliste<T>({
                                         </Link>
                                     </Button>
                                 ) : (
-                                    <span className="text-muted-foreground inline-flex h-9 items-center px-2" aria-hidden="true">
+                                    <span className="inline-flex h-9 items-center px-2" aria-hidden="true">
                                         {seitenText(link.label)}
                                     </span>
                                 )}

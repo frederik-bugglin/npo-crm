@@ -27,6 +27,7 @@ export interface SharedData {
     quote: { message: string; author: string };
     auth: Auth;
     pdfTeil: number;
+    verein?: string | null;
     [key: string]: unknown;
 }
 

@@ -65,6 +65,32 @@ class KontaktTest extends TestCase
         $this->get('/kontakte?q=berg')->assertInertia(fn (AssertableInertia $page) => $page->where('kontakte.total', 1));
     }
 
+    public function test_list_carries_the_payment_history_of_the_last_five_years(): void
+    {
+        $this->travelTo('2026-07-01');
+        $k = Kontakt::factory()->create(['nachname' => 'Muster']);
+        Spende::create(['kontakt_id' => $k->id, 'betrag_rappen' => 30000, 'datum' => '2024-03-01', 'zahlungsart' => 'bank', 'herkunft' => 'manuell']);
+        Spende::create(['kontakt_id' => $k->id, 'betrag_rappen' => 2000, 'datum' => '2026-02-01', 'zahlungsart' => 'bar', 'herkunft' => 'manuell']);
+        // Older than five years: not in the barcode.
+        Spende::create(['kontakt_id' => $k->id, 'betrag_rappen' => 2000, 'datum' => '2020-02-01', 'zahlungsart' => 'bar', 'herkunft' => 'manuell']);
+
+        $this->get('/kontakte')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('kontakte.data.0.verlauf.jahre', ['2022', '2023', '2024', '2025', '2026'])
+            ->has('kontakte.data.0.verlauf.zahlungen', 2)
+            ->where('kontakte.data.0.verlauf.zahlungen.0.1', 3)
+            ->where('kontakte.data.0.verlauf.zahlungen.1.1', 1)
+            ->where('kontakte.data.0.verlauf.beschreibung', '2 Zahlungen seit 2022, zuletzt am 01.02.2026'));
+    }
+
+    public function test_list_names_the_next_open_step_of_the_club_year(): void
+    {
+        $this->travelTo('2026-12-10');
+
+        $this->get('/kontakte')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('naechster.titel', 'Selbstpflege-Runde')
+            ->where('naechster.faellig', true));
+    }
+
     public function test_validation_depends_on_type_and_country(): void
     {
         $this->post('/kontakte', $this->person(['nachname' => '', 'plz' => '12']))

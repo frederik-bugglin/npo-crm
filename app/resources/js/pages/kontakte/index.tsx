@@ -1,5 +1,5 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
-import { Badge } from '@/components/ui/badge';
+import { Strichcode, type Verlauf } from '@/components/bausteine/strichcode';
 import AppLayout from '@/layouts/app-layout';
 import { datum } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -10,52 +10,77 @@ type Kontakt = {
     name: string;
     typ: 'person' | 'organisation';
     email: string | null;
+    plz: string | null;
     ort: string | null;
     land: string;
     mitgliedschaft: string | null;
     seit: string | null;
+    verlauf: Verlauf;
 };
 
 type Props = {
     kontakte: Seite<Kontakt>;
+    naechster: { titel: string; monat: string; faellig: boolean } | null;
     filter: ListenZustand;
     optionen: { typen: Record<string, string>; laender: Record<string, string>; mitgliedschaften: Record<string, string> };
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Kontakte', href: '/kontakte' }];
 
-export default function Kontakte({ kontakte, filter, optionen }: Props) {
+// Break e-mail addresses after the @ rather than in the middle of a word.
+function mail(adresse: string | null) {
+    if (!adresse) return '';
+    const [lokal, domain] = adresse.split('@');
+    return domain ? (
+        <>
+            {lokal}@<wbr />
+            {domain}
+        </>
+    ) : (
+        adresse
+    );
+}
+
+export default function Kontakte({ kontakte, naechster, filter, optionen }: Props) {
     const darf = usePage<SharedData>().props.auth.darf;
 
     const spalten: Spalte<Kontakt>[] = [
         { key: 'name', titel: 'Name', sortierung: 'text', karte: 'titel', inhalt: (k) => k.name },
-        {
-            key: 'mitgliedschaft',
-            titel: 'Mitgliedschaft',
-            karte: 'marke',
-            inhalt: (k) => (k.mitgliedschaft ? <Badge variant="secondary">{k.mitgliedschaft}</Badge> : null),
-        },
-        { key: 'email', titel: 'E-Mail', karte: 'detail', inhalt: (k) => k.email ?? '' },
+        { key: 'mitgliedschaft', titel: 'Mitgliedschaft', karte: 'detail', inhalt: (k) => k.mitgliedschaft ?? '' },
+        { key: 'email', titel: 'E-Mail', karte: 'detail', inhalt: (k) => mail(k.email) },
         {
             key: 'ort',
             titel: 'Ort',
             sortierung: 'text',
             karte: 'detail',
-            inhalt: (k) => [k.ort, k.land !== 'CH' ? optionen.laender[k.land] : null].filter(Boolean).join(', '),
+            inhalt: (k) => [[k.plz, k.ort].filter(Boolean).join(' '), k.land !== 'CH' ? optionen.laender[k.land] : null].filter(Boolean).join(', '),
         },
         { key: 'seit', titel: 'Mitglied seit', karte: 'detail', inhalt: (k) => datum(k.seit) },
+        { key: 'verlauf', titel: 'Zahlungen', karte: 'unten', inhalt: (k) => <Strichcode verlauf={k.verlauf} className="min-w-40" /> },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Kontakte" />
+            {naechster && (
+                <Link
+                    href="/jahreskalender"
+                    className="bg-foreground text-background focus-visible:outline-foreground grid gap-0.5 px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-4"
+                >
+                    <span className="text-xs tracking-wider uppercase">
+                        {naechster.faellig ? 'Jetzt im Vereinsjahr' : 'Als Nächstes im Vereinsjahr'} ·{' '}
+                        <span className="tabular-nums">{naechster.monat}</span>
+                    </span>
+                    <span className="font-semibold underline-offset-4 hover:underline">{naechster.titel}</span>
+                </Link>
+            )}
             <Datenliste
                 titel="Kontakte"
                 einheit="Kontakte"
                 basisUrl="/kontakte"
                 neuHref={darf?.bearbeiten ? '/kontakte/create' : undefined}
                 neuText="Neuer Kontakt"
-                suchHinweis="Name, E-Mail oder Ort"
+                suchHinweis="Name, E-Mail, Ort"
                 spalten={spalten}
                 filter={[
                     { key: 'mitgliedschaft', titel: 'Mitgliedschaft', optionen: optionen.mitgliedschaften },
@@ -68,7 +93,7 @@ export default function Kontakte({ kontakte, filter, optionen }: Props) {
                 href={(k) => `/kontakte/${k.id}/edit`}
             />
             {darf?.bearbeiten && (
-                <p className="text-muted-foreground px-4 pb-6 text-sm">
+                <p className="px-4 pb-6 text-sm">
                     <Link href="/kontakte/create?typ=organisation" className="underline">
                         Organisation erfassen
                     </Link>
