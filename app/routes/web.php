@@ -4,8 +4,10 @@ use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeitragController;
 use App\Http\Controllers\BescheinigungController;
 use App\Http\Controllers\BeziehungController;
+use App\Http\Controllers\DatenschutzController;
 use App\Http\Controllers\DublettenController;
 use App\Http\Controllers\EinzahlungsscheinController;
+use App\Http\Controllers\JahreskalenderController;
 use App\Http\Controllers\KontaktController;
 use App\Http\Controllers\MitgliedschaftController;
 use App\Http\Controllers\MitgliedschaftstypController;
@@ -15,6 +17,7 @@ use App\Http\Controllers\ProtokollController;
 use App\Http\Controllers\SelbstpflegeController;
 use App\Http\Controllers\SelbstpflegeOeffentlichController;
 use App\Http\Controllers\SpendeController;
+use App\Http\Controllers\StartseiteController;
 use App\Http\Controllers\UmzugController;
 use App\Http\Controllers\UnterzeichnendeController;
 use App\Http\Controllers\VerdankungController;
@@ -22,7 +25,6 @@ use App\Http\Controllers\VersandController;
 use App\Http\Controllers\VorlageController;
 use App\Http\Controllers\ZahlungController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 // No public start page: the CRM holds personal data, so everything sits behind the login.
 Route::redirect('/', '/dashboard')->name('home');
@@ -36,7 +38,7 @@ Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
 });
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('dashboard', fn () => Inertia::render('dashboard'))->name('dashboard');
+    Route::get('dashboard', StartseiteController::class)->name('dashboard');
 
     Route::get('kontakte', [KontaktController::class, 'index'])->name('kontakte.index');
     Route::get('kontakte/suche', [KontaktController::class, 'suche'])->name('kontakte.suche');
@@ -46,6 +48,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('kontakte', [KontaktController::class, 'store'])->name('kontakte.store');
         Route::put('kontakte/{kontakt}', [KontaktController::class, 'update'])->name('kontakte.update');
         Route::delete('kontakte/{kontakt}', [KontaktController::class, 'destroy'])->name('kontakte.destroy');
+        Route::get('kontakte/{kontakt}/auskunft.csv', [DatenschutzController::class, 'auskunftCsv'])->name('kontakte.auskunft.csv');
+        Route::get('kontakte/{kontakt}/auskunft.pdf', [DatenschutzController::class, 'auskunftPdf'])->name('kontakte.auskunft.pdf');
 
         Route::post('kontakte/{kontakt}/mitgliedschaften', [MitgliedschaftController::class, 'store'])->name('mitgliedschaften.store');
         Route::put('mitgliedschaften/{mitgliedschaft}', [MitgliedschaftController::class, 'update'])->name('mitgliedschaften.update');
@@ -75,6 +79,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('online-spenden/{spende}/bestaetigen', [OnlineSpendeController::class, 'bestaetigen'])->name('online.bestaetigen');
         Route::post('online-spenden/{spende}/kontakt', [OnlineSpendeController::class, 'kontaktAnlegen'])->name('online.kontakt');
         Route::post('online-spenden/{spende}/ignorieren', [OnlineSpendeController::class, 'ignorieren'])->name('online.ignorieren');
+        Route::post('jahreskalender/{schritt}/erledigt', [StartseiteController::class, 'markieren'])->name('jahreskalender.erledigt');
         Route::get('kontakte/{kontakt}/offene-beitraege', [ZahlungController::class, 'offeneBeitraege'])->name('kontakte.offene-beitraege');
 
         Route::get('beitraege', [BeitragController::class, 'index'])->name('beitraege.index');
@@ -141,6 +146,14 @@ Route::middleware(['auth'])->group(function () {
             ->except('show')->parameters(['mitgliedschaftstypen' => 'mitgliedschaftstyp']);
         Route::get('protokoll', [ProtokollController::class, 'index'])->name('protokoll.index');
 
+        Route::post('kontakte/{kontakt}/anonymisieren', [DatenschutzController::class, 'anonymisieren'])->name('kontakte.anonymisieren');
+        Route::get('jahreskalender', [JahreskalenderController::class, 'index'])->name('jahreskalender.index');
+        Route::post('jahreskalender/start', [JahreskalenderController::class, 'start'])->name('jahreskalender.start');
+        Route::get('jahreskalender/create', [JahreskalenderController::class, 'create'])->name('jahreskalender.create');
+        Route::post('jahreskalender', [JahreskalenderController::class, 'store'])->name('jahreskalender.store');
+        Route::get('jahreskalender/{schritt}/edit', [JahreskalenderController::class, 'edit'])->name('jahreskalender.edit');
+        Route::put('jahreskalender/{schritt}', [JahreskalenderController::class, 'update'])->name('jahreskalender.update');
+        Route::delete('jahreskalender/{schritt}', [JahreskalenderController::class, 'destroy'])->name('jahreskalender.destroy');
         Route::get('organisation', [OrganisationController::class, 'edit'])->name('organisation.edit');
         Route::put('organisation', [OrganisationController::class, 'update'])->name('organisation.update');
         Route::post('organisation/erscheinungsbild', [OrganisationController::class, 'design'])->name('organisation.design');

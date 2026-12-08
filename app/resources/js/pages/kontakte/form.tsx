@@ -96,7 +96,8 @@ export default function KontaktFormular({
     optionen,
 }: Props) {
     const neu = !kontakt.id;
-    const darfBearbeiten = Boolean(usePage<SharedData>().props.auth.darf?.bearbeiten);
+    const darf = usePage<SharedData>().props.auth.darf;
+    const darfBearbeiten = Boolean(darf?.bearbeiten);
 
     const { data, setData, post, put, processing, errors } = useForm<KontaktDaten>({
         typ: text(kontakt.typ) || 'person',
@@ -150,6 +151,11 @@ export default function KontaktFormular({
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-3">
                     <h1 className="text-xl font-semibold">{titel}</h1>
+                    {kontakt.anonymisiert && (
+                        <p className="text-muted-foreground text-sm">
+                            Anonymisiert am {datum(String(kontakt.anonymisiert))}. Beträge bleiben für die Buchhaltung erhalten.
+                        </p>
+                    )}
                     <Meldung />
                     <FehlerUebersicht fehler={errors} />
                 </div>
@@ -312,11 +318,39 @@ export default function KontaktFormular({
                 )}
 
                 {!neu && darfBearbeiten && (
+                    <section aria-labelledby="datenschutz-titel" className="grid gap-2 border-t pt-6">
+                        <h2 id="datenschutz-titel" className="text-base font-medium">
+                            Auskunft
+                        </h2>
+                        <p className="text-muted-foreground text-sm">
+                            Alle gespeicherten Daten dieser Person, z.B. wenn sie danach fragt. Das Erstellen steht im Protokoll.
+                        </p>
+                        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                            <a href={`/kontakte/${kontakt.id}/auskunft.pdf`} target="_blank" rel="noopener" className="underline">
+                                Auskunft als PDF
+                            </a>
+                            <a href={`/kontakte/${kontakt.id}/auskunft.csv`} className="underline">
+                                Auskunft als CSV
+                            </a>
+                        </p>
+                    </section>
+                )}
+
+                {!neu && darfBearbeiten && !kontakt.hat_finanzdaten && (
                     <Loeschbereich
                         art="Kontakt"
                         bezeichnung={kontakt.name ?? 'Der Kontakt'}
                         url={`/kontakte/${kontakt.id}`}
-                        hinweis={`${kontakt.name} wird mit Mitgliedschaften, Bankverbindungen und Beziehungen endgültig gelöscht. Kontakte mit Spenden oder Beiträgen bleiben erhalten. Doppelt erfasst? Dann besser zusammenführen.`}
+                        hinweis={`${kontakt.name} wird mit Mitgliedschaften, Bankverbindungen und Beziehungen endgültig gelöscht. Doppelt erfasst? Dann besser zusammenführen.`}
+                    />
+                )}
+                {!neu && darf?.verwalten && kontakt.hat_finanzdaten && !kontakt.anonymisiert && (
+                    <Loeschbereich
+                        anonymisieren
+                        art="Kontakt"
+                        bezeichnung={kontakt.name ?? 'dem Kontakt'}
+                        url={`/kontakte/${kontakt.id}/anonymisieren`}
+                        hinweis="Für Personen mit Spenden oder Beiträgen: Name, Adresse, Kontaktangaben, Bankverbindungen und Notizen werden entfernt, Mitgliedschaften enden heute. Beträge und Daten bleiben anonym erhalten, solange die Aufbewahrungsfrist der Buchhaltung läuft. Doppelt erfasst? Dann besser zusammenführen."
                     />
                 )}
             </div>

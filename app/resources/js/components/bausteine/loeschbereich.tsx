@@ -19,17 +19,20 @@ type Props = {
     art: string;
     url: string;
     hinweis?: string;
+    // Anonymising instead of deleting: same quiet placement, other wording, sent as POST.
+    anonymisieren?: boolean;
 };
 
 // Deleting is rare and has consequences: it lives at the end of the edit form, set apart from Save,
 // as a quiet outline button, and always asks for confirmation.
-export function Loeschbereich({ bezeichnung, art, url, hinweis }: Props) {
+export function Loeschbereich({ bezeichnung, art, url, hinweis, anonymisieren = false }: Props) {
+    const verb = anonymisieren ? 'anonymisieren' : 'löschen';
     const [laeuft, setLaeuft] = useState(false);
 
     return (
         <section aria-labelledby="loeschen-titel" className="mt-10 border-t pt-6">
             <h2 id="loeschen-titel" className="text-base font-medium">
-                {art} löschen
+                {art} {verb}
             </h2>
             <p className="text-muted-foreground mt-1 text-sm">
                 {hinweis ?? `${bezeichnung} wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.`}
@@ -40,13 +43,19 @@ export function Loeschbereich({ bezeichnung, art, url, hinweis }: Props) {
                         variant="outline"
                         className="mt-3 border-red-700 text-red-800 hover:bg-red-50 hover:text-red-900 dark:border-red-400 dark:text-red-300 dark:hover:bg-red-950 dark:hover:text-red-200"
                     >
-                        {art} löschen…
+                        {art} {verb}…
                     </Button>
                 </DialogTrigger>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{art} löschen?</DialogTitle>
-                        <DialogDescription>{bezeichnung} wird endgültig gelöscht.</DialogDescription>
+                        <DialogTitle>
+                            {art} {verb}?
+                        </DialogTitle>
+                        <DialogDescription>
+                            {anonymisieren
+                                ? `Name, Adresse, Kontaktangaben, Bankverbindungen und Notizen von ${bezeichnung} werden endgültig entfernt. Das lässt sich nicht rückgängig machen.`
+                                : `${bezeichnung} wird endgültig gelöscht.`}
+                        </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
                         <DialogClose asChild>
@@ -55,9 +64,13 @@ export function Loeschbereich({ bezeichnung, art, url, hinweis }: Props) {
                         <Button
                             variant="destructive"
                             disabled={laeuft}
-                            onClick={() => router.delete(url, { onStart: () => setLaeuft(true), onFinish: () => setLaeuft(false) })}
+                            onClick={() => {
+                                const optionen = { onStart: () => setLaeuft(true), onFinish: () => setLaeuft(false) };
+                                if (anonymisieren) router.post(url, {}, optionen);
+                                else router.delete(url, optionen);
+                            }}
                         >
-                            Endgültig löschen
+                            {anonymisieren ? 'Endgültig anonymisieren' : 'Endgültig löschen'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

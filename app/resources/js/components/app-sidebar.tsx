@@ -8,6 +8,7 @@ import {
     BadgeCheck,
     Banknote,
     Building2,
+    CalendarDays,
     FileCheck,
     FileText,
     Globe,
@@ -58,6 +59,7 @@ export function AppSidebar() {
               { title: 'Mitgliedschaftsarten', url: '/mitgliedschaftstypen', icon: BadgeCheck },
               { title: 'Daten importieren', url: '/umzug', icon: Upload },
               { title: 'Organisation', url: '/organisation', icon: Building2 },
+              { title: 'Jahreskalender', url: '/jahreskalender', icon: CalendarDays },
               { title: 'Vorlagen', url: '/vorlagen', icon: FileText },
               { title: 'Protokoll', url: '/protokoll', icon: History },
           ]

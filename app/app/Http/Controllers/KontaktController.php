@@ -134,6 +134,8 @@ class KontaktController extends Controller
                 'id' => $kontakt->id,
                 'geburtsdatum' => $kontakt->geburtsdatum?->format('Y-m-d'),
                 'name' => $kontakt->exists ? $kontakt->anzeigename() : null,
+                'hat_finanzdaten' => $kontakt->exists && $kontakt->hatFinanzdaten(),
+                'anonymisiert' => $kontakt->anonymisiert_am?->format('Y-m-d'),
             ],
             'mitgliedschaften' => $kontakt->mitgliedschaften->sortByDesc('beginn')->values()->map(fn (Mitgliedschaft $m) => [
                 'id' => $m->id,

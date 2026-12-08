@@ -57,6 +57,12 @@ class Dokument
         return $this->pdf($html, $organisation);
     }
 
+    /** A plain A4 document from a view, e.g. the data export for a person. */
+    public function seite(Organisation $organisation, string $view, array $daten): string
+    {
+        return $this->pdf(view($view, ['organisation' => $organisation, ...$daten])->render(), $organisation);
+    }
+
     public function zahlteil(QrBill $rechnung, string $sprache = 'de'): string
     {
         // Own layout instead of the library's HTML output, which relies on CSS dompdf does not support.

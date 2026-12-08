@@ -8,3 +8,7 @@ Schedule::call(fn () => Artisan::call('versand:abarbeiten'))
     ->name('versand:abarbeiten')
     ->everyMinute()
     ->withoutOverlapping(10);
+
+Schedule::call(fn () => Artisan::call('datenschutz:aufraeumen'))
+    ->name('datenschutz:aufraeumen')
+    ->daily();

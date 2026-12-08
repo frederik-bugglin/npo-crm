@@ -18,6 +18,7 @@ class SelbstpflegeAnfrage extends Model
         'eingereicht' => 'Änderung zu prüfen',
         'uebernommen' => 'Übernommen',
         'abgelehnt' => 'Abgelehnt',
+        'verfallen' => 'Verfallen',
     ];
 
     protected $fillable = ['runde_id', 'kontakt_id', 'token', 'token_hash', 'code', 'code_hash', 'status', 'aenderungen', 'nachricht', 'geoeffnet_am', 'eingereicht_am', 'erledigt_am', 'erledigt_von'];

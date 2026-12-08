@@ -38,6 +38,7 @@ class Kontakt extends Model
     {
         return [
             'geburtsdatum' => 'date',
+            'anonymisiert_am' => 'datetime',
             'keine_post' => 'boolean',
             'keine_mail' => 'boolean',
             'email_ungueltig' => 'boolean',
