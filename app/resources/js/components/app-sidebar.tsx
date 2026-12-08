@@ -8,6 +8,7 @@ import {
     Archive,
     BadgeCheck,
     Banknote,
+    BookOpen,
     Building2,
     CalendarDays,
     FileCheck,
@@ -46,6 +47,7 @@ const kasseNavItems: NavItem[] = [
     { title: 'Angaben prüfen', url: '/selbstpflege', icon: UserCheck },
     { title: 'Verdankungen', url: '/verdankungen', icon: HeartHandshake },
     { title: 'Bescheinigungen', url: '/bescheinigungen', icon: FileCheck },
+    { title: 'Buchhaltung', url: '/buchhaltung', icon: BookOpen },
     { title: 'Versand', url: '/versand', icon: Send },
 ];
 
@@ -54,7 +56,8 @@ const footerNavItems: NavItem[] = [];
 export function AppSidebar() {
     const { auth } = usePage<SharedData>().props;
     // Settings and the audit log are for administrators only.
-    const basis = auth.darf?.bearbeiten ? [...mainNavItems, ...kasseNavItems] : mainNavItems;
+    // Read-only roles still see the books.
+    const basis = auth.darf?.bearbeiten ? [...mainNavItems, ...kasseNavItems] : [...mainNavItems, { title: 'Buchhaltung', url: '/buchhaltung', icon: BookOpen }];
     const eintraege = auth.darf?.verwalten
         ? [
               ...basis,

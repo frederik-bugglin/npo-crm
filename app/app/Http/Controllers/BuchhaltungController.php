@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Eroeffnungssaldo;
+use App\Models\Geschaeftsjahr;
+use App\Models\Konto;
+use App\Models\Organisation;
+use App\Services\Buchhaltung\Buchhaltung;
+use App\Support\Betrag;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Setting up the books: start, chart of accounts, opening balances. */
+class BuchhaltungController extends Controller
+{
+    public const MONATE = [1 => 'Januar', 2 => 'Februar', 3 => 'März', 4 => 'April', 5 => 'Mai', 6 => 'Juni', 7 => 'Juli', 8 => 'August', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Dezember'];
+
+    public function __construct(private Buchhaltung $buchhaltung) {}
+
+    public function index(): Response
+    {
+        $o = Organisation::aktuelle();
+        if (! Buchhaltung::istEingerichtet($o)) {
+            return Inertia::render('buchhaltung/einrichten', ['monate' => self::MONATE, 'jahr' => now()->year]);
+        }
+
+        return Inertia::render('buchhaltung/index', [
+            'jahre' => Geschaeftsjahr::orderByDesc('beginn')->get()->map(fn (Geschaeftsjahr $j) => [
+                'id' => $j->id,
+                'bezeichnung' => $j->bezeichnung(),
+                'zeitraum' => $j->beginn->format('d.m.Y').' bis '.$j->ende->format('d.m.Y'),
+                'abgeschlossen' => $j->istAbgeschlossen(),
+            ]),
+            'konten' => Konto::count(),
+            'eroeffnung' => $this->buchhaltung->erstesJahr()->eroeffnungssalden()->exists(),
+            'debitoren' => $o->debitoren_fuehren,
+        ]);
+    }
+
+    public function einrichten(Request $request): RedirectResponse
+    {
+        abort_if(Buchhaltung::istEingerichtet(), 409);
+        $d = $request->validate([
+            'jahr' => ['required', 'integer', 'between:2000,2100'],
+            'monat' => ['required', 'integer', 'between:1,12'],
+        ], [], ['jahr' => 'erstes Geschäftsjahr', 'monat' => 'Beginn des Geschäftsjahrs']);
+        $this->buchhaltung->einrichten(Organisation::aktuelle(), (int) $d['jahr'], (int) $d['monat']);
+
+        return to_route('buchhaltung.eroeffnung')->with('status', 'Buchhaltung eingerichtet. Erfasse jetzt die Anfangsbestände.');
+    }
+
+    public function einstellungen(Request $request): RedirectResponse
+    {
+        $d = $request->validate(['debitoren' => ['boolean']]);
+        Organisation::aktuelle()->update(['debitoren_fuehren' => (bool) ($d['debitoren'] ?? false)]);
+
+        return back()->with('status', 'Einstellung gespeichert.');
+    }
+
+    public function konten(): Response
+    {
+        $this->eingerichtet();
+
+        return Inertia::render('buchhaltung/konten', [
+            'gruppen' => collect(Konto::ARTEN)->map(fn ($titel, $art) => [
+                'art' => $art,
+                'titel' => $titel,
+                'konten' => Konto::where('art', $art)->orderBy('nummer')->get()->map(fn (Konto $k) => [
+                    'id' => $k->id, 'nummer' => $k->nummer, 'name' => $k->name, 'aktiv' => $k->aktiv,
+                    'rolle' => $k->rolle ? Konto::ROLLEN[$k->rolle] : null,
+                ]),
+            ])->values(),
+        ]);
+    }
+
+    public function kontoNeu(): Response
+    {
+        $this->eingerichtet();
+
+        return Inertia::render('buchhaltung/konto', ['konto' => ['nummer' => '', 'name' => '', 'art' => 'aufwand', 'aktiv' => true], 'arten' => Konto::ARTEN]);
+    }
+
+    public function kontoBearbeiten(Konto $konto): Response
+    {
+        return Inertia::render('buchhaltung/konto', [
+            'konto' => [...$konto->only('id', 'nummer', 'name', 'art', 'aktiv'), 'rolle' => $konto->rolle ? Konto::ROLLEN[$konto->rolle] : null],
+            'arten' => Konto::ARTEN,
+            'loeschbar' => $this->loeschbar($konto),
+        ]);
+    }
+
+    public function kontoSpeichern(Request $request): RedirectResponse
+    {
+        $this->eingerichtet();
+        Konto::create($this->validiere($request));
+
+        return to_route('buchhaltung.konten')->with('status', 'Konto gespeichert.');
+    }
+
+    public function kontoAktualisieren(Request $request, Konto $konto): RedirectResponse
+    {
+        $d = $this->validiere($request, $konto);
+        // Automatic bookings rely on accounts with a role; their kind and availability stay fixed.
+        if ($konto->rolle) {
+            $d['art'] = $konto->art;
+            $d['aktiv'] = true;
+        } elseif ($d['art'] !== $konto->art && Eroeffnungssaldo::where('konto_id', $konto->id)->exists()) {
+            throw ValidationException::withMessages(['art' => 'Das Konto hat schon einen Anfangsbestand. Die Art lässt sich nicht mehr ändern.']);
+        }
+        $konto->update($d);
+
+        return to_route('buchhaltung.konten')->with('status', 'Konto gespeichert.');
+    }
+
+    public function kontoLoeschen(Konto $konto): RedirectResponse
+    {
+        if (! $this->loeschbar($konto)) {
+            return back()->with('fehler', 'Dieses Konto wird verwendet. Setze es stattdessen auf «nicht mehr verwenden».');
+        }
+        $konto->delete();
+
+        return to_route('buchhaltung.konten')->with('status', 'Konto gelöscht.');
+    }
+
+    public function eroeffnung(): Response
+    {
+        $this->eingerichtet();
+        $jahr = $this->buchhaltung->erstesJahr();
+        $salden = $jahr->eroeffnungssalden()->pluck('saldo_rappen', 'konto_id');
+        $kapital = Konto::mitRolle('kapital');
+
+        return Inertia::render('buchhaltung/eroeffnung', [
+            'jahr' => ['bezeichnung' => $jahr->bezeichnung(), 'beginn' => $jahr->beginn->format('d.m.Y'), 'abgeschlossen' => $jahr->istAbgeschlossen()],
+            'konten' => Konto::whereIn('art', ['aktiv', 'passiv'])->where('aktiv', true)->whereKeyNot($kapital->id)->orderBy('nummer')->get()
+                ->map(fn (Konto $k) => [
+                    'id' => $k->id, 'nummer' => $k->nummer, 'name' => $k->name, 'art' => $k->art,
+                    'betrag' => isset($salden[$k->id]) ? Betrag::formatiere(abs($salden[$k->id])) : '',
+                ]),
+            'kapital' => ['nummer' => $kapital->nummer, 'name' => $kapital->name],
+        ]);
+    }
+
+    public function eroeffnungSpeichern(Request $request): RedirectResponse
+    {
+        $this->eingerichtet();
+        $eingaben = (array) $request->input('betraege', []);
+        $betraege = [];
+        $fehler = [];
+        foreach ($eingaben as $id => $text) {
+            $rappen = Betrag::lies(is_string($text) ? trim($text) : $text);
+            if ($text !== null && trim((string) $text) !== '' && ($rappen === null || $rappen < 0)) {
+                $fehler["betraege.{$id}"] = 'Bitte einen Betrag wie 1250 oder 1250.50 eingeben.';
+            }
+            $betraege[(int) $id] = $rappen ?? 0;
+        }
+        if ($fehler) {
+            throw ValidationException::withMessages($fehler);
+        }
+        $this->buchhaltung->eroeffnungSpeichern($this->buchhaltung->erstesJahr(), $betraege);
+
+        return to_route('buchhaltung.index')->with('status', 'Anfangsbestände gespeichert.');
+    }
+
+    private function validiere(Request $request, ?Konto $konto = null): array
+    {
+        $d = $request->validate([
+            'nummer' => ['required', 'string', 'regex:/^\d{3,6}$/', Rule::unique('konten')->where('organisation_id', Organisation::aktuelleId())->ignore($konto?->id)],
+            'name' => ['required', 'string', 'max:100'],
+            'art' => ['required', Rule::in(array_keys(Konto::ARTEN))],
+            'aktiv' => ['boolean'],
+        ], ['nummer.regex' => 'Die Kontonummer besteht aus 3 bis 6 Ziffern, z.B. 6520.', 'nummer.unique' => 'Diese Kontonummer gibt es schon.'], ['nummer' => 'Kontonummer', 'name' => 'Bezeichnung', 'art' => 'Art']);
+        $d['aktiv'] = $request->boolean('aktiv', true);
+
+        return $d;
+    }
+
+    private function loeschbar(Konto $konto): bool
+    {
+        return ! $konto->rolle && ! Eroeffnungssaldo::where('konto_id', $konto->id)->exists();
+    }
+
+    private function eingerichtet(): void
+    {
+        abort_unless(Buchhaltung::istEingerichtet(), 404);
+    }
+}

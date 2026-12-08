@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\GehoertZurOrganisation;
+use App\Models\Concerns\WirdProtokolliert;
+use Illuminate\Database\Eloquent\Model;
+
+/** An account of the chart of accounts. Balance sheet accounts (aktiv, passiv) carry over; income and expense accounts start at zero each year. */
+class Konto extends Model
+{
+    use GehoertZurOrganisation, WirdProtokolliert;
+
+    protected $table = 'konten';
+
+    protected $fillable = ['nummer', 'name', 'art', 'rolle', 'aktiv'];
+
+    public const ARTEN = ['aktiv' => 'Vermögen', 'passiv' => 'Schulden und Kapital', 'ertrag' => 'Einnahmen', 'aufwand' => 'Ausgaben'];
+
+    // Roles the automatic bookings rely on; the account holding a role cannot be deleted or deactivated.
+    public const ROLLEN = [
+        'bank' => 'Bankkonto',
+        'kasse' => 'Kasse',
+        'anbieter' => 'Zahlungsanbieter',
+        'ungeklaert' => 'Ungeklärte Zahlungen',
+        'debitoren' => 'Offene Beiträge',
+        'guthaben' => 'Vorauszahlungen',
+        'kapital' => 'Organisationskapital',
+        'beitraege' => 'Mitgliederbeiträge',
+        'spenden' => 'Spenden',
+        'gebuehren' => 'Bank- und Zahlungsgebühren',
+    ];
+
+    protected function casts(): array
+    {
+        return ['aktiv' => 'boolean'];
+    }
+
+    public function protokollBezeichnung(): string
+    {
+        return "{$this->nummer} {$this->name}";
+    }
+
+    public function istBilanzkonto(): bool
+    {
+        return in_array($this->art, ['aktiv', 'passiv'], true);
+    }
+
+    public static function mitRolle(string $rolle): ?self
+    {
+        return self::where('rolle', $rolle)->first();
+    }
+}

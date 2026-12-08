@@ -1,0 +1,91 @@
+import { Ankreuzfeld } from '@/components/bausteine/felder';
+import { Meldung } from '@/components/bausteine/meldung';
+import { Badge } from '@/components/ui/badge';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ChevronRight } from 'lucide-react';
+
+type Jahr = { id: number; bezeichnung: string; zeitraum: string; abgeschlossen: boolean };
+
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Buchhaltung', href: '/buchhaltung' }];
+
+function Eintrag({ href, titel, text }: { href: string; titel: string; text: string }) {
+    return (
+        <li className="hover:bg-muted/50 focus-within:ring-ring relative rounded-md border p-3 pr-10 focus-within:ring-2">
+            <Link href={href} className="font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden">
+                {titel}
+            </Link>
+            <span className="text-muted-foreground mt-1 block text-sm">{text}</span>
+            <ChevronRight className="text-muted-foreground absolute top-1/2 right-3 size-5 -translate-y-1/2" aria-hidden="true" />
+        </li>
+    );
+}
+
+export default function Buchhaltung({
+    jahre,
+    konten,
+    eroeffnung,
+    debitoren,
+}: {
+    jahre: Jahr[];
+    konten: number;
+    eroeffnung: boolean;
+    debitoren: boolean;
+}) {
+    const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Buchhaltung" />
+            <div className="flex max-w-3xl flex-col gap-6 p-4">
+                <h1 className="text-xl font-semibold">Buchhaltung</h1>
+                <Meldung />
+                <ul className="grid gap-2">
+                    <Eintrag href="/buchhaltung/konten" titel="Kontenplan" text={`${konten} Konten`} />
+                    {darf && (
+                        <Eintrag
+                            href="/buchhaltung/eroeffnung"
+                            titel="Anfangsbestände"
+                            text={
+                                eroeffnung
+                                    ? 'Erfasst. Lässt sich bis zum ersten Abschluss ändern.'
+                                    : 'Noch nicht erfasst: Bank, Kasse und weitere Bestände zu Beginn.'
+                            }
+                        />
+                    )}
+                </ul>
+
+                <section className="grid gap-2" aria-labelledby="jahre">
+                    <h2 id="jahre" className="font-medium">
+                        Geschäftsjahre
+                    </h2>
+                    <ul className="grid gap-2">
+                        {jahre.map((j) => (
+                            <li key={j.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
+                                <span className="font-medium">{j.bezeichnung}</span>
+                                <span className="text-muted-foreground tabular-nums">{j.zeitraum}</span>
+                                <Badge variant={j.abgeschlossen ? 'secondary' : 'outline'}>{j.abgeschlossen ? 'abgeschlossen' : 'offen'}</Badge>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+
+                {darf && (
+                    <section className="grid gap-2 border-t pt-4" aria-labelledby="einstellungen">
+                        <h2 id="einstellungen" className="font-medium">
+                            Einstellungen
+                        </h2>
+                        <Ankreuzfeld
+                            id="debitoren"
+                            label="Offene Beiträge als Debitoren führen"
+                            wert={debitoren}
+                            setze={(w) => router.put('/buchhaltung/einstellungen', { debitoren: w }, { preserveScroll: true })}
+                            hinweis="Bucht Beiträge schon bei der Rechnung statt erst bei der Zahlung. Nötig, wenn offene Beiträge in der Bilanz stehen sollen, etwa für Swiss GAAP FER 21."
+                        />
+                    </section>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

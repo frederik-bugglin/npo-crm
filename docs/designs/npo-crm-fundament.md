@@ -175,6 +175,17 @@ Für Vorstandssitzungen, Kommissionen und die Mitgliederversammlung, mit demselb
 
 Doppelte Buchhaltung als einziges Buchungsmodell, mit einer einfachen Ansicht für Organisationen ohne Buchhaltungskenntnisse (Einnahmen, Ausgaben, Vermögen). Wer nur die einfache Ansicht nutzt, merkt von Soll und Haben nichts. So gibt es später keine Umstellung von einfacher auf doppelte Buchhaltung. Bankbuchungen (Gutschriften und Belastungen), Spenden und Beiträge aus v1 werden zu Buchungssätzen. Die Revision erhält einen zeitlich begrenzten Lesezugang auf Buchungen und Belege.
 
+**Entscheide (2026-12-08):**
+
+- **Konten:** Ein Standard-Kontenplan für Vereine und Stiftungen nach dem Schweizer KMU-Kontenrahmen, mit Konten für Mitgliederbeiträge, Spenden, Zahlungsanbieter, ungeklärte Zahlungen und zweckgebundene Fonds. Die Organisation kann Konten ergänzen, umbenennen und deaktivieren; bebuchte Konten werden nicht gelöscht.
+- **Geschäftsjahr:** pro Organisation einstellbar (Beginnmonat), Standard ist das Kalenderjahr. Spendenbescheinigungen bleiben im Kalenderjahr.
+- **Zeitpunkt der Beitragsbuchung:** beim Zahlungseingang. Wer offene Beiträge periodengerecht ausweisen will (z.B. für FER 21), schaltet «Offene Beiträge als Debitoren führen» ein; dann bucht schon die Rechnungsstellung.
+- **Automatik:** Bestätigte Spenden, bezahlte Beiträge, Guthaben, Online-Spenden samt Gebühren und Rückbuchungen erzeugen ihre Buchungen selbst, jede genau einmal. Bankbuchungen ohne Zuordnung stehen auf einem Konto für ungeklärte Zahlungen, bis sie geklärt sind.
+- **Unveränderlich:** Gebuchtes wird nicht bearbeitet, sondern storniert und neu gebucht. Ein abgeschlossenes Geschäftsjahr nimmt keine Buchungen mehr an; der Abschluss trägt die Salden ins neue Jahr vor.
+- **Mehrwertsteuer:** nicht in der ersten Etappe. Buchungen lassen Platz für einen MWST-Code; Sätze und Abrechnung folgen, wenn eine Organisation sie braucht.
+
+**Etappen:** B1 Kontenplan und Geschäftsjahr mit Eröffnungssalden; B2 Buchungen von Hand (einfache Ansicht: Einnahme, Ausgabe, Umbuchung; doppelte Ansicht mit Soll und Haben), Journal und Kontoblatt, Storno; B3 automatische Buchungen aus Spenden, Beiträgen, Online-Spenden und Kontoimport, auch rückwirkend für bestehende Daten; B4 Berichte (Bilanz, Erfolgsrechnung, einfache Jahresrechnung, Export), Debitoren und Jahresabschluss; B5 Revisionszugang. Danach Belege und Spesen, Kassenbuch und FER 21.
+
 ### Rechnungsbelege und Spesen (v2)
 
 - **Rechnungsbelege:** Eingehende Rechnungen werden als Foto oder PDF hochgeladen. Bei Schweizer QR-Rechnungen liest das System den QR-Code aus (Rechnungssteller, IBAN, Betrag, Referenz) und füllt den Beleg vor. Die Rechnung ist danach offen, bis der Zahlungsimport die passende Belastung findet.
