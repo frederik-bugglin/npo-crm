@@ -154,7 +154,7 @@ Jede Version ist für sich nutzbar. Eine spätere Version baut auf den Daten der
 | Version | Ziel | Inhalt |
 |---|---|---|
 | **v1** Jahresablauf | Spendenbescheinigungen, Beiträge und Adresspflege laufen ohne Excel | Selbstpflege-Runde, Zahlungsimport mit QR-Einzahlungsscheinen, Import von Zahlungsanbietern (RaiseNow, TWINT über Anbieter u.a.), Spendenbescheinigungen, Beitragslauf mit Mahnungen, Dankesbrief, Umzug-Import, Kontakte zusammenführen, eigenes Erscheinungsbild für alle Belege, Jahreskalender, Datenschutz-Funktionen |
-| **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Sitzungen und Mitgliederversammlung (Einladung mit Traktanden und Anhängen, Anmeldung über Link, Präsenz und Stimmrecht, Protokoll mit Beschlüssen, Wahlen und Pendenzen), Buchhaltung mit Rechnungsbelegen und Spesenabrechnungen (Scannen, Kontieren), Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, eigenes Spendenformular für die Vereinswebsite (Zahlung über die angebundenen Anbieter), Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite, Nextcloud-Anbindung (optional) |
+| **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Sitzungen und Mitgliederversammlung (Einladung mit Traktanden und Anhängen, Anmeldung über Link, Präsenz und Stimmrecht, Protokoll mit Beschlüssen, Wahlen und Pendenzen), Buchhaltung mit Rechnungsbelegen und Spesenabrechnungen (Scannen, Kontieren), Kassenbuch für Bargeld mit Kassensturz, Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, eigenes Spendenformular für die Vereinswebsite (Zahlung über die angebundenen Anbieter), Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite, Nextcloud-Anbindung (optional) |
 | **v3** Grössere NPO | Stiftungen und NPO mit Personal und Projekten | Budget und Controlling mit Projekten, Stiftungsfundraising (Anträge, Projektbeschriebe, Reporting an Geldgeberinnen), Personalverwaltung, Raum- und Ressourcenverwaltung, Honorare mit Schnittstelle zur Lohnsoftware, Anbindung an DocuSeal zum Signieren von PDFs |
 
 **Später, noch ohne Version:** Deutschland und Österreich (EUR, SEPA, Zuwendungs- und Spendenbestätigung), Mehrmandanten-Oberfläche, Mitglieder-Login.
@@ -182,6 +182,16 @@ Doppelte Buchhaltung als einziges Buchungsmodell, mit einer einfachen Ansicht f�
 - **Kontieren:** Das System schlägt Konto und gegebenenfalls Fonds oder Kostenstelle vor, gelernt aus früheren Belegen desselben Rechnungsstellers. Ein Mensch bestätigt, wie bei der Zahlungszuordnung.
 - **Texterkennung (optional):** Belege ohne QR-Code, zum Beispiel Kassenzettel, lassen sich über einen externen Texterkennungsdienst auslesen. Auf normalem Webhosting ist Texterkennung lokal meist nicht möglich. Der Dienst ist standardmässig aus, muss vom Verein bewusst eingeschaltet werden und erhält nur das Belegbild. Ohne Dienst werden solche Belege von Hand erfasst.
 - **Aufbewahrung:** Belege werden mit der Buchung verknüpft und gemäss Aufbewahrungsfrist unveränderlich abgelegt.
+
+### Kassenbuch für Bargeld (v2)
+
+Viele Vereine führen eine Handkasse, etwa für Anlässe, Kollekten oder den Getränkeverkauf. Das Kassenbuch macht sie nachvollziehbar und für die Revision prüfbar.
+
+- **Mehrere Kassen:** zum Beispiel Handkasse und Anlasskasse, jede mit verantwortlicher Person. In der Buchhaltung ist jede Kasse ein eigenes Konto.
+- **Ein- und Ausgaben:** mit Datum, Betrag, Zweck und Beleg (Foto oder PDF), kontiert wie Rechnungsbelege. Barspenden und bar bezahlte Beiträge aus v1 erscheinen automatisch als Einnahme der gewählten Kasse.
+- **Bestand und Geldtransfer:** laufender Bestand, Einzahlung auf die Bank und Bezug ab Bank als Umbuchung, damit die Kasse und das Bankkonto übereinstimmen.
+- **Kassensturz:** Zählliste nach Noten und Münzen, Vergleich mit dem Sollbestand, eine Differenz wird mit Begründung verbucht.
+- **Abschluss:** pro Monat oder Jahr. Abgeschlossene Perioden lassen sich nicht mehr ändern, Korrekturen laufen über eine neue Buchung.
 
 ### Nextcloud-Anbindung (v2, optional)
 
