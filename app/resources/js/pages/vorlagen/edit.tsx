@@ -16,7 +16,9 @@ type Props = {
     perMail: boolean;
     form: 'du' | 'sie';
     formStandard: string;
-    anderePasst: boolean;
+    sprache: string;
+    sprachen: Record<string, string>;
+    angepassteFassungen: string[];
     angepasst: boolean;
     platzhalter: Record<string, string>;
     unterzeichnende: { id: number; name: string; funktion: string | null; hat_foto: boolean }[];
@@ -39,7 +41,9 @@ export default function VorlageBearbeiten({
     perMail,
     form,
     formStandard,
-    anderePasst,
+    sprache,
+    sprachen,
+    angepassteFassungen,
     angepasst,
     platzhalter,
     unterzeichnende,
@@ -48,7 +52,7 @@ export default function VorlageBearbeiten({
     fotoPlaetze,
     maxUnterzeichnende,
 }: Props) {
-    const { data, setData, put, processing, errors } = useForm({ ...vorlage, form, unterzeichnende: gewaehlt, foto_platz: fotoPlatz });
+    const { data, setData, put, processing, errors } = useForm({ ...vorlage, form, sprache, unterzeichnende: gewaehlt, foto_platz: fotoPlatz });
     const mitFoto = unterzeichnende.filter((u) => data.unterzeichnende.includes(u.id) && u.hat_foto).length;
     const waehle = (id: number, an: boolean) =>
         setData('unterzeichnende', an ? [...data.unterzeichnende, id] : data.unterzeichnende.filter((x) => x !== id));
@@ -90,26 +94,34 @@ export default function VorlageBearbeiten({
                     <h1 className="text-xl font-semibold">{titel}</h1>
                     <p className="text-muted-foreground text-sm">{beschreibung}</p>
                 </div>
-                <nav aria-label="Fassung" className="grid gap-2">
+                <nav aria-label="Sprache und Anrede" className="grid gap-2">
                     <div className="flex flex-wrap gap-2">
-                        {(['du', 'sie'] as const).map((f) => (
-                            <Link
-                                key={f}
-                                href={`/vorlagen/${art}?form=${f}`}
-                                aria-current={form === f ? 'page' : undefined}
-                                className={cn(
-                                    'rounded-full border px-3 py-1 text-sm',
-                                    form === f ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted',
-                                )}
-                            >
-                                {f === 'du' ? 'du-Fassung' : 'Sie-Fassung'}
-                            </Link>
-                        ))}
+                        {Object.entries(sprachen).flatMap(([s, name]) =>
+                            (['du', 'sie'] as const).map((f) => {
+                                const aktiv = sprache === s && form === f;
+                                const angepasst = angepassteFassungen.includes(`${s}-${f}`);
+                                return (
+                                    <Link
+                                        key={`${s}-${f}`}
+                                        href={`/vorlagen/${art}?sprache=${s}&form=${f}`}
+                                        aria-current={aktiv ? 'page' : undefined}
+                                        aria-label={`${name}, ${f === 'du' ? 'du' : 'Sie'}${angepasst ? ', angepasst' : ''}`}
+                                        className={cn(
+                                            'rounded-full border px-3 py-1 text-sm',
+                                            aktiv ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted',
+                                        )}
+                                    >
+                                        {s.toUpperCase()} {f === 'du' ? 'du' : 'Sie'}
+                                        {angepasst && <span aria-hidden="true"> ·</span>}
+                                    </Link>
+                                );
+                            }),
+                        )}
                     </div>
                     <p className="text-muted-foreground text-sm">
-                        Jeder Brief nimmt die Fassung, die beim Kontakt eingestellt ist, sonst die Fassung der Organisation (
-                        {formStandard === 'sie' ? 'Sie' : 'du'}).
-                        {anderePasst && ` Die ${form === 'du' ? 'Sie' : 'du'}-Fassung ist angepasst.`}
+                        Jeder Brief nimmt die Sprache und die Anrede, die beim Kontakt eingestellt sind. Ohne Angabe gilt die Anrede der Organisation
+                        ({formStandard === 'sie' ? 'Sie' : 'du'}). Kontakte mit einer anderen Sprache erhalten den deutschen Text. Angepasste
+                        Fassungen sind mit einem Punkt markiert.
                     </p>
                 </nav>
                 <Meldung />
@@ -224,7 +236,10 @@ export default function VorlageBearbeiten({
                     <section className="grid gap-2 border-t pt-4">
                         <p className="text-muted-foreground text-sm">Du hast diesen Text angepasst.</p>
                         <div>
-                            <Button variant="outline" onClick={() => router.delete(`/vorlagen/${art}?form=${form}`, { preserveScroll: true })}>
+                            <Button
+                                variant="outline"
+                                onClick={() => router.delete(`/vorlagen/${art}?form=${form}&sprache=${sprache}`, { preserveScroll: true })}
+                            >
                                 Standardtext wiederherstellen
                             </Button>
                         </div>

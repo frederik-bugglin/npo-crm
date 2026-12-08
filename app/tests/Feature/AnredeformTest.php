@@ -74,7 +74,7 @@ class AnredeformTest extends TestCase
         $this->assertStringContainsString('Herzlichen Dank, dass du', $this->rechnungstext($this->person('du')));
         $this->assertSame(['sie'], Vorlage::pluck('form')->all());
 
-        $this->get('/vorlagen/beitragsrechnung?form=du')->assertInertia(fn ($p) => $p->where('form', 'du')->where('anderePasst', true));
+        $this->get('/vorlagen/beitragsrechnung?form=du')->assertInertia(fn ($p) => $p->where('form', 'du')->where('angepassteFassungen', ['de-sie']));
         $this->get('/vorlagen/beitragsrechnung?form=sie')->assertInertia(fn ($p) => $p->where('vorlage.text', "{anrede}\n\nEigene Sie-Fassung."));
 
         $this->delete('/vorlagen/beitragsrechnung?form=du');

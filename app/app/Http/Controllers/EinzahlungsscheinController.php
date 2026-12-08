@@ -29,7 +29,8 @@ class EinzahlungsscheinController extends Controller
         }
         $zweck = $request->input('zweck') === 'spende' ? Referenz::ZWECK_SPENDE : Referenz::ZWECK_ALLGEMEIN;
 
-        $vorlage = Vorlage::fuer('brief', $kontakt->sprache ?: 'de', $kontakt->anredeformFuer($o));
+        $sprache = StandardVorlagen::sprache($kontakt->sprache);
+        $vorlage = Vorlage::fuer('brief', $sprache, $kontakt->anredeformFuer($o));
         $werte = [...StandardVorlagen::organisationWerte($o), ...StandardVorlagen::kontaktWerte($kontakt)];
         $betreff = Vorlage::fuelle($vorlage->betreff, $werte);
 
@@ -39,7 +40,7 @@ class EinzahlungsscheinController extends Controller
             'art' => 'brief',
             'absaetze' => Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)),
             'zahlteil' => $qr->erstelle($o, $kontakt, $rappen, $zweck, 0, $zweck === Referenz::ZWECK_SPENDE ? 'Spende' : null),
-            'sprache' => $kontakt->sprache ?: 'de',
+            'sprache' => $sprache,
         ]);
         $name = 'einzahlungsschein-'.str($kontakt->anzeigename())->slug().'.pdf';
 

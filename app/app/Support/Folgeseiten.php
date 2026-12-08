@@ -9,7 +9,8 @@ namespace App\Support;
 class Folgeseiten
 {
     /**
-     * @param  array<int, string>  $anfaenge  first page of each letter => its header text, in page order
+     * @param  array<int, string|array{text: string, format: string}>  $anfaenge  first page of each letter => its header text
+     *                                                                            (and page wording with :seite and :total), in page order
      */
     public static function kopfzeile(array $anfaenge, int $seite, int $seitenTotal): ?string
     {
@@ -25,8 +26,11 @@ class Folgeseiten
         if ($start === null || $seite === $start) {
             return null;
         }
-        $text = trim($anfaenge[$start]);
+        $eintrag = $anfaenge[$start];
+        $text = trim(is_array($eintrag) ? $eintrag['text'] : $eintrag);
+        $format = is_array($eintrag) ? $eintrag['format'] : 'Seite :seite von :total';
+        $zaehler = str_replace([':seite', ':total'], [(string) ($seite - $start + 1), (string) ($ende - $start + 1)], $format);
 
-        return ($text !== '' ? $text.' · ' : '').'Seite '.($seite - $start + 1).' von '.($ende - $start + 1);
+        return ($text !== '' ? $text.' · ' : '').$zaehler;
     }
 }

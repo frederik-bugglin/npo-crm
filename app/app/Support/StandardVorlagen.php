@@ -66,89 +66,24 @@ final class StandardVorlagen
         ],
     ];
 
-    private const TEXTE = [
-        'beitragsrechnung' => [
-            'betreff' => 'Mitgliederbeitrag {jahr}',
-            'text' => "{anrede_du}\n\nHerzlichen Dank, dass du {organisation} als {mitgliedschaft} unterstützt. Für das Jahr {jahr} beträgt dein Beitrag CHF {betrag}.\n\nBitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten. Hast du bereits bezahlt, ist dieses Schreiben erledigt.\n\nFreundliche Grüsse",
-            'mail_zusatz' => 'Den Brief mit Einzahlungsschein findest du im Anhang. Du kannst den QR-Code direkt in deiner Banking-App scannen.',
-        ],
-        'mahnung' => [
-            'betreff' => 'Erinnerung: Mitgliederbeitrag {jahr}',
-            'text' => "{anrede_du}\n\nVielleicht ist es untergegangen: Dein Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nHat sich deine Zahlung mit diesem Schreiben gekreuzt, betrachte es als erledigt. Bei Fragen melde dich gern.\n\nFreundliche Grüsse",
-            'mail_zusatz' => 'Den Brief mit Einzahlungsschein findest du im Anhang. Du kannst den QR-Code direkt in deiner Banking-App scannen.',
-        ],
-        'mahnung_2' => [
-            'betreff' => 'Zweite Erinnerung: Mitgliederbeitrag {jahr}',
-            'text' => "{anrede_du}\n\nDein Mitgliederbeitrag {jahr} von CHF {betrag} ist trotz unserer Erinnerung noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nKannst du den Beitrag im Moment nicht bezahlen oder möchtest du austreten, melde dich bitte bei uns. Wir finden gemeinsam eine Lösung.\n\nHat sich deine Zahlung mit diesem Schreiben gekreuzt, betrachte es als erledigt.\n\nFreundliche Grüsse",
-            'mail_zusatz' => 'Den Brief mit Einzahlungsschein findest du im Anhang. Du kannst den QR-Code direkt in deiner Banking-App scannen.',
-        ],
-        'spendenbescheinigung' => [
-            'betreff' => 'Spendenbescheinigung {jahr}',
-            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.\n\n{zuwendungen}\n\nFreundliche Grüsse",
-            'mail_zusatz' => 'Die Bescheinigung mit allen Zuwendungen findest du als PDF im Anhang. Bewahre sie für deine Steuererklärung auf.',
-        ],
-        'dankesbrief' => [
-            'betreff' => 'Herzlichen Dank für deine Unterstützung',
-            'text' => "{anrede_du}\n\nHerzlichen Dank für {spenden_text}. Deine Unterstützung hilft uns sehr.\n\n{zuwendungen}\n\nFreundliche Grüsse",
-            'mail_zusatz' => '',
-        ],
-        'selbstpflege' => [
-            'betreff' => 'Stimmen deine Angaben noch?',
-            'text' => "{anrede_du}\n\nDamit Rechnungen und Bescheinigungen richtig ankommen, bitten wir dich, deine Adresse und E-Mail kurz zu prüfen. Das dauert eine Minute:\n\n{link}\n\nOhne Internet? Ruf uns an oder schreib uns, dann übernehmen wir das. Bitte bis {frist}.\n\nFreundliche Grüsse",
-            'mail_zusatz' => '',
-        ],
-        'brief' => [
-            'betreff' => 'Einzahlungsschein',
-            'text' => "{anrede_du}\n\nUnten findest du einen Einzahlungsschein für deine Zahlung an {organisation}. Herzlichen Dank.\n\nFreundliche Grüsse",
-        ],
-    ];
+    /** Languages with their own letter texts; other contact languages get German. */
+    public const SPRACHEN = ['de' => 'Deutsch', 'fr' => 'Französisch', 'it' => 'Italienisch'];
 
-    /** The same texts for letters that address people with "Sie". */
-    private const TEXTE_SIE = [
-        'beitragsrechnung' => [
-            'betreff' => 'Mitgliederbeitrag {jahr}',
-            'text' => "{anrede}\n\nHerzlichen Dank, dass Sie {organisation} als {mitgliedschaft} unterstützen. Für das Jahr {jahr} beträgt Ihr Beitrag CHF {betrag}.\n\nBitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten. Haben Sie bereits bezahlt, ist dieses Schreiben erledigt.\n\nFreundliche Grüsse",
-            'mail_zusatz' => 'Den Brief mit Einzahlungsschein finden Sie im Anhang. Sie können den QR-Code direkt in Ihrer Banking-App scannen.',
-        ],
-        'mahnung' => [
-            'betreff' => 'Erinnerung: Mitgliederbeitrag {jahr}',
-            'text' => "{anrede}\n\nVielleicht ist es untergegangen: Ihr Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nHat sich Ihre Zahlung mit diesem Schreiben gekreuzt, betrachten Sie es als erledigt. Bei Fragen melden Sie sich gern.\n\nFreundliche Grüsse",
-            'mail_zusatz' => 'Den Brief mit Einzahlungsschein finden Sie im Anhang. Sie können den QR-Code direkt in Ihrer Banking-App scannen.',
-        ],
-        'mahnung_2' => [
-            'betreff' => 'Zweite Erinnerung: Mitgliederbeitrag {jahr}',
-            'text' => "{anrede}\n\nIhr Mitgliederbeitrag {jahr} von CHF {betrag} ist trotz unserer Erinnerung noch offen. Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nKönnen Sie den Beitrag im Moment nicht bezahlen oder möchten Sie austreten, melden Sie sich bitte bei uns. Wir finden gemeinsam eine Lösung.\n\nHat sich Ihre Zahlung mit diesem Schreiben gekreuzt, betrachten Sie es als erledigt.\n\nFreundliche Grüsse",
-            'mail_zusatz' => 'Den Brief mit Einzahlungsschein finden Sie im Anhang. Sie können den QR-Code direkt in Ihrer Banking-App scannen.',
-        ],
-        'spendenbescheinigung' => [
-            'betreff' => 'Spendenbescheinigung {jahr}',
-            'text' => "{anrede}\n\nHerzlichen Dank für Ihre Unterstützung im Jahr {jahr}. Wir bestätigen Ihnen gern die folgenden Zuwendungen von insgesamt CHF {betrag} für Ihre Steuererklärung.\n\n{zuwendungen}\n\nFreundliche Grüsse",
-            'mail_zusatz' => 'Die Bescheinigung mit allen Zuwendungen finden Sie als PDF im Anhang. Bitte bewahren Sie sie für Ihre Steuererklärung auf.',
-        ],
-        'dankesbrief' => [
-            'betreff' => 'Herzlichen Dank für Ihre Unterstützung',
-            'text' => "{anrede}\n\nHerzlichen Dank für {spenden_text}. Ihre Unterstützung hilft uns sehr.\n\n{zuwendungen}\n\nFreundliche Grüsse",
-            'mail_zusatz' => '',
-        ],
-        'selbstpflege' => [
-            'betreff' => 'Stimmen Ihre Angaben noch?',
-            'text' => "{anrede}\n\nDamit Rechnungen und Bescheinigungen richtig ankommen, bitten wir Sie, Ihre Adresse und E-Mail kurz zu prüfen. Das dauert eine Minute:\n\n{link}\n\nOhne Internet? Rufen Sie uns an oder schreiben Sie uns, dann übernehmen wir das. Bitte bis {frist}.\n\nFreundliche Grüsse",
-            'mail_zusatz' => '',
-        ],
-        'brief' => [
-            'betreff' => 'Einzahlungsschein',
-            'text' => "{anrede}\n\nUnten finden Sie einen Einzahlungsschein für Ihre Zahlung an {organisation}. Herzlichen Dank.\n\nFreundliche Grüsse",
-            'mail_zusatz' => '',
-        ],
-    ];
+    /** @var array<string, array> */
+    private static array $texte = [];
+
+    public static function sprache(?string $sprache): string
+    {
+        return isset(self::SPRACHEN[$sprache]) ? $sprache : 'de';
+    }
 
     /** @return array{betreff: string, text: string, mail_zusatz: string} */
     public static function text(string $art, string $sprache = 'de', string $form = 'du'): array
     {
-        // v1 ships German defaults only; other languages start from the German text.
-        $texte = $form === 'sie' ? self::TEXTE_SIE : self::TEXTE;
+        $sprache = self::sprache($sprache);
+        self::$texte[$sprache] ??= require __DIR__."/Vorlagentexte/{$sprache}.php";
 
-        return ($texte[$art] ?? []) + ['betreff' => '', 'text' => '', 'mail_zusatz' => ''];
+        return (self::$texte[$sprache][$form === 'sie' ? 'sie' : 'du'][$art] ?? []) + ['betreff' => '', 'text' => '', 'mail_zusatz' => ''];
     }
 
     /** Placeholder values that come from the organisation and the date. */
@@ -160,29 +95,25 @@ final class StandardVorlagen
         ];
     }
 
-    /** Placeholder values that come from the contact. */
-    public static function kontaktWerte(?Kontakt $k): array
+    /** Placeholder values that come from the contact, in the contact's language unless one is given. */
+    public static function kontaktWerte(?Kontakt $k, ?string $sprache = null): array
     {
+        $sprache = self::sprache($sprache ?? $k?->sprache);
+        $gruss = fn (string $form, string $fall, array $werte = []) => __("brief.{$form}.{$fall}", $werte, $sprache);
         if (! $k) {
-            return ['anrede' => 'Guten Tag', 'anrede_du' => 'Hallo', 'vorname' => '', 'nachname' => '', 'name' => ''];
+            return ['anrede' => $gruss('anrede', 'leer'), 'anrede_du' => $gruss('anrede_du', 'leer'), 'vorname' => '', 'nachname' => '', 'name' => ''];
         }
+        $werte = ['vorname' => (string) $k->vorname, 'nachname' => (string) $k->nachname, 'name' => trim("{$k->vorname} {$k->nachname}")];
         if ($k->istOrganisation()) {
-            $anrede = 'Sehr geehrte Damen und Herren';
-            $du = 'Guten Tag';
+            $anrede = $gruss('anrede', 'organisation');
+            $du = $gruss('anrede_du', 'organisation');
         } else {
-            $anrede = match ($k->anrede) {
-                'frau' => "Sehr geehrte Frau {$k->nachname}",
-                'herr' => "Sehr geehrter Herr {$k->nachname}",
-                default => trim("Guten Tag {$k->vorname} {$k->nachname}"),
-            };
-            // Without a first name "Liebe" alone would read oddly, so the formal greeting stays.
-            $du = blank($k->vorname) ? $anrede : match ($k->anrede) {
-                'frau' => "Liebe {$k->vorname}",
-                'herr' => "Lieber {$k->vorname}",
-                default => "Hallo {$k->vorname}",
-            };
+            $fall = in_array($k->anrede, ['frau', 'herr'], true) ? $k->anrede : 'person';
+            $anrede = $gruss('anrede', $fall, $werte);
+            // Without a first name the informal greeting would read oddly, so the formal one stays.
+            $du = blank($k->vorname) ? $anrede : $gruss('anrede_du', $fall, $werte);
         }
 
-        return ['anrede' => $anrede, 'anrede_du' => $du, 'vorname' => (string) $k->vorname, 'nachname' => (string) $k->nachname, 'name' => $k->anzeigename()];
+        return ['anrede' => $anrede, 'anrede_du' => $du, ...$werte, 'name' => $k->anzeigename()];
     }
 }

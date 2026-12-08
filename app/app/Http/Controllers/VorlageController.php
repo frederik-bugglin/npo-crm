@@ -23,7 +23,7 @@ class VorlageController extends Controller
 {
     public function index(): Response
     {
-        $eigene = Vorlage::where('sprache', 'de')->pluck('updated_at', 'art');
+        $eigene = Vorlage::pluck('updated_at', 'art');
 
         return Inertia::render('vorlagen/index', [
             'arten' => collect(StandardVorlagen::ARTEN)->map(fn ($a, $art) => [
@@ -39,7 +39,8 @@ class VorlageController extends Controller
     {
         abort_unless(isset(StandardVorlagen::ARTEN[$art]), 404);
         $form = $this->form($request);
-        $v = Vorlage::fuer($art, 'de', $form);
+        $sprache = $this->sprache($request);
+        $v = Vorlage::fuer($art, $sprache, $form);
 
         return Inertia::render('vorlagen/edit', [
             'art' => $art,
@@ -49,7 +50,10 @@ class VorlageController extends Controller
             'perMail' => StandardVorlagen::ARTEN[$art]['mail'] ?? false,
             'form' => $form,
             'formStandard' => Organisation::aktuelle()->anredeform ?? 'du',
-            'anderePasst' => Vorlage::where('art', $art)->where('sprache', 'de')->where('form', $form === 'du' ? 'sie' : 'du')->exists(),
+            'sprache' => $sprache,
+            'sprachen' => StandardVorlagen::SPRACHEN,
+            // Which other versions of this text the organisation adapted, e.g. ["de-sie", "fr-du"].
+            'angepassteFassungen' => Vorlage::where('art', $art)->get(['sprache', 'form'])->map(fn ($v) => "{$v->sprache}-{$v->form}")->values(),
             'angepasst' => $v->exists,
             'platzhalter' => array_merge(StandardVorlagen::PLATZHALTER_ALLGEMEIN, StandardVorlagen::ARTEN[$art]['platzhalter']),
             'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get(['id', 'name', 'funktion', 'foto'])
@@ -82,9 +86,10 @@ class VorlageController extends Controller
         $daten['mail_zusatz'] = (string) ($daten['mail_zusatz'] ?? '');
         // Changing only the signers keeps the built-in text, so later improvements to it still apply.
         $form = $this->form($request);
-        $aktuell = Vorlage::fuer($art, 'de', $form);
+        $sprache = $this->sprache($request);
+        $aktuell = Vorlage::fuer($art, $sprache, $form);
         if ($aktuell->exists || $aktuell->betreff !== $daten['betreff'] || $aktuell->text !== $daten['text'] || $aktuell->mailZusatz() !== $daten['mail_zusatz']) {
-            Vorlage::updateOrCreate(['organisation_id' => $o->id, 'art' => $art, 'sprache' => 'de', 'form' => $form], $daten);
+            Vorlage::updateOrCreate(['organisation_id' => $o->id, 'art' => $art, 'sprache' => $sprache, 'form' => $form], $daten);
         }
 
         return back()->with('status', 'Vorlage gespeichert.');
@@ -93,7 +98,7 @@ class VorlageController extends Controller
     /** Back to the built-in text. */
     public function destroy(Request $request, string $art): RedirectResponse
     {
-        Vorlage::where('art', $art)->where('sprache', 'de')->where('form', $this->form($request))->first()?->delete();
+        Vorlage::where('art', $art)->where('sprache', $this->sprache($request))->where('form', $this->form($request))->first()?->delete();
 
         return back()->with('status', 'Standardtext wiederhergestellt.');
     }
@@ -104,13 +109,13 @@ class VorlageController extends Controller
         abort_unless(isset(StandardVorlagen::ARTEN[$art]), 404);
         $o = Organisation::aktuelle();
         $beispiel = new Kontakt(['typ' => 'person', 'anrede' => 'frau', 'vorname' => 'Anna', 'nachname' => 'Muster', 'strasse' => 'Musterweg 1', 'plz' => '3000', 'ort' => 'Bern', 'land' => 'CH']);
-        $ihre = $this->form($request) === 'sie' ? 'Ihre' : 'deine';
+        $sprache = $this->sprache($request);
         $werte = [
-            ...StandardVorlagen::kontaktWerte($beispiel),
+            ...StandardVorlagen::kontaktWerte($beispiel, $sprache),
             ...StandardVorlagen::organisationWerte($o),
             'betrag' => '80.00', 'jahr' => now()->year, 'faellig' => now()->addDays(30)->format('d.m.Y'),
             'mitgliedschaft' => 'Aktivmitglied', 'stufe' => $art === 'mahnung_2' ? 2 : 1, 'spendendatum' => now()->format('d.m.Y'),
-            'spenden_text' => "{$ihre} Spende von CHF 50.00 vom ".now()->format('d.m.Y'),
+            'spenden_text' => __('brief.spenden_text.'.$this->form($request).'.eine', ['betrag' => '50.00', 'datum' => now()->format('d.m.Y')], $sprache),
             'link' => config('app.url').'/angaben/ABCD-EFGH', 'code' => 'ABCD-EFGH', 'frist' => now()->addDays(21)->format('d.m.Y'),
         ];
         $betreff = Vorlage::fuelle((string) $request->input('betreff', ''), $werte);
@@ -139,6 +144,7 @@ class VorlageController extends Controller
             'betreff' => $betreff,
             'absaetze' => Vorlage::absaetze($text),
             'zahlteil' => $zahlteil,
+            'sprache' => $sprache,
         ]);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="vorschau.pdf"']);
@@ -148,5 +154,11 @@ class VorlageController extends Controller
     private function form(Request $request): string
     {
         return $request->input('form', $request->query('form')) === 'sie' ? 'sie' : 'du';
+    }
+
+    /** Language of the text being edited; travels like the form. */
+    private function sprache(Request $request): string
+    {
+        return StandardVorlagen::sprache($request->input('sprache', $request->query('sprache')));
     }
 }

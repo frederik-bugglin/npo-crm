@@ -3,7 +3,7 @@
     <tr>
         <td class="qr"><img src="{{ $qr }}" alt=""></td>
         <td>
-            Mit dem Handy den Code scannen, oder auf <strong>{{ $adresse }}</strong> diesen Code eingeben:
+            {!! __('brief.selbstpflege_qr', ['adresse' => '<strong>'.e($adresse).'</strong>'], $sprache ?? 'de') !!}
             <div class="code">{{ $code }}</div>
         </td>
     </tr>

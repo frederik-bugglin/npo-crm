@@ -141,7 +141,7 @@ class Verdankungen
         $o ??= Organisation::aktuelle();
         $k = $v->kontakt;
         $spenden = $v->spenden;
-        $sprache = $k->sprache ?: 'de';
+        $sprache = StandardVorlagen::sprache($k->sprache);
         $mehrere = $spenden->count() > 1;
         $werte = [
             ...StandardVorlagen::organisationWerte($o),
@@ -149,9 +149,11 @@ class Verdankungen
             'betrag' => Betrag::formatiere($v->betrag_rappen),
             'spendendatum' => $spenden->last()->datum->format('d.m.Y'),
             'anzahl' => (string) $spenden->count(),
-            'spenden_text' => ($k->anredeformFuer($o) === 'sie' ? 'Ihre' : 'deine').($mehrere
-                ? " {$spenden->count()} Spenden von insgesamt CHF ".Betrag::formatiere($v->betrag_rappen)
-                : ' Spende von CHF '.Betrag::formatiere($v->betrag_rappen).' vom '.$spenden->first()->datum->format('d.m.Y')),
+            'spenden_text' => __('brief.spenden_text.'.$k->anredeformFuer($o).'.'.($mehrere ? 'mehrere' : 'eine'), [
+                'anzahl' => $spenden->count(),
+                'betrag' => Betrag::formatiere($v->betrag_rappen),
+                'datum' => $spenden->first()->datum->format('d.m.Y'),
+            ], $sprache),
         ];
         $vorlage = Vorlage::fuer('dankesbrief', $sprache, $k->anredeformFuer($o));
         $absaetze = Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte));
@@ -172,7 +174,8 @@ class Verdankungen
             $brief['zusatz'] = view('pdf.zuwendungen', [
                 'positionen' => $spenden->map(fn (Spende $s) => ['datum' => $s->datum->format('Y-m-d'), 'betrag_rappen' => $s->betrag_rappen, 'art' => 'Spende', 'zweck' => $s->zweck])->all(),
                 'total' => $v->betrag_rappen,
-                'totalText' => 'Total',
+                'totalText' => __('brief.total', [], $sprache),
+                'sprache' => $sprache,
             ])->render();
             $brief['zusatz_nach'] = $stelle === false ? null : $stelle;
         }

@@ -193,7 +193,7 @@ class Selbstpflege
     {
         $o ??= Organisation::aktuelle();
         $k = $a->kontakt;
-        $sprache = $k->sprache ?: 'de';
+        $sprache = StandardVorlagen::sprache($k->sprache);
         $werte = [
             ...StandardVorlagen::organisationWerte($o),
             ...StandardVorlagen::kontaktWerte($k),
@@ -219,7 +219,7 @@ class Selbstpflege
             'mail_absaetze' => $absaetze,
             'mail_zusatz' => Vorlage::fuelle($vorlage->mailZusatz(), $werte),
             'zusatz_nach' => $stelle === false ? null : $stelle,
-            'zusatz' => view('pdf.selbstpflege', ['qr' => $qr, 'code' => $werte['code'], 'adresse' => preg_replace('#^https?://#', '', url('/pruefen'))])->render(),
+            'zusatz' => view('pdf.selbstpflege', ['qr' => $qr, 'code' => $werte['code'], 'sprache' => $sprache, 'adresse' => preg_replace('#^https?://#', '', url('/pruefen'))])->render(),
             'sprache' => $sprache,
         ];
     }

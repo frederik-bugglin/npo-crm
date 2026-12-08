@@ -134,11 +134,11 @@ class Dokument
                 $node = $frame->get_node();
                 // Continuation pages carry a copy of the element, so letters are told apart by their number.
                 if ($node instanceof DOMElement && $node->hasAttribute('data-brief')) {
-                    $anfaenge[(int) $node->getAttribute('data-brief')] ??= ['seite' => $canvas->get_page_number(), 'text' => $node->getAttribute('data-kopfzeile')];
+                    $anfaenge[(int) $node->getAttribute('data-brief')] ??= ['seite' => $canvas->get_page_number(), 'text' => $node->getAttribute('data-kopfzeile'), 'format' => $node->getAttribute('data-seite') ?: 'Seite :seite von :total'];
                 }
             }],
             ['event' => 'end_document', 'f' => function (int $seite, int $total, Canvas $canvas, FontMetrics $metriken) use (&$anfaenge, $links) {
-                $text = Folgeseiten::kopfzeile(array_column($anfaenge, 'text', 'seite'), $seite, $total);
+                $text = Folgeseiten::kopfzeile(array_column(array_map(fn ($a) => [...$a, 'eintrag' => ['text' => $a['text'], 'format' => $a['format']]], $anfaenge), 'eintrag', 'seite'), $seite, $total);
                 if ($text !== null) {
                     // Aligned with the letter text, 9 mm from the top, inside the top margin of continuation pages.
                     $canvas->text($links, 25.5, $text, $metriken->getFont('Liberation Sans'), 8, [0.33, 0.33, 0.33]);

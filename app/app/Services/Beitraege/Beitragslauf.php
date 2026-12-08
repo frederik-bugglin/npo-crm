@@ -121,7 +121,7 @@ class Beitragslauf
     {
         $o ??= Organisation::aktuelle();
         $k = $r->kontakt;
-        $sprache = $k->sprache ?: 'de';
+        $sprache = StandardVorlagen::sprache($k->sprache);
         $offen = $r->offenRappen();
         $ziel = $art === 'mahnung' ? Carbon::parse($r->gemahnt_am ?? today())->addDays(self::MAHNABSTAND_TAGE) : $r->faellig_am;
         $werte = [

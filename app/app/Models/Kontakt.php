@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\GehoertZurOrganisation;
 use App\Models\Concerns\WirdProtokolliert;
+use App\Support\StandardVorlagen;
 use Database\Factories\KontaktFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -96,8 +97,8 @@ class Kontakt extends Model
                 $zeilen[] = trim("{$this->vorname} {$this->nachname}");
             }
         } else {
-            if ($anrede = self::ANREDEN[$this->anrede] ?? null) {
-                $zeilen[] = $this->anrede === 'divers' ? null : $anrede;
+            if (in_array($this->anrede, ['frau', 'herr'], true)) {
+                $zeilen[] = __("brief.anschrift.{$this->anrede}", [], StandardVorlagen::sprache($this->sprache));
             }
             $zeilen[] = trim("{$this->titel} {$this->vorname} {$this->nachname}");
         }
