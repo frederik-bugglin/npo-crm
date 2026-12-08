@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { datum } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 
 type Sendung = { id: number; name: string; art: string; kanal: string; status: string; status_text: string; datum: string; fehler: string | null };
 
@@ -111,8 +111,8 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_ids
                     </p>
                     {zahlen.dank_offen > 0 && (
                         <div>
-                            <Button variant="outline" onClick={() => router.post('/versand/dank', {}, { preserveScroll: true })}>
-                                {zahlen.dank_offen} Dankesbriefe vorbereiten
+                            <Button variant="outline" asChild>
+                                <Link href="/verdankungen">Zu den Verdankungen</Link>
                             </Button>
                         </div>
                     )}

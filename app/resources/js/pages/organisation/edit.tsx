@@ -25,6 +25,8 @@ type Angaben = {
     mail_limit_stunde: string;
     bescheinigung_minimum: string;
     bescheinigung_hinweis: string;
+    dank_ab: string;
+    dank_persoenlich_ab: string;
 };
 
 type Design = {
@@ -151,6 +153,20 @@ export default function Organisation({ organisation, design, standardHinweis, un
                             label="Mails pro Stunde"
                             inputMode="numeric"
                             hinweis="Höchstens so viele Mails pro Stunde. Frag deinen Hosting-Anbieter nach seinem Limit, oft sind es 100 bis 500."
+                        />
+                    </Gruppe>
+                    <Gruppe titel="Verdankung">
+                        <Textfeld
+                            {...feld('dank_ab')}
+                            label="Dankesbrief ab CHF"
+                            inputMode="decimal"
+                            hinweis="Für kleinere Beträge schlägt das CRM keinen Brief vor. Leer lassen für alle Spenden."
+                        />
+                        <Textfeld
+                            {...feld('dank_persoenlich_ab')}
+                            label="Persönlich verdanken ab CHF"
+                            inputMode="decimal"
+                            hinweis="Grössere Spenden verdankt der Vorstand persönlich statt per Serienbrief. Leer lassen, wenn nie."
                         />
                     </Gruppe>
                     <Gruppe titel="Spendenbescheinigungen">

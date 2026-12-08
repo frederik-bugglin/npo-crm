@@ -40,8 +40,8 @@ final class StandardVorlagen
         ],
         'dankesbrief' => [
             'titel' => 'Dankesbrief',
-            'beschreibung' => 'Dank nach einer Spende, die unter der Schwelle für eine Bescheinigung liegt oder sofort verdankt werden soll.',
-            'platzhalter' => ['betrag' => 'Spende in CHF', 'spendendatum' => 'Datum der Spende'],
+            'beschreibung' => 'Dank für alle noch nicht verdankten Spenden einer Person in einem Brief.',
+            'platzhalter' => ['spenden_text' => '«deine Spende von CHF 50.00 vom 01.04.2026» oder bei mehreren «deine 3 Spenden von insgesamt CHF 320.00»', 'betrag' => 'Total der verdankten Spenden in CHF', 'spendendatum' => 'Datum der letzten Spende', 'anzahl' => 'Anzahl Spenden', 'zuwendungen' => 'Liste der Spenden als eigener Absatz, nur bei mehreren Spenden (ohne diesen Platzhalter steht sie nach dem Text)'],
         ],
         'selbstpflege' => [
             'titel' => 'Adressen prüfen lassen',
@@ -69,8 +69,8 @@ final class StandardVorlagen
             'text' => "{anrede_du}\n\nHerzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.\n\n{zuwendungen}\n\nFreundliche Grüsse",
         ],
         'dankesbrief' => [
-            'betreff' => 'Herzlichen Dank für deine Spende',
-            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Spende von CHF {betrag} vom {spendendatum}. Sie hilft uns sehr.\n\nFreundliche Grüsse",
+            'betreff' => 'Herzlichen Dank für deine Unterstützung',
+            'text' => "{anrede_du}\n\nHerzlichen Dank für {spenden_text}. Deine Unterstützung hilft uns sehr.\n\n{zuwendungen}\n\nFreundliche Grüsse",
         ],
         'selbstpflege' => [
             'betreff' => 'Stimmen deine Angaben noch?',

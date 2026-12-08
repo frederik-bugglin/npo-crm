@@ -21,6 +21,8 @@ use Inertia\Response;
 /** Settings of the own organisation: address, accounts and the look of all documents. */
 class OrganisationController extends Controller
 {
+    private const FRANKEN = '/^\d{1,6}([.,]\d{1,2})?$/';
+
     public function edit(): Response
     {
         $o = Organisation::aktuelle();
@@ -35,6 +37,8 @@ class OrganisationController extends Controller
                 'mail_limit_stunde' => (string) $o->mail_limit_stunde,
                 'bescheinigung_minimum' => $o->bescheinigung_minimum_rappen ? Betrag::formatiere($o->bescheinigung_minimum_rappen) : '',
                 'bescheinigung_hinweis' => $o->bescheinigung_hinweis ?? '',
+                'dank_ab' => $o->dank_ab_rappen ? Betrag::formatiere($o->dank_ab_rappen) : '',
+                'dank_persoenlich_ab' => $o->dank_persoenlich_ab_rappen !== null ? Betrag::formatiere($o->dank_persoenlich_ab_rappen) : '',
             ],
             'standardHinweis' => Bescheinigungslauf::STANDARD_HINWEIS,
             'design' => [
@@ -67,12 +71,21 @@ class OrganisationController extends Controller
             'iban' => ['nullable', new GueltigeIban],
             'qr_iban' => ['nullable', new GueltigeIban],
             'mail_limit_stunde' => ['sometimes', 'required', 'integer', 'between:1,5000'],
-            'bescheinigung_minimum' => ['nullable', 'regex:/^\d{1,6}([.,]\d{1,2})?$/'],
+            'bescheinigung_minimum' => ['nullable', 'regex:'.self::FRANKEN],
             'bescheinigung_hinweis' => ['nullable', 'string', 'max:1000'],
-        ], ['bescheinigung_minimum.regex' => 'Gib den Mindestbetrag in Franken an, z.B. 50 oder 50.00.'], ['qr_iban' => 'QR-IBAN', 'mail_limit_stunde' => 'Mails pro Stunde', 'bescheinigung_minimum' => 'Mindestbetrag']);
-        if (array_key_exists('bescheinigung_minimum', $daten)) {
-            $daten['bescheinigung_minimum_rappen'] = filled($daten['bescheinigung_minimum']) ? Betrag::lies($daten['bescheinigung_minimum']) : 0;
-            unset($daten['bescheinigung_minimum']);
+            'dank_ab' => ['nullable', 'regex:'.self::FRANKEN],
+            'dank_persoenlich_ab' => ['nullable', 'regex:'.self::FRANKEN],
+        ], [
+            'bescheinigung_minimum.regex' => 'Gib den Mindestbetrag in Franken an, z.B. 50 oder 50.00.',
+            'dank_ab.regex' => 'Gib den Betrag in Franken an, z.B. 20.',
+            'dank_persoenlich_ab.regex' => 'Gib den Betrag in Franken an, z.B. 1000.',
+        ], ['qr_iban' => 'QR-IBAN', 'mail_limit_stunde' => 'Mails pro Stunde', 'bescheinigung_minimum' => 'Mindestbetrag']);
+        // Amounts in francs become cents; an empty field means no threshold.
+        foreach (['bescheinigung_minimum' => 0, 'dank_ab' => 0, 'dank_persoenlich_ab' => null] as $feld => $leer) {
+            if (array_key_exists($feld, $daten)) {
+                $daten[$feld.'_rappen'] = filled($daten[$feld]) ? Betrag::lies($daten[$feld]) : $leer;
+                unset($daten[$feld]);
+            }
         }
 
         // A QR-IBAN in the normal field would make every slip invalid, so it belongs in its own field.

@@ -7,7 +7,6 @@ use App\Models\Beitragsrechnung;
 use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\Sendung;
-use App\Models\Spende;
 use App\Models\User;
 use App\Services\Versand\Versand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -127,20 +126,6 @@ class VersandTest extends TestCase
         $this->assertSame('ruecklaeufer', $s->fresh()->status);
         $this->assertSame(1, Sendung::postOffen()->count());
         $this->assertDatabaseHas('protokoll', ['aktion' => 'Rückläufer']);
-    }
-
-    public function test_thank_you_letters_mark_the_donation_and_skip_unreachable_donors(): void
-    {
-        $mit = Kontakt::factory()->create(['email' => 'spender@example.org']);
-        $ohne = Kontakt::factory()->create(['email' => null, 'strasse' => null, 'plz' => null, 'ort' => null]);
-        $spende = Spende::create(['kontakt_id' => $mit->id, 'betrag_rappen' => 5000, 'datum' => '2026-03-01', 'zahlungsart' => 'bank', 'herkunft' => 'manuell']);
-        Spende::create(['kontakt_id' => $ohne->id, 'betrag_rappen' => 2000, 'datum' => '2026-03-01', 'zahlungsart' => 'bar', 'herkunft' => 'manuell']);
-
-        $this->post('/versand/dank')->assertSessionHas('status', fn ($s) => str_starts_with($s, '1 Dankesbriefe vorbereitet') && str_contains($s, '1 ohne Adresse'));
-        $this->post('/versand/senden');
-
-        $this->assertSame('verschickt', $spende->fresh()->dank_status);
-        Mail::assertSent(BriefMail::class, fn (BriefMail $m) => $m->hasTo('spender@example.org') && str_contains($m->envelope()->subject, 'Dank'));
     }
 
     public function test_reminders_are_queued_when_raised(): void

@@ -9,10 +9,12 @@ use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Sendung;
 use App\Models\Spende;
+use App\Models\Verdankung;
 use App\Models\Vorlage;
 use App\Services\Beitraege\Beitragslauf;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
 use App\Services\Dokument;
+use App\Services\Verdankungen\Verdankungen;
 use App\Support\Betrag;
 use App\Support\StandardVorlagen;
 use Illuminate\Database\Eloquent\Model;
@@ -35,7 +37,7 @@ class Versand
      * Queues one letter per record. Records that already have this letter are skipped;
      * a reminder counts as new once its level was raised after the last one.
      *
-     * @param  Collection<int, Beitragsrechnung|Spende|Bescheinigung>  $bezuege
+     * @param  Collection<int, Beitragsrechnung|Spende|Bescheinigung|Verdankung>  $bezuege
      * @return array{email: int, post: int, ohne: int}
      */
     public function vormerken(string $art, Collection $bezuege): array
@@ -81,7 +83,7 @@ class Versand
 
         return match ($s->art) {
             'beitragsrechnung', 'mahnung' => $this->beitragslauf->brief($bezug, $s->art, $o),
-            'dankesbrief' => $this->dankesbrief($bezug, $o),
+            'dankesbrief' => $bezug instanceof Verdankung ? app(Verdankungen::class)->brief($bezug, $o) : $this->dankesbrief($bezug, $o),
             'spendenbescheinigung' => $this->bescheinigungslauf->brief($bezug, $o),
         };
     }
@@ -95,6 +97,8 @@ class Versand
             ...StandardVorlagen::kontaktWerte($k),
             'betrag' => Betrag::formatiere($spende->betrag_rappen),
             'spendendatum' => $spende->datum->format('d.m.Y'),
+            'anzahl' => '1',
+            'spenden_text' => 'deine Spende von CHF '.Betrag::formatiere($spende->betrag_rappen).' vom '.$spende->datum->format('d.m.Y'),
         ];
         $vorlage = Vorlage::fuer('dankesbrief', $sprache);
 
@@ -102,7 +106,7 @@ class Versand
             'empfaenger' => $k->hatPostadresse() ? $k->adresszeilen($o->land) : [$k->anzeigename()],
             'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
             'art' => 'dankesbrief',
-            'absaetze' => Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)),
+            'absaetze' => array_values(array_filter(Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)), fn ($a) => $a !== '{zuwendungen}')),
             'sprache' => $sprache,
         ];
     }
@@ -232,7 +236,9 @@ class Versand
 
     private function erledigt(Sendung $s): void
     {
-        if ($s->art === 'dankesbrief' && $s->bezug instanceof Model) {
+        if ($s->art === 'dankesbrief' && $s->bezug instanceof Verdankung) {
+            app(Verdankungen::class)->versandt($s->bezug);
+        } elseif ($s->art === 'dankesbrief' && $s->bezug instanceof Model) {
             $s->bezug->update(['dank_status' => 'verschickt']);
         }
     }

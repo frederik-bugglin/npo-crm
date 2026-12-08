@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Beitragsrechnung;
 use App\Models\Organisation;
 use App\Models\Sendung;
-use App\Models\Spende;
 use App\Services\Dokument;
+use App\Services\Verdankungen\Verdankungen;
 use App\Services\Versand\Versand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +62,7 @@ class VersandController extends Controller
                 'mail' => Sendung::zuSenden()->count(),
                 'druck' => Sendung::postOffen()->count(),
                 'fehler' => Sendung::where('status', 'fehler')->count(),
-                'dank_offen' => $this->offeneDanke()->count(),
+                'dank_offen' => app(Verdankungen::class)->offeneSpenden()->count(),
             ],
             'druck_ids' => Sendung::postOffen()->pluck('id'),
             'limit' => $o->mail_limit_stunde,
@@ -140,13 +140,6 @@ class VersandController extends Controller
         return back()->with('status', "{$sendungen->count()} Briefe als gedruckt markiert.");
     }
 
-    public function dankVorbereiten(): RedirectResponse
-    {
-        $zahl = $this->versand->vormerken('dankesbrief', $this->offeneDanke()->with('kontakt')->get());
-
-        return back()->with('status', $this->zusammenfassung($zahl, 'Dankesbriefe'));
-    }
-
     public function erneut(Sendung $sendung): RedirectResponse
     {
         $this->versand->erneut($sendung);
@@ -176,12 +169,6 @@ class VersandController extends Controller
         $zahl = $this->versand->vormerken('beitragsrechnung', Beitragsrechnung::offen()->where('jahr', $jahr)->with('kontakt')->get());
 
         return back()->with('status', $this->zusammenfassung($zahl, 'Beitragsrechnungen'));
-    }
-
-    private function offeneDanke()
-    {
-        return Spende::gueltig()->where('dank_status', 'vorgeschlagen')
-            ->whereNotIn('id', Sendung::where('art', 'dankesbrief')->select('bezug_id'));
     }
 
     public static function zusammenfassung(array $zahl, string $was): string
