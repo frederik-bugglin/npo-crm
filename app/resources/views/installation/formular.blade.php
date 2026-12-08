@@ -34,6 +34,12 @@
     @if ($bereit)
         <form method="post" action="/installieren" class="grid gap-8" novalidate>
             <fieldset class="grid gap-4">
+                <legend class="mb-2 text-lg font-semibold">Installationscode</legend>
+                <p class="text-muted-foreground -mt-2 text-sm">Damit nur du installieren kannst: Öffne mit deinem FTP-Programm die Datei <code class="bg-muted rounded px-1">{{ $codeDatei }}</code> und gib den Code daraus ein.</p>
+                @include('installation.feld', ['name' => 'code', 'label' => 'Code', 'auto' => 'off', 'typ' => 'password'])
+            </fieldset>
+
+            <fieldset class="grid gap-4">
                 <legend class="mb-2 text-lg font-semibold">Organisation</legend>
                 @include('installation.feld', ['name' => 'organisation', 'label' => 'Name der Organisation', 'auto' => 'organization'])
                 <div class="grid gap-1.5">

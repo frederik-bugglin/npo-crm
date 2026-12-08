@@ -28,15 +28,21 @@ class InstallationController extends Controller
         abort_unless($installation->moeglich(), 404);
 
         $validator = Validator::make($request->all(), [
+            'code' => ['required', 'string', function ($attr, $wert, $fail) use ($installation) {
+                if (! $installation->codeStimmt((string) $wert)) {
+                    $fail('Der Installationscode stimmt nicht. Du findest ihn per FTP in der Datei storage/app/installationscode.txt.');
+                }
+            }],
             'organisation' => ['required', 'string', 'max:120'],
             'land' => ['required', 'in:CH,DE,AT'],
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190'],
             'passwort' => ['required', 'confirmed', Password::min(10)],
             'db' => ['required', 'in:mysql,sqlite'],
-            'db_host' => ['required_if:db,mysql', 'nullable', 'string', 'max:190'],
+            // Plain host names and IP addresses only: the values end up in a PDO connection string.
+            'db_host' => ['required_if:db,mysql', 'nullable', 'string', 'max:190', 'regex:/^[A-Za-z0-9.\-]+$|^\[[0-9A-Fa-f:]+\]$/'],
             'db_port' => ['required_if:db,mysql', 'nullable', 'integer', 'between:1,65535'],
-            'db_name' => ['required_if:db,mysql', 'nullable', 'string', 'max:64'],
+            'db_name' => ['required_if:db,mysql', 'nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9_$\-]+$/'],
             'db_benutzer' => ['required_if:db,mysql', 'nullable', 'string', 'max:64'],
             'db_passwort' => ['nullable', 'string', 'max:190'],
             'mail_host' => ['nullable', 'string', 'max:190'],
@@ -45,13 +51,13 @@ class InstallationController extends Controller
             'mail_passwort' => ['nullable', 'string', 'max:190'],
             'mail_absender' => ['nullable', 'email', 'max:190'],
         ], [], [
-            'organisation' => 'Name der Organisation', 'name' => 'dein Name', 'email' => 'E-Mail', 'passwort' => 'Passwort',
+            'code' => 'Installationscode', 'organisation' => 'Name der Organisation', 'name' => 'dein Name', 'email' => 'E-Mail', 'passwort' => 'Passwort',
             'db_host' => 'Datenbank-Server', 'db_port' => 'Port', 'db_name' => 'Datenbank-Name', 'db_benutzer' => 'Datenbank-Benutzer',
             'mail_host' => 'Mail-Server', 'mail_port' => 'Mail-Port', 'mail_absender' => 'Absender-Adresse',
         ]);
 
         if ($validator->fails()) {
-            return $this->formular($installation, $validator->errors(), $request->except(['passwort', 'passwort_confirmation', 'db_passwort', 'mail_passwort']), 422);
+            return $this->formular($installation, $validator->errors(), $request->except(['code', 'passwort', 'passwort_confirmation', 'db_passwort', 'mail_passwort']), 422);
         }
 
         try {
@@ -69,7 +75,10 @@ class InstallationController extends Controller
 
     private function formular(Installation $installation, ?MessageBag $fehler = null, array $alt = [], int $status = 200)
     {
+        $installation->code();
+
         return response()->view('installation.formular', [
+            'codeDatei' => 'storage/app/installationscode.txt',
             'voraussetzungen' => $installation->voraussetzungen(),
             'bereit' => $installation->bereit(),
             'fehler' => $fehler ?? new MessageBag,

@@ -21,10 +21,37 @@ class Installation
     /** PHP extensions the application and its libraries need. */
     public const ERWEITERUNGEN = ['bcmath', 'ctype', 'dom', 'fileinfo', 'filter', 'gd', 'iconv', 'json', 'mbstring', 'openssl', 'pdo', 'session', 'tokenizer', 'xml', 'zip'];
 
-    public function __construct(private ?string $envPfad = null, private ?string $sqlitePfad = null)
+    public function __construct(private ?string $envPfad = null, private ?string $sqlitePfad = null, private ?string $ordner = null)
     {
         $this->envPfad ??= base_path('.env');
         $this->sqlitePfad ??= database_path('npo-crm.sqlite');
+        $this->ordner ??= storage_path('app');
+    }
+
+    /**
+     * Whoever reaches a fresh upload first must not take it over: the installer asks for a code
+     * that is written to a file only readable over FTP (storage/ is never served).
+     */
+    public function codeDatei(): string
+    {
+        return $this->ordner.'/installationscode.txt';
+    }
+
+    public function code(): string
+    {
+        $datei = $this->codeDatei();
+        if (! is_file($datei)) {
+            @file_put_contents($datei, strtoupper(bin2hex(random_bytes(6)))."\n", LOCK_EX);
+        }
+
+        return trim((string) @file_get_contents($datei));
+    }
+
+    public function codeStimmt(string $eingabe): bool
+    {
+        $code = $this->code();
+
+        return $code !== '' && hash_equals($code, strtoupper(preg_replace('/\s+/', '', $eingabe)));
     }
 
     public static function istInstalliert(): bool
@@ -68,6 +95,22 @@ class Installation
             throw new RuntimeException('npo-crm ist bereits installiert.');
         }
 
+        // Only one installation at a time; a second request in parallel stops here.
+        $sperre = @fopen($this->ordner.'/installation.lock', 'x');
+        if ($sperre === false) {
+            throw new RuntimeException('Gerade läuft schon eine Installation. Warte einen Moment und lade die Seite neu. Hängt sie, lösche per FTP die Datei storage/app/installation.lock.');
+        }
+        try {
+            return $this->installiereGesperrt($d, $url);
+        } finally {
+            fclose($sperre);
+            @unlink($this->ordner.'/installation.lock');
+        }
+    }
+
+    /** @return array{cron_token: string} */
+    private function installiereGesperrt(array $d, string $url): array
+    {
         $verbindung = $this->verbindung($d);
         $this->pruefeVerbindung($verbindung);
 
@@ -138,7 +181,8 @@ class Installation
         try {
             new PDO("mysql:host={$v['host']};port={$v['port']};dbname={$v['database']}", $v['username'], $v['password'], [PDO::ATTR_TIMEOUT => 5]);
         } catch (\PDOException $e) {
-            throw new RuntimeException('Keine Verbindung zur Datenbank. Prüfe Server, Name, Benutzer und Passwort. Meldung: '.$e->getMessage());
+            report($e);
+            throw new RuntimeException('Keine Verbindung zur Datenbank. Prüfe Server, Port, Name, Benutzer und Passwort.');
         }
     }
 
@@ -162,9 +206,13 @@ class Installation
         // Double quotes with \, " and $ escaped: phpdotenv reads every value back unchanged (passwords included).
         $text = collect($werte)->map(fn ($w, $k) => $k.'="'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], (string) $w).'"')->implode("\n")."\n";
 
-        if (file_put_contents($this->envPfad, $text, LOCK_EX) === false) {
-            throw new RuntimeException('Die Datei .env liess sich nicht schreiben.');
+        // 'x' never overwrites: an existing .env means someone else finished first.
+        $datei = @fopen($this->envPfad, 'x');
+        if ($datei === false || fwrite($datei, $text) !== strlen($text)) {
+            throw new RuntimeException('Die Datei .env liess sich nicht anlegen.');
         }
+        fclose($datei);
         @chmod($this->envPfad, 0640);
+        @unlink($this->codeDatei());
     }
 }
