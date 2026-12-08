@@ -33,7 +33,10 @@ type Props = {
     buchung: Buchung;
     vorschlag: { beitrag: string; beitragsrechnung_id: number | null; spende: string; guthaben: string };
     kandidaten: { id: number; text: string }[];
+    auszahlungen: Auszahlung[];
 };
+
+type Auszahlung = { gruppe: string; text: string; brutto: string; netto: string | null };
 
 type Offen = { id: number; text: string; offen: string };
 
@@ -47,7 +50,7 @@ function Zeile({ titel, children }: { titel: string; children: ReactNode }) {
     );
 }
 
-export default function Buchung({ buchung, vorschlag, kandidaten }: Props) {
+export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }: Props) {
     const offenFuerEntscheid = buchung.status === 'vorgeschlagen';
     const titel = `${buchung.gutschrift ? 'Gutschrift' : 'Belastung'} CHF ${buchung.betrag}`;
     const breadcrumbs: BreadcrumbItem[] = [
@@ -95,6 +98,9 @@ export default function Buchung({ buchung, vorschlag, kandidaten }: Props) {
 
                 {offenFuerEntscheid && buchung.gutschrift && <Zuordnen key={buchung.kontakt?.id ?? 0} buchung={buchung} vorschlag={vorschlag} />}
                 {offenFuerEntscheid && !buchung.gutschrift && <Rueckbuchen buchung={buchung} kandidaten={kandidaten} />}
+                {offenFuerEntscheid && buchung.gutschrift && auszahlungen.length > 0 && (
+                    <Sammelgutschrift buchung={buchung} auszahlungen={auszahlungen} />
+                )}
 
                 {offenFuerEntscheid && (
                     <section className="grid gap-2 border-t pt-4" aria-labelledby="ohne">
@@ -280,6 +286,48 @@ function Rueckbuchen({ buchung, kandidaten }: { buchung: Buchung; kandidaten: Pr
                 <div>
                     <Button type="submit" disabled={processing || !data.original_id}>
                         Rückbuchung verbuchen
+                    </Button>
+                </div>
+            </form>
+        </section>
+    );
+}
+
+/** A provider's payout of online donations: matched as a whole, the donations are already booked. */
+function Sammelgutschrift({ buchung, auszahlungen }: { buchung: Buchung; auszahlungen: Auszahlung[] }) {
+    const { data, setData, post, processing, errors } = useForm({ gruppe: '' });
+    return (
+        <section className="grid gap-4 border-t pt-4" aria-labelledby="sammel">
+            <h2 id="sammel" className="text-lg font-semibold">
+                Sammelgutschrift eines Zahlungsanbieters
+            </h2>
+            <p className="text-muted-foreground text-sm">
+                Ist diese Gutschrift die Auszahlung von Online-Spenden? Dann wähle die Auszahlung. Die Spenden sind schon verbucht, die Differenz zum
+                Spendentotal gilt als Gebühr.
+            </p>
+            <FehlerUebersicht fehler={errors} />
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    post(`/zahlungen/${buchung.id}/sammelgutschrift`);
+                }}
+                noValidate
+                className="grid gap-4"
+            >
+                <Auswahl
+                    id="gruppe"
+                    label="Auszahlung"
+                    optionen={Object.fromEntries(
+                        auszahlungen.map((a) => [a.gruppe, `${a.text}: CHF ${a.brutto}${a.netto ? `, netto CHF ${a.netto}` : ''}`]),
+                    )}
+                    leer="Bitte wählen"
+                    wert={data.gruppe}
+                    setze={(w) => setData('gruppe', w)}
+                    fehler={errors.gruppe}
+                />
+                <div>
+                    <Button type="submit" variant="outline" disabled={processing || !data.gruppe}>
+                        Als Sammelgutschrift zuordnen
                     </Button>
                 </div>
             </form>

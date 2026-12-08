@@ -6,6 +6,7 @@ use App\Models\Bankbuchung;
 use App\Models\Beitragsrechnung;
 use App\Models\Kontakt;
 use App\Models\Spende;
+use App\Services\OnlineSpenden\OnlineSpenden;
 use App\Services\Zahlungen\Zuordnung;
 use App\Support\Betrag;
 use App\Support\Iban;
@@ -70,6 +71,9 @@ class ZahlungController extends Controller
         if ($import->anzahl_bekannt) {
             $teile[] = "{$import->anzahl_bekannt} schon importiert und übersprungen";
         }
+        if ($sammel = app(OnlineSpenden::class)->gleicheSammelgutschriftenAb()) {
+            $teile[] = "{$sammel} Sammelgutschriften von Zahlungsanbietern erkannt";
+        }
 
         return to_route('zahlungen.index')->with('status', 'Kontoauszug eingelesen: '.implode(', ', $teile).'.');
     }
@@ -110,6 +114,11 @@ class ZahlungController extends Controller
                 'guthaben' => isset($vorschlag['guthaben']) ? Betrag::formatiere($vorschlag['guthaben']) : '',
             ],
             'kandidaten' => $buchung->istGutschrift() ? [] : $this->kandidatenFuerRueckbuchung($buchung),
+            // A credit may be a provider's payout of online donations; matching amounts first.
+            'auszahlungen' => $buchung->istGutschrift() && $buchung->status === 'vorgeschlagen'
+                ? app(OnlineSpenden::class)->offeneAuszahlungen()->sortBy(fn ($a) => $a['netto'] === $buchung->betrag_rappen ? 0 : 1)->values()
+                    ->map(fn ($a) => OnlineSpendeController::auszahlung($a))
+                : [],
         ]);
     }
 
@@ -200,6 +209,18 @@ class ZahlungController extends Controller
         }
 
         return $this->weiter('Rückbuchung verbucht. Die ursprüngliche Zahlung zählt nicht mehr.');
+    }
+
+    public function sammelgutschrift(Request $request, Bankbuchung $buchung, OnlineSpenden $online): RedirectResponse
+    {
+        $gruppe = $request->validate(['gruppe' => ['required', 'string']], ['gruppe.required' => 'Wähle die Auszahlung.'])['gruppe'];
+        try {
+            $online->ordneSammelgutschriftZu($buchung, $gruppe);
+        } catch (RuntimeException $e) {
+            return back()->with('fehler', $e->getMessage());
+        }
+
+        return $this->weiter('Sammelgutschrift zugeordnet.');
     }
 
     /** New contact from the payer's details, then back to the entry with this contact chosen. */

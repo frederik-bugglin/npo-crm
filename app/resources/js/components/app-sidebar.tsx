@@ -10,6 +10,7 @@ import {
     Building2,
     FileCheck,
     FileText,
+    Globe,
     HeartHandshake,
     History,
     LayoutGrid,
@@ -38,6 +39,7 @@ const mainNavItems: NavItem[] = [
 const kasseNavItems: NavItem[] = [
     { title: 'Beiträge', url: '/beitraege', icon: Receipt },
     { title: 'Zahlungen', url: '/zahlungen', icon: Banknote },
+    { title: 'Online-Spenden', url: '/online-spenden', icon: Globe },
     { title: 'Angaben prüfen', url: '/selbstpflege', icon: UserCheck },
     { title: 'Verdankungen', url: '/verdankungen', icon: HeartHandshake },
     { title: 'Bescheinigungen', url: '/bescheinigungen', icon: FileCheck },

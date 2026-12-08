@@ -9,6 +9,7 @@ use App\Http\Controllers\EinzahlungsscheinController;
 use App\Http\Controllers\KontaktController;
 use App\Http\Controllers\MitgliedschaftController;
 use App\Http\Controllers\MitgliedschaftstypController;
+use App\Http\Controllers\OnlineSpendeController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProtokollController;
 use App\Http\Controllers\SelbstpflegeController;
@@ -66,6 +67,14 @@ Route::middleware(['auth'])->group(function () {
         Route::post('zahlungen/{buchung}/aufheben', [ZahlungController::class, 'aufheben'])->name('zahlungen.aufheben');
         Route::post('zahlungen/{buchung}/rueckbuchen', [ZahlungController::class, 'rueckbuchen'])->name('zahlungen.rueckbuchen');
         Route::post('zahlungen/{buchung}/kontakt', [ZahlungController::class, 'kontaktAnlegen'])->name('zahlungen.kontakt');
+        Route::post('zahlungen/{buchung}/sammelgutschrift', [ZahlungController::class, 'sammelgutschrift'])->name('zahlungen.sammelgutschrift');
+        Route::get('online-spenden', [OnlineSpendeController::class, 'index'])->name('online.index');
+        Route::post('online-spenden/import', [OnlineSpendeController::class, 'import'])->name('online.import');
+        Route::post('online-spenden/neue-anlegen', [OnlineSpendeController::class, 'alleNeuenAnlegen'])->name('online.neue');
+        Route::get('online-spenden/{spende}', [OnlineSpendeController::class, 'show'])->name('online.show');
+        Route::post('online-spenden/{spende}/bestaetigen', [OnlineSpendeController::class, 'bestaetigen'])->name('online.bestaetigen');
+        Route::post('online-spenden/{spende}/kontakt', [OnlineSpendeController::class, 'kontaktAnlegen'])->name('online.kontakt');
+        Route::post('online-spenden/{spende}/ignorieren', [OnlineSpendeController::class, 'ignorieren'])->name('online.ignorieren');
         Route::get('kontakte/{kontakt}/offene-beitraege', [ZahlungController::class, 'offeneBeitraege'])->name('kontakte.offene-beitraege');
 
         Route::get('beitraege', [BeitragController::class, 'index'])->name('beitraege.index');
