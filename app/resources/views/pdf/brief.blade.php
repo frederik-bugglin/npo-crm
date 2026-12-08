@@ -26,9 +26,14 @@
     .absender-kopf { position: absolute; top: {{ $rand }}mm; {{ $design->logo_position === 'rechts' ? 'left' : 'right' }}: {{ $rand }}mm; text-align: {{ $design->logo_position === 'rechts' ? 'left' : 'right' }}; font-size: 8.5pt; color: #444; }
     .adresse { position: absolute; top: 50mm; left: {{ $adresseLinks }}mm; width: 80mm; }
     .absenderzeile { font-size: 7pt; color: #555; border-bottom: 0.2mm solid #999; margin-bottom: 2mm; padding-bottom: 0.5mm; }
-    .inhalt { position: absolute; top: 98mm; left: {{ $rand + 5 }}mm; right: {{ $rand }}mm; }
-    .datum { margin-bottom: 8mm; }
-    h1 { font-family: {!! $titelSchrift ? "'Titel', " : '' !!}Helvetica, Arial, sans-serif; font-size: 13pt; font-weight: bold; color: {{ $design->farbe }}; margin: 0 0 6mm; }
+    .inhalt { position: absolute; top: 92mm; left: {{ $rand + 5 }}mm; right: {{ $rand }}mm; }
+    .datum { margin-bottom: 6mm; }
+    .unterschriften { margin-top: 2mm; border-collapse: collapse; }
+    .unterschriften td { width: 60mm; padding: 0 8mm 0 0; vertical-align: bottom; }
+    .unterschriften img { max-height: 12mm; max-width: 50mm; display: block; margin-bottom: 1mm; }
+    .unterschriften .ohne-bild { height: 4mm; }
+    .unterschriften .funktion { color: #555; }
+    h1 { font-family: {!! $titelSchrift ? "'Titel', " : '' !!}Helvetica, Arial, sans-serif; font-size: 13pt; font-weight: bold; color: {{ $design->farbe }}; margin: 0 0 5mm; }
     p { margin: 0 0 3.5mm; }
     .fusszeile { position: absolute; bottom: 8mm; left: {{ $rand + 5 }}mm; right: {{ $rand }}mm; font-size: 7.5pt; color: #666; border-top: 0.2mm solid #ccc; padding-top: 1.5mm; }
     .zahlteil { position: absolute; bottom: 0; left: 0; width: 210mm; height: 105mm; }
@@ -67,6 +72,27 @@
             @endforeach
             @if (! empty($brief['zusatz']))
                 {!! $brief['zusatz'] !!}
+            @endif
+            @if (count($brief['unterschriften']))
+                <table class="unterschriften">
+                    <tr>
+                        @foreach ($brief['unterschriften'] as $u)
+                            <td>
+                                @if ($u['bild'])
+                                    <img src="{{ $u['bild'] }}" alt="">
+                                @else
+                                    <div class="ohne-bild"></div>
+                                @endif
+                                <div>{{ $u['name'] }}</div>
+                                @if ($u['funktion'])
+                                    <div class="funktion">{{ $u['funktion'] }}</div>
+                                @endif
+                            </td>
+                        @endforeach
+                    </tr>
+                </table>
+            @else
+                <p>{{ $organisation->name }}</p>
             @endif
         </div>
 

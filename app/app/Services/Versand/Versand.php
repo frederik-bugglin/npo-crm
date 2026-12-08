@@ -98,6 +98,7 @@ class Versand
         return [
             'empfaenger' => $k->hatPostadresse() ? $k->adresszeilen($o->land) : [$k->anzeigename()],
             'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
+            'art' => 'dankesbrief',
             'absaetze' => Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)),
             'sprache' => $sprache,
         ];
@@ -161,7 +162,7 @@ class Versand
             return false;
         }
         try {
-            $brief = $this->brief($s, $o);
+            $brief = $this->dokument->mitUnterschriften($this->brief($s, $o), $o);
             Mail::to($s->email, $s->kontakt->anzeigename())->send(new BriefMail($o, $brief, $this->dokument->brief($o, $brief), $s->art));
         } catch (RfcComplianceException) {
             // The address itself is invalid: remember it and print the letter instead.

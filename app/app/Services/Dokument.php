@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Organisation;
+use App\Models\Unterzeichnende;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Support\Facades\File;
@@ -16,18 +17,31 @@ use Sprain\SwissQrBill\QrBill;
 class Dokument
 {
     /**
-     * @param  array{empfaenger: string[], betreff: string, absaetze: string[], datum?: string, zusatz?: string, zahlteil?: QrBill|null, sprache?: string}  $brief
+     * @param  array{empfaenger: string[], betreff: string, absaetze: string[], art?: string, datum?: string, zusatz?: string, zahlteil?: QrBill|null, sprache?: string, unterschriften?: array}  $brief
      */
     public function brief(Organisation $organisation, array $brief): string
     {
         return $this->briefe($organisation, [$brief]);
     }
 
+    /**
+     * Adds the signers chosen for this kind of letter (key "art"), unless the letter brings its own.
+     * Without any signer the organisation's name closes the letter.
+     */
+    public function mitUnterschriften(array $brief, ?Organisation $organisation = null): array
+    {
+        if (! array_key_exists('unterschriften', $brief)) {
+            $brief['unterschriften'] = Unterzeichnende::fuerBrief(Unterzeichnende::fuer($brief['art'] ?? 'brief', $organisation));
+        }
+
+        return $brief;
+    }
+
     /** Several letters in one PDF, each starting on a new page (for printing a whole run). */
     public function briefe(Organisation $organisation, array $briefe): string
     {
         $seiten = array_map(fn (array $b) => [
-            ...$b,
+            ...$this->mitUnterschriften($b, $organisation),
             'datum' => $b['datum'] ?? now()->format('d.m.Y'),
             'zahlteil_html' => isset($b['zahlteil']) && $b['zahlteil'] ? $this->zahlteil($b['zahlteil'], $b['sprache'] ?? 'de') : null,
         ], $briefe);

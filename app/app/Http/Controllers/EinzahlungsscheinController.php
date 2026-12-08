@@ -36,6 +36,7 @@ class EinzahlungsscheinController extends Controller
         $pdf = $dokument->brief($o, [
             'empfaenger' => $kontakt->hatPostadresse() ? $kontakt->adresszeilen($o->land) : [$kontakt->anzeigename()],
             'betreff' => $betreff,
+            'art' => 'brief',
             'absaetze' => Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)),
             'zahlteil' => $qr->erstelle($o, $kontakt, $rappen, $zweck, 0, $zweck === Referenz::ZWECK_SPENDE ? 'Spende' : null),
             'sprache' => $kontakt->sprache ?: 'de',

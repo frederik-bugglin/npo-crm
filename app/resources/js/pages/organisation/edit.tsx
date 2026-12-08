@@ -1,6 +1,7 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Ankreuzfeld, Auswahl, Dateifeld, Gruppe, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
+import { Person, Unterzeichnende } from '@/components/organisation/unterzeichnende';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -20,8 +21,6 @@ type Angaben = {
     uid: string | null;
     iban: string;
     qr_iban: string;
-    unterschrift_name: string | null;
-    unterschrift_funktion: string | null;
     auto_spende: boolean;
     mail_limit_stunde: string;
 };
@@ -38,12 +37,12 @@ type Design = {
     schrift_text: string | null;
 };
 
-type Props = { organisation: Angaben; design: Design; bereit: boolean; laender: Record<string, string> };
+type Props = { organisation: Angaben; design: Design; unterzeichnende: Person[]; bereit: boolean; laender: Record<string, string> };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Organisation', href: '/organisation' }];
 const seiten = { links: 'Links', rechts: 'Rechts' };
 
-export default function Organisation({ organisation, design, bereit, laender }: Props) {
+export default function Organisation({ organisation, design, unterzeichnende, bereit, laender }: Props) {
     const { auto_spende, ...texte } = organisation;
     const angaben = useForm({
         ...(Object.fromEntries(Object.entries(texte).map(([k, v]) => [k, v ?? ''])) as Record<Exclude<keyof Angaben, 'auto_spende'>, string>),
@@ -145,16 +144,14 @@ export default function Organisation({ organisation, design, bereit, laender }: 
                             hinweis="Höchstens so viele Mails pro Stunde. Frag deinen Hosting-Anbieter nach seinem Limit, oft sind es 100 bis 500."
                         />
                     </Gruppe>
-                    <Gruppe titel="Unterschrift auf Briefen">
-                        <Textfeld {...feld('unterschrift_name')} label="Name" hinweis="Leer lassen, um nur mit dem Vereinsnamen zu unterschreiben." />
-                        <Textfeld {...feld('unterschrift_funktion')} label="Funktion" hinweis="z.B. Kassierin" />
-                    </Gruppe>
                     <div>
                         <Button type="submit" disabled={angaben.processing}>
                             Angaben speichern
                         </Button>
                     </div>
                 </form>
+
+                <Unterzeichnende personen={unterzeichnende} />
 
                 <form onSubmit={speichereBild} noValidate className="grid gap-6 border-t pt-8">
                     <div className="grid gap-1">

@@ -1,5 +1,5 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
-import { Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Ankreuzfeld, Textbereich, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -14,6 +14,9 @@ type Props = {
     vorlage: { betreff: string; text: string };
     angepasst: boolean;
     platzhalter: Record<string, string>;
+    unterzeichnende: { id: number; name: string; funktion: string | null }[];
+    gewaehlt: number[];
+    maxUnterzeichnende: number;
 };
 
 function csrf(): string {
@@ -21,8 +24,20 @@ function csrf(): string {
     return m ? decodeURIComponent(m[1]) : '';
 }
 
-export default function VorlageBearbeiten({ art, titel, beschreibung, vorlage, angepasst, platzhalter }: Props) {
-    const { data, setData, put, processing, errors } = useForm(vorlage);
+export default function VorlageBearbeiten({
+    art,
+    titel,
+    beschreibung,
+    vorlage,
+    angepasst,
+    platzhalter,
+    unterzeichnende,
+    gewaehlt,
+    maxUnterzeichnende,
+}: Props) {
+    const { data, setData, put, processing, errors } = useForm({ ...vorlage, unterzeichnende: gewaehlt });
+    const waehle = (id: number, an: boolean) =>
+        setData('unterzeichnende', an ? [...data.unterzeichnende, id] : data.unterzeichnende.filter((x) => x !== id));
     const [vorschauFehler, setVorschauFehler] = useState('');
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Vorlagen', href: '/vorlagen' },
@@ -75,6 +90,43 @@ export default function VorlageBearbeiten({ art, titel, beschreibung, vorlage, a
                         pflicht
                         hinweis="Eine Leerzeile beginnt einen neuen Absatz."
                     />
+                    <fieldset className="grid gap-2" aria-describedby="unterzeichnende-hinweis">
+                        <legend className="mb-1 text-sm font-medium">Unterschrift</legend>
+                        {unterzeichnende.length === 0 ? (
+                            <p id="unterzeichnende-hinweis" className="text-muted-foreground text-sm">
+                                Der Brief endet mit dem Vereinsnamen. Personen, die unterschreiben, erfasst du unter{' '}
+                                <Link href="/organisation" className="underline">
+                                    Organisation
+                                </Link>
+                                .
+                            </p>
+                        ) : (
+                            <>
+                                {unterzeichnende.map((u) => {
+                                    const an = data.unterzeichnende.includes(u.id);
+                                    return (
+                                        <Ankreuzfeld
+                                            key={u.id}
+                                            id={`unterzeichnende_${u.id}`}
+                                            label={u.funktion ? `${u.name}, ${u.funktion}` : u.name}
+                                            wert={an}
+                                            setze={(w) =>
+                                                w && !an && data.unterzeichnende.length >= maxUnterzeichnende ? undefined : waehle(u.id, w)
+                                            }
+                                        />
+                                    );
+                                })}
+                                <p id="unterzeichnende-hinweis" className="text-muted-foreground text-sm">
+                                    Höchstens {maxUnterzeichnende} Personen. Ohne Auswahl endet der Brief mit dem Vereinsnamen.
+                                </p>
+                                {errors.unterzeichnende && (
+                                    <p role="alert" className="text-destructive text-sm">
+                                        {errors.unterzeichnende}
+                                    </p>
+                                )}
+                            </>
+                        )}
+                    </fieldset>
                     <div className="flex flex-wrap gap-2">
                         <Button type="submit" disabled={processing}>
                             Speichern

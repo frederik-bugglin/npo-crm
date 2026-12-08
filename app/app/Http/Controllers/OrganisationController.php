@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Kontakt;
 use App\Models\Organisation;
+use App\Models\Unterzeichnende;
 use App\Rules\GueltigeIban;
 use App\Rules\Postleitzahl;
 use App\Support\Erscheinungsbild;
@@ -25,7 +26,7 @@ class OrganisationController extends Controller
 
         return Inertia::render('organisation/edit', [
             'organisation' => [
-                ...$o->only(['name', 'adresszusatz', 'strasse', 'plz', 'ort', 'land', 'email', 'telefon', 'website', 'uid', 'unterschrift_name', 'unterschrift_funktion']),
+                ...$o->only(['name', 'adresszusatz', 'strasse', 'plz', 'ort', 'land', 'email', 'telefon', 'website', 'uid']),
                 'iban' => $o->iban ? Iban::formatiere($o->iban) : '',
                 'qr_iban' => $o->qr_iban ? Iban::formatiere($o->qr_iban) : '',
                 'auto_spende' => $o->auto_spende,
@@ -37,6 +38,8 @@ class OrganisationController extends Controller
                 'schrift_titel' => $d->datei('schrift_titel') ? basename($d->schrift_titel) : null,
                 'schrift_text' => $d->datei('schrift_text') ? basename($d->schrift_text) : null,
             ],
+            'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get()
+                ->map(fn (Unterzeichnende $u) => ['id' => $u->id, 'name' => $u->name, 'funktion' => $u->funktion ?? '', 'bild' => $u->bildDataUri()]),
             'bereit' => $o->kannZahlteilErstellen(),
             'laender' => Kontakt::LAENDER,
         ]);
@@ -58,8 +61,6 @@ class OrganisationController extends Controller
             'uid' => ['nullable', 'string', 'max:20'],
             'iban' => ['nullable', new GueltigeIban],
             'qr_iban' => ['nullable', new GueltigeIban],
-            'unterschrift_name' => ['nullable', 'string', 'max:100'],
-            'unterschrift_funktion' => ['nullable', 'string', 'max:100'],
             'mail_limit_stunde' => ['sometimes', 'required', 'integer', 'between:1,5000'],
         ], [], ['qr_iban' => 'QR-IBAN', 'mail_limit_stunde' => 'Mails pro Stunde']);
 

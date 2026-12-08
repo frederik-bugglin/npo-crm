@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Kontakt;
 use App\Models\Organisation;
+use App\Models\Unterzeichnende;
 use App\Models\Vorlage;
 use App\Services\Dokument;
 use App\Services\QrRechnung;
@@ -12,6 +13,7 @@ use App\Support\StandardVorlagen;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -45,6 +47,9 @@ class VorlageController extends Controller
             'vorlage' => ['betreff' => $v->betreff, 'text' => $v->text],
             'angepasst' => $v->exists,
             'platzhalter' => array_merge(StandardVorlagen::PLATZHALTER_ALLGEMEIN, StandardVorlagen::ARTEN[$art]['platzhalter']),
+            'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get(['id', 'name', 'funktion']),
+            'gewaehlt' => Unterzeichnende::fuer($art)->pluck('id'),
+            'maxUnterzeichnende' => Unterzeichnende::MAX_JE_BRIEF,
         ]);
     }
 
@@ -54,8 +59,17 @@ class VorlageController extends Controller
         $daten = $request->validate([
             'betreff' => ['required', 'string', 'max:200'],
             'text' => ['required', 'string', 'max:5000'],
-        ]);
-        Vorlage::updateOrCreate(['organisation_id' => Organisation::aktuelleId(), 'art' => $art, 'sprache' => 'de'], $daten);
+            'unterzeichnende' => ['array', 'max:'.Unterzeichnende::MAX_JE_BRIEF],
+            'unterzeichnende.*' => ['integer', Rule::exists('unterzeichnende', 'id')->where('organisation_id', Organisation::aktuelleId())],
+        ], ['unterzeichnende.max' => 'Wähle höchstens '.Unterzeichnende::MAX_JE_BRIEF.' Personen, mehr Unterschriften haben unter einem Brief keinen Platz.'], ['unterzeichnende' => 'Unterschrift']);
+        $o = Organisation::aktuelle();
+        $o->update(['unterschriften' => [...($o->unterschriften ?? []), $art => array_map('intval', $daten['unterzeichnende'] ?? [])]]);
+        unset($daten['unterzeichnende']);
+        // Changing only the signers keeps the built-in text, so later improvements to it still apply.
+        $aktuell = Vorlage::fuer($art);
+        if ($aktuell->exists || $aktuell->betreff !== $daten['betreff'] || $aktuell->text !== $daten['text']) {
+            Vorlage::updateOrCreate(['organisation_id' => $o->id, 'art' => $art, 'sprache' => 'de'], $daten);
+        }
 
         return back()->with('status', 'Vorlage gespeichert.');
     }
@@ -93,7 +107,15 @@ class VorlageController extends Controller
             }
         }
 
+        // The preview shows the signers currently ticked in the form, saved or not.
+        $ids = array_map('intval', (array) $request->input('unterzeichnende', []));
+        $personen = $request->has('unterzeichnende')
+            ? Unterzeichnende::whereIn('id', $ids)->orderBy('reihenfolge')->orderBy('id')->take(Unterzeichnende::MAX_JE_BRIEF)->get()
+            : Unterzeichnende::fuer($art, $o);
+
         $pdf = $dokument->brief($o, [
+            'art' => $art,
+            'unterschriften' => Unterzeichnende::fuerBrief($personen),
             'empfaenger' => $beispiel->adresszeilen($o->land),
             'betreff' => $betreff,
             'absaetze' => Vorlage::absaetze($text),

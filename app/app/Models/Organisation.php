@@ -17,12 +17,12 @@ class Organisation extends Model
 
     protected $fillable = [
         'name', 'land', 'waehrung', 'adresszusatz', 'strasse', 'plz', 'ort', 'email', 'telefon', 'website', 'uid',
-        'iban', 'qr_iban', 'unterschrift_name', 'unterschrift_funktion', 'erscheinungsbild', 'auto_spende', 'mail_limit_stunde',
+        'iban', 'qr_iban', 'unterschriften', 'erscheinungsbild', 'auto_spende', 'mail_limit_stunde',
     ];
 
     protected function casts(): array
     {
-        return ['erscheinungsbild' => 'array', 'auto_spende' => 'boolean'];
+        return ['erscheinungsbild' => 'array', 'unterschriften' => 'array', 'auto_spende' => 'boolean'];
     }
 
     protected static function booted(): void

@@ -20,7 +20,6 @@ final class StandardVorlagen
         'name' => 'Vor- und Nachname oder Name der Organisation',
         'organisation' => 'Name eures Vereins',
         'datum' => 'Datum des Dokuments',
-        'unterschrift' => 'Name der unterzeichnenden Person',
     ];
 
     public const ARTEN = [
@@ -59,27 +58,27 @@ final class StandardVorlagen
     private const TEXTE = [
         'beitragsrechnung' => [
             'betreff' => 'Mitgliederbeitrag {jahr}',
-            'text' => "{anrede_du}\n\nHerzlichen Dank, dass du {organisation} als {mitgliedschaft} unterstützt. Für das Jahr {jahr} beträgt dein Beitrag CHF {betrag}.\n\nBitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten. Hast du bereits bezahlt, ist dieses Schreiben erledigt.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nHerzlichen Dank, dass du {organisation} als {mitgliedschaft} unterstützt. Für das Jahr {jahr} beträgt dein Beitrag CHF {betrag}.\n\nBitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten. Hast du bereits bezahlt, ist dieses Schreiben erledigt.\n\nFreundliche Grüsse",
         ],
         'mahnung' => [
             'betreff' => 'Erinnerung: Mitgliederbeitrag {jahr}',
-            'text' => "{anrede_du}\n\nVielleicht ist es untergegangen: Dein Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nHat sich deine Zahlung mit diesem Schreiben gekreuzt, betrachte es als erledigt. Bei Fragen melde dich gern.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nVielleicht ist es untergegangen: Dein Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nHat sich deine Zahlung mit diesem Schreiben gekreuzt, betrachte es als erledigt. Bei Fragen melde dich gern.\n\nFreundliche Grüsse",
         ],
         'spendenbescheinigung' => [
             'betreff' => 'Spendenbescheinigung {jahr}',
-            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.\n\nFreundliche Grüsse",
         ],
         'dankesbrief' => [
             'betreff' => 'Herzlichen Dank für deine Spende',
-            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Spende von CHF {betrag} vom {spendendatum}. Sie hilft uns sehr.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Spende von CHF {betrag} vom {spendendatum}. Sie hilft uns sehr.\n\nFreundliche Grüsse",
         ],
         'selbstpflege' => [
             'betreff' => 'Stimmen deine Angaben noch?',
-            'text' => "{anrede_du}\n\nDamit Rechnungen und Bescheinigungen richtig ankommen, bitten wir dich, deine Adresse und E-Mail kurz zu prüfen. Das dauert eine Minute:\n\n{link}\n\nOhne Internet? Ruf uns an oder schreib uns, dann übernehmen wir das. Bitte bis {frist}.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nDamit Rechnungen und Bescheinigungen richtig ankommen, bitten wir dich, deine Adresse und E-Mail kurz zu prüfen. Das dauert eine Minute:\n\n{link}\n\nOhne Internet? Ruf uns an oder schreib uns, dann übernehmen wir das. Bitte bis {frist}.\n\nFreundliche Grüsse",
         ],
         'brief' => [
             'betreff' => 'Einzahlungsschein',
-            'text' => "{anrede_du}\n\nUnten findest du einen Einzahlungsschein für deine Zahlung an {organisation}. Herzlichen Dank.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nUnten findest du einen Einzahlungsschein für deine Zahlung an {organisation}. Herzlichen Dank.\n\nFreundliche Grüsse",
         ],
     ];
 
@@ -96,7 +95,6 @@ final class StandardVorlagen
         return [
             'organisation' => $o->name,
             'datum' => now()->format('d.m.Y'),
-            'unterschrift' => trim(($o->unterschrift_name ?? '')."\n".($o->unterschrift_funktion ?? '')) ?: $o->name,
         ];
     }
 

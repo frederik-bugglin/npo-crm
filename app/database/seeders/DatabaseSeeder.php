@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\Rolle;
 use App\Models\Organisation;
+use App\Models\Unterzeichnende;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -18,9 +19,11 @@ class DatabaseSeeder extends Seeder
         // Sample data only; the IBAN is the public example account from the SIX implementation guidelines.
         $organisation = Organisation::firstOrCreate(['name' => 'Musikverein Harmonie'], [
             'land' => 'CH', 'waehrung' => 'CHF', 'strasse' => 'Dorfstrasse 12', 'plz' => '3000', 'ort' => 'Bern',
-            'email' => 'kasse@example.org', 'iban' => 'CH9300762011623852957', 'unterschrift_name' => 'Petra Muster', 'unterschrift_funktion' => 'Kassierin',
+            'email' => 'kasse@example.org', 'iban' => 'CH9300762011623852957',
         ]);
         Organisation::setzeAktuelle($organisation);
+        Unterzeichnende::firstOrCreate(['name' => 'Petra Muster'], ['funktion' => 'Kassierin', 'reihenfolge' => 1]);
+        Unterzeichnende::firstOrCreate(['name' => 'Urs Beispiel'], ['funktion' => 'Präsident', 'reihenfolge' => 2]);
 
         $benutzer = [
             ['test@example.com', 'Test Administration', Rolle::Administration],

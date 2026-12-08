@@ -11,6 +11,7 @@ use App\Http\Controllers\MitgliedschaftstypController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProtokollController;
 use App\Http\Controllers\SpendeController;
+use App\Http\Controllers\UnterzeichnendeController;
 use App\Http\Controllers\VersandController;
 use App\Http\Controllers\VorlageController;
 use App\Http\Controllers\ZahlungController;
@@ -94,6 +95,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('organisation', [OrganisationController::class, 'edit'])->name('organisation.edit');
         Route::put('organisation', [OrganisationController::class, 'update'])->name('organisation.update');
         Route::post('organisation/erscheinungsbild', [OrganisationController::class, 'design'])->name('organisation.design');
+        Route::post('unterzeichnende', [UnterzeichnendeController::class, 'store'])->name('unterzeichnende.store');
+        Route::post('unterzeichnende/{unterzeichnende}', [UnterzeichnendeController::class, 'update'])->name('unterzeichnende.update');
+        Route::delete('unterzeichnende/{unterzeichnende}', [UnterzeichnendeController::class, 'destroy'])->name('unterzeichnende.destroy');
 
         Route::get('vorlagen', [VorlageController::class, 'index'])->name('vorlagen.index');
         Route::get('vorlagen/{art}', [VorlageController::class, 'edit'])->name('vorlagen.edit');
