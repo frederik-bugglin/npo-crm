@@ -138,9 +138,9 @@ Abgleich und Prüfliste folgen demselben Prinzip wie die Selbstpflege: Das Syste
 
 ### Betrieb
 
-- **Installation:** Web-Installer (Datenbank-Zugang, erster Admin, Cron-Hinweis).
+- **Installation:** Web-Installer (Datenbank-Zugang, erster Admin, Cron-Hinweis). Geschützt durch einen Code, den nur lesen kann, wer per FTP Zugriff auf den Server hat. Die `.env` entsteht erst am Schluss und wird nie überschrieben.
 - **Updates:** neues Paket per FTP hochladen, danach laufen die Datenbank-Migrationen über die Weboberfläche in einzelnen Schritten, vorher automatisch ein Backup der Datenbank.
-- **Backup:** Export der Datenbank und der Dateien, in Häppchen über die Warteschlange und fortsetzbar, damit auch wachsende Dateibestände innerhalb der PHP-Limits gesichert werden. Auslösbar über die Weboberfläche, optional regelmässig per Cron, abgelegt ausserhalb des öffentlichen Webordners.
+- **Backup:** Export der Datenbank (Tabellen als JSON-Zeilen) und der Dateien in ein Zip, in Häppchen und fortsetzbar, damit auch wachsende Dateibestände innerhalb der PHP-Limits gesichert werden. Auslösbar über die Weboberfläche, optional regelmässig per Cron, abgelegt ausserhalb des öffentlichen Webordners.
 - **Versand:** Mails und PDFs laufen über die Warteschlange (Versandauftrag) in Häppchen per Cron, mit einstellbarem Limit pro Stunde. Der Fortschritt ist sichtbar, fehlgeschlagene Mails lassen sich erneut senden. Rückläufer, die erst später eintreffen, markiert die Kassierin am Kontakt als ungültig. Beim nächsten Lauf geht dieser Kontakt per Post.
 
 ### Bewusst nicht in v1

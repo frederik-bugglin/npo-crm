@@ -33,6 +33,23 @@ npo-crm führt durch das Vereinsjahr und übernimmt diese Arbeiten:
 - **Barrierefrei:** WCAG 2.2 AA.
 - **Mobil:** funktioniert vollständig auf dem Smartphone, nicht nur am Computer.
 
+## Installation
+
+npo-crm läuft auf normalem Webhosting mit PHP, ohne Shell-Zugang.
+
+**Voraussetzungen:** PHP 8.2 oder neuer mit den üblichen Erweiterungen (u.a. gd, zip, mbstring, pdo_mysql), eine leere MySQL- oder MariaDB-Datenbank. Der Installer prüft alles und sagt, was fehlt.
+
+1. Das Paket `npo-crm-<version>.zip` von der Release-Seite herunterladen und entpacken.
+2. Den Ordner `npo-crm` per FTP hochladen. Den Webordner (Document Root) im Kundenbereich des Hosters auf `npo-crm/public` stellen. Geht das nicht, leitet die mitgelieferte `.htaccess` alles dorthin weiter.
+3. Die Adresse im Browser öffnen. Der Installer verlangt einen Code aus der Datei `storage/app/installationscode.txt` (per FTP lesbar), damit niemand sonst die Installation übernehmen kann.
+4. Datenbank, Organisation und ersten Zugang eintragen. Zum Schluss zeigt der Installer, wie der Cron eingerichtet wird: als Befehl oder als Webadresse, je nach Hoster.
+
+**Update:** Das neue Paket per FTP über die bestehenden Dateien laden (`.env` und `storage/` bleiben). Beim nächsten Aufruf führt npo-crm die Administration durch das Update: zuerst eine Sicherung der Datenbank, dann die Anpassungen Schritt für Schritt.
+
+**Sicherungen:** Unter «Sicherungen» entsteht ein Zip mit Datenbank und hochgeladenen Dateien, standardmässig auch jeden Sonntag automatisch. Herunterladen und an einem zweiten Ort aufbewahren. Das Einspielen einer Sicherung über die Weboberfläche folgt in einer späteren Version, das Format (Tabellen als JSON-Zeilen) ist dafür ausgelegt.
+
+**Paket selbst bauen:** `scripts/release.sh` (braucht Composer, Node und zip).
+
 ## Mehr dazu
 
 Das ganze Konzept mit Roadmap, Datenmodell und offenen Fragen steht in [docs/designs/npo-crm-fundament.md](docs/designs/npo-crm-fundament.md).
