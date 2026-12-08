@@ -3,6 +3,7 @@
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\KeinReferer;
 use App\Http\Middleware\VertrauenswuerdigeProxies;
+use App\Http\Middleware\ZurInstallation;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->replace(TrustProxies::class, VertrauenswuerdigeProxies::class);
+        $middleware->prepend(ZurInstallation::class);
 
         $middleware->alias(['kein-referer' => KeinReferer::class]);
 

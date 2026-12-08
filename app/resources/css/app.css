@@ -3,6 +3,7 @@
 @plugin 'tailwindcss-animate';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../views/installation';
 
 @custom-variant dark (&:is(.dark *));
 

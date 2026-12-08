@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Betrieb\InstallationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
@@ -16,3 +17,6 @@ Route::get('cron/{token}', function (Request $request, string $token) {
 
     return response(trim(Artisan::output()) ?: 'ok', 200, ['Content-Type' => 'text/plain; charset=utf-8']);
 })->middleware('throttle:10,1');
+
+Route::get('installieren', [InstallationController::class, 'show']);
+Route::post('installieren', [InstallationController::class, 'store']);
