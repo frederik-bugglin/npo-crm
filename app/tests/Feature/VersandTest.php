@@ -131,7 +131,7 @@ class VersandTest extends TestCase
 
     public function test_a_corrected_address_clears_the_mark_and_sends_bounced_letters_by_mail_again(): void
     {
-        $r = $this->rechnung(['email' => 'alt@example.org', 'typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster']);
+        $r = $this->rechnung(['email' => 'alt@example.org', 'typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster', 'land' => 'CH']);
         $this->post('/beitraege/versenden', ['jahr' => 2026]);
         $this->post('/versand/senden');
         $this->post('/versand/'.Sendung::first()->id.'/ruecklaeufer');
@@ -152,7 +152,7 @@ class VersandTest extends TestCase
 
     public function test_keeping_the_address_keeps_the_mark_and_the_printed_letter(): void
     {
-        $r = $this->rechnung(['email' => 'alt@example.org', 'typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster']);
+        $r = $this->rechnung(['email' => 'alt@example.org', 'typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster', 'land' => 'CH']);
         $this->post('/beitraege/versenden', ['jahr' => 2026]);
         $this->post('/versand/senden');
         $this->post('/versand/'.Sendung::first()->id.'/ruecklaeufer');
