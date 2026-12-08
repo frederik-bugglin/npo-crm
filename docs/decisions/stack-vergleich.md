@@ -79,7 +79,8 @@ Django scheidet unter der Leitplanke praktisch aus. Laravel löst Betrieb ohne S
 
 **Laravel ist bestätigt.** Die Probeinstallation in `deploy/shared-hosting-sim/` (Apache, PHP, MariaDB, keine Shell) hat gezeigt:
 
-- Das Release-Paket läuft mit hochgeladenen Dateien allein, ohne Composer, Node oder Shell auf dem Server.
+- Das Release-Paket läuft mit hochgeladenen Dateien allein, ohne Composer, Node oder Shell auf dem Server. Der Upload per SFTP mit einem Benutzer ohne Shell dauerte für rund 9600 Dateien (85 MB) im lokalen Netz 42 Sekunden.
+- Ein Update funktioniert wie beim Hoster: neue Version per SFTP über die alte laden, danach führt die Seite die Verwalterin durch Sicherung und Migration.
 - Der Web-Installer richtet Datenbank, Organisation und ersten Zugang ein und schreibt die `.env`. Er muss ausserhalb der Session-Middleware liegen, weil die Tabellen dafür erst dabei entstehen.
 - Cron läuft auch als Aufruf einer Webadresse. Versand, Sicherungen und Aufräumarbeiten kommen damit ohne Warteschlangen-Dienst aus.
 - Sicherungen und Updates laufen in kleinen Schritten über den Browser und bleiben so unter dem Zeitlimit.
@@ -89,5 +90,4 @@ Django scheidet unter der Leitplanke praktisch aus. Laravel löst Betrieb ohne S
 Noch offen:
 
 1. **Barrierefreiheit von Hand:** Tastatur, Screenreader, Zoom auf 200 %
-2. **Upload mit einem SFTP-Programm** und ein Update mit neuer Migration auf der Probeinstallation (das Update ist bisher automatisch getestet)
-3. **Ein echtes Hosting-Konto:** die Probeinstallation einmal bei einem Schweizer Hoster wiederholen
+2. **Ein echtes Hosting-Konto:** die Probeinstallation einmal bei einem Schweizer Hoster wiederholen
