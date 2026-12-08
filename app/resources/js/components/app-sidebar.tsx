@@ -69,25 +69,30 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href="/dashboard" prefetch>
-                                <AppLogo />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarHeader>
+            {/* One landmark for logo and menu, so screen reader users can jump to the navigation. */}
+            <nav aria-label="Hauptnavigation" className="flex min-h-0 flex-1 flex-col">
+                <SidebarHeader>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton size="lg" asChild>
+                                <Link href="/dashboard" prefetch>
+                                    <AppLogo />
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarHeader>
 
-            <SidebarContent>
-                <NavMain items={eintraege} />
-            </SidebarContent>
+                <SidebarContent>
+                    <NavMain items={eintraege} />
+                </SidebarContent>
+            </nav>
 
             <SidebarFooter>
                 <NavFooter items={footerNavItems} className="mt-auto" />
-                <NavUser />
+                <div role="region" aria-label="Benutzerkonto">
+                    <NavUser />
+                </div>
             </SidebarFooter>
         </Sidebar>
     );

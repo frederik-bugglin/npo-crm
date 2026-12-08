@@ -149,12 +149,13 @@ export function Unterzeichnende({ personen }: { personen: Person[] }) {
                                     type="button"
                                     onClick={() => setOffen(p.id)}
                                     className="hover:bg-accent focus-visible:ring-ring flex w-full items-center gap-4 rounded-lg border p-3 text-left focus-visible:ring-2 focus-visible:outline-none"
-                                    aria-label={`${p.name} bearbeiten`}
                                 >
                                     {p.foto && <img src={p.foto} alt="" className="size-12 shrink-0 rounded-full" />}
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate font-medium">{p.name}</span>
                                         {p.funktion && <span className="text-muted-foreground block truncate text-sm">{p.funktion}</span>}
+                                        {/* Visible text first, so voice control finds the card by the name it shows. */}
+                                        <span className="sr-only">, bearbeiten</span>
                                     </span>
                                     <span className="flex h-10 w-16 shrink-0 items-center justify-center rounded bg-white sm:h-12 sm:w-24">
                                         {p.bild ? (
