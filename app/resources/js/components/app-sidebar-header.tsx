@@ -11,7 +11,7 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
             <div className="flex items-center gap-2">
                 <SidebarTrigger className="-ml-1" />
                 {/* On phones the club name stands in for the breadcrumbs, which the page title repeats anyway. */}
-                {verein && <span className="truncate text-sm font-semibold [font-stretch:112%] md:hidden">{verein}</span>}
+                {verein && <span className="truncate text-sm font-semibold md:hidden">{verein}</span>}
                 <div className="hidden md:block">
                     <Breadcrumbs breadcrumbs={breadcrumbs} />
                 </div>

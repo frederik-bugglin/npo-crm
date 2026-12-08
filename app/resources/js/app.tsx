@@ -1,5 +1,5 @@
-// Mona Sans with weight and width axes, served with the app (no third-party font CDN, revDSG).
-import '@fontsource-variable/mona-sans/wdth.css';
+// Geist with its weight axis, served with the app (no third-party font CDN, revDSG).
+import '@fontsource-variable/geist/wght.css';
 import '../css/app.css';
 
 import { createInertiaApp } from '@inertiajs/react';

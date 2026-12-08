@@ -8,15 +8,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Type roles: one family, three heading steps. Width carries the hierarchy as much as size. */
+/* Type roles: one family, three heading steps. */
 /* One field shape for inputs, selects and textareas: same height, indent and type size.
-   16 px on phones keeps iOS from zooming in; 44 px keeps the touch target. */
+   Compact like the Rhea style on desktop; on phones 40 px high and 16 px text, so iOS does not zoom. */
 @utility feld {
     display: block;
     width: 100%;
     min-width: 0;
-    height: 2.75rem;
-    padding-inline: 0.75rem;
+    height: 2.5rem;
+    padding-inline: 0.625rem;
     border: 1px solid var(--input);
     border-radius: var(--radius-md);
     background: var(--background);
@@ -24,7 +24,7 @@
     font-size: 1rem;
     line-height: 1.5;
     @media (width >= 48rem) {
-        height: 2.5rem;
+        height: 2rem;
         font-size: 0.875rem;
     }
 }
@@ -34,7 +34,6 @@
     line-height: 1.08;
     font-weight: 600;
     letter-spacing: -0.02em;
-    font-stretch: 125%;
     text-wrap: balance;
     @media (width >= 40rem) {
         font-size: 1.875rem;
@@ -45,7 +44,6 @@
     font-size: 1.125rem;
     line-height: 1.2;
     font-weight: 600;
-    font-stretch: 115%;
     text-wrap: balance;
 }
 
@@ -57,8 +55,7 @@
 }
 
 @theme {
-    --font-sans:
-        'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: max(0px, calc(var(--radius) - 2px));
@@ -224,12 +221,11 @@
         scrollbar-color: var(--foreground) var(--background);
     }
 
-    /* Hints stay black but thin and narrow, so they never read like a typed value. */
+    /* Hints stay black but thin, so they never read like a typed value. */
     ::placeholder {
         color: var(--foreground);
         opacity: 1;
         font-weight: 300;
-        font-stretch: 87.5%;
     }
 
     /* Running text keeps a readable measure and avoids lone last words. */
@@ -257,8 +253,8 @@
         appearance: none;
         display: inline-grid;
         place-content: center;
-        width: 1.25rem;
-        height: 1.25rem;
+        width: 1rem;
+        height: 1rem;
         margin: 0;
         border: 1px solid var(--foreground);
         background: var(--background);
@@ -269,16 +265,16 @@
     }
     input[type='checkbox']::before {
         content: '';
-        width: 0.75rem;
-        height: 0.75rem;
+        width: 0.625rem;
+        height: 0.625rem;
         background: var(--background);
         clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
         transform: scale(0);
     }
     input[type='radio']::before {
         content: '';
-        width: 0.625rem;
-        height: 0.625rem;
+        width: 0.5rem;
+        height: 0.5rem;
         border-radius: 9999px;
         background: var(--foreground);
         transform: scale(0);

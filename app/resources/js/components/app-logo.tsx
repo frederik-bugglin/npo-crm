@@ -6,7 +6,7 @@ export default function AppLogo() {
 
     return (
         <div className="grid flex-1 text-left">
-            <span className="truncate text-sm leading-tight font-semibold [font-stretch:112%]">{verein || 'npo-crm'}</span>
+            <span className="truncate text-sm leading-tight font-semibold">{verein || 'npo-crm'}</span>
         </div>
     );
 }
