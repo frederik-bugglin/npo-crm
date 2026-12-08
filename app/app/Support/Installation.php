@@ -125,6 +125,9 @@ class Installation
             app()->forgetInstance('encrypter');
         }
 
+        // A fresh database is up to date: no update pending.
+        @file_put_contents($this->ordner.'/schema-version.txt', config('app.version')."\n", LOCK_EX);
+
         $cronToken = Str::random(40);
         $this->schreibeEnv($d, $verbindung, $schluessel, $cronToken, $url);
 

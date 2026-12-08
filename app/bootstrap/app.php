@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AktualisierungAusstehend;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\KeinReferer;
 use App\Http\Middleware\VertrauenswuerdigeProxies;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['kein-referer' => KeinReferer::class]);
 
         $middleware->web(append: [
+            AktualisierungAusstehend::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

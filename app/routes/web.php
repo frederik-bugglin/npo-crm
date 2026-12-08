@@ -3,6 +3,7 @@
 use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeitragController;
 use App\Http\Controllers\BescheinigungController;
+use App\Http\Controllers\Betrieb\AktualisierungController;
 use App\Http\Controllers\Betrieb\SicherungController;
 use App\Http\Controllers\BeziehungController;
 use App\Http\Controllers\DatenschutzController;
@@ -125,6 +126,12 @@ Route::middleware(['auth'])->group(function () {
         Route::post('versand/{sendung}/ruecklaeufer', [VersandController::class, 'ruecklaeufer'])->name('versand.ruecklaeufer');
 
         // Moving in creates many contacts at once, so it is for administrators.
+        Route::middleware('can:verwalten')->group(function () {
+            Route::get('aktualisieren', [AktualisierungController::class, 'show'])->name('aktualisieren.show');
+            Route::post('aktualisieren', [AktualisierungController::class, 'start'])->name('aktualisieren.start');
+            Route::post('aktualisieren/weiter', [AktualisierungController::class, 'weiter'])->name('aktualisieren.weiter');
+        });
+
         // A backup holds the whole installation, so only the administration of a single-organisation installation may make one.
         Route::middleware('can:sichern')->group(function () {
             Route::get('sicherungen', [SicherungController::class, 'index'])->name('sicherungen.index');

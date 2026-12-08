@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Betrieb\InstallationController;
+use App\Support\Aktualisierung;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
@@ -12,6 +13,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('cron/{token}', function (Request $request, string $token) {
     $soll = (string) config('app.cron_token');
     abort_if($soll === '' || ! hash_equals($soll, $token), 404);
+
+    // Tasks of the new files would fail on the old database.
+    if (app(Aktualisierung::class)->noetig()) {
+        return response('Update ausstehend', 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+    }
 
     Artisan::call('schedule:run');
 
