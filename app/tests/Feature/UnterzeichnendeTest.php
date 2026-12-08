@@ -132,4 +132,54 @@ class UnterzeichnendeTest extends TestCase
         $this->assertStringStartsWith('%PDF', $pdf);
         $this->assertStringContainsString('/Subtype /Image', $pdf);
     }
+
+    public function test_photo_is_stored_as_centred_square(): void
+    {
+        $this->post('/unterzeichnende', ['name' => 'Petra Muster', 'foto' => UploadedFile::fake()->image('portraet.jpg', 600, 900)])
+            ->assertSessionHasNoErrors();
+
+        $petra = Unterzeichnende::first();
+        [$w, $h] = getimagesizefromstring(Storage::disk('local')->get($petra->foto));
+        $this->assertSame([400, 400], [$w, $h]);
+        $this->assertStringStartsWith('data:image/png;base64,', $petra->fotoDataUri(true));
+        $this->assertStringStartsWith('data:image/jpeg;base64,', $petra->fotoDataUri());
+    }
+
+    public function test_photo_can_be_removed(): void
+    {
+        $this->post('/unterzeichnende', ['name' => 'Petra', 'foto' => UploadedFile::fake()->image('p.png', 300, 300)]);
+        $petra = Unterzeichnende::first();
+        $alt = $petra->foto;
+
+        $this->post("/unterzeichnende/{$petra->id}", ['name' => 'Petra', 'foto_entfernen' => true])->assertSessionHasNoErrors();
+
+        $this->assertNull($petra->fresh()->foto);
+        Storage::disk('local')->assertMissing($alt);
+    }
+
+    public function test_photo_place_is_chosen_per_kind_of_letter_and_appears_in_the_pdf(): void
+    {
+        $this->post('/unterzeichnende', ['name' => 'Petra Muster', 'foto' => UploadedFile::fake()->image('p.jpg', 500, 500)]);
+        $petra = Unterzeichnende::first();
+        $standard = Vorlage::fuer('dankesbrief');
+        $this->put('/vorlagen/dankesbrief', ['betreff' => $standard->betreff, 'text' => $standard->text, 'unterzeichnende' => [$petra->id], 'foto_platz' => 'rand'])
+            ->assertSessionHasNoErrors();
+
+        Organisation::setzeAktuelle($this->user->organisation->fresh());
+        $this->assertSame('rand', Unterzeichnende::fotoPlatz('dankesbrief'));
+        $this->assertSame('keins', Unterzeichnende::fotoPlatz('beitragsrechnung'));
+
+        $dokument = app(Dokument::class);
+        $brief = ['empfaenger' => ['Anna Muster'], 'betreff' => 'Danke', 'absaetze' => ['Hallo']];
+        $mit = $dokument->brief($this->user->organisation->fresh(), [...$brief, 'art' => 'dankesbrief']);
+        $ohne = $dokument->brief($this->user->organisation->fresh(), [...$brief, 'art' => 'beitragsrechnung']);
+        $this->assertGreaterThan(substr_count($ohne, '/Subtype /Image'), substr_count($mit, '/Subtype /Image'));
+    }
+
+    public function test_unknown_photo_place_is_rejected(): void
+    {
+        $standard = Vorlage::fuer('brief');
+        $this->put('/vorlagen/brief', ['betreff' => $standard->betreff, 'text' => $standard->text, 'foto_platz' => 'oben'])
+            ->assertSessionHasErrors('foto_platz');
+    }
 }

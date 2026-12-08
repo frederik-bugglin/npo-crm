@@ -39,7 +39,7 @@ class OrganisationController extends Controller
                 'schrift_text' => $d->datei('schrift_text') ? basename($d->schrift_text) : null,
             ],
             'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get()
-                ->map(fn (Unterzeichnende $u) => ['id' => $u->id, 'name' => $u->name, 'funktion' => $u->funktion ?? '', 'bild' => $u->bildDataUri()]),
+                ->map(fn (Unterzeichnende $u) => ['id' => $u->id, 'name' => $u->name, 'funktion' => $u->funktion ?? '', 'bild' => $u->bildDataUri(), 'foto' => $u->fotoDataUri(true)]),
             'bereit' => $o->kannZahlteilErstellen(),
             'laender' => Kontakt::LAENDER,
         ]);

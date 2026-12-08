@@ -33,6 +33,13 @@
     .unterschriften img { max-height: 12mm; max-width: 50mm; display: block; margin-bottom: 1mm; }
     .unterschriften .ohne-bild { height: 4mm; }
     .unterschriften .funktion { color: #555; }
+    .unterschriften .person { border-collapse: collapse; }
+    .unterschriften .person td { width: auto; padding: 0; vertical-align: bottom; }
+    .unterschriften td.portraet { width: 16mm; }
+    .unterschriften td.portraet img { width: 13mm; height: 13mm; max-height: none; max-width: none; margin: 0 3mm 0 0; }
+    .randfotos { float: right; width: 24mm; margin: 0 0 2mm 6mm; text-align: center; font-size: 8pt; color: #555; }
+    .randfotos img { width: 24mm; height: 24mm; display: block; }
+    .randname { margin: 1mm 0 3mm; }
     h1 { font-family: {!! $titelSchrift ? "'Titel', " : '' !!}Helvetica, Arial, sans-serif; font-size: 13pt; font-weight: bold; color: {{ $design->farbe }}; margin: 0 0 5mm; }
     p { margin: 0 0 3.5mm; }
     .fusszeile { position: absolute; bottom: 8mm; left: {{ $rand + 5 }}mm; right: {{ $rand }}mm; font-size: 7.5pt; color: #666; border-top: 0.2mm solid #ccc; padding-top: 1.5mm; }
@@ -67,6 +74,15 @@
         <div class="inhalt">
             <div class="datum">{{ $organisation->ort ? $organisation->ort.', ' : '' }}{{ $brief['datum'] }}</div>
             <h1>{{ $brief['betreff'] }}</h1>
+            @php($randFotos = $brief['foto_platz'] === 'rand' ? array_filter($brief['unterschriften'], fn ($u) => $u['foto']) : [])
+            @if ($randFotos)
+                <div class="randfotos">
+                    @foreach ($randFotos as $u)
+                        <img src="{{ $u['foto'] }}" alt="">
+                        <div class="randname">{{ $u['name'] }}</div>
+                    @endforeach
+                </div>
+            @endif
             @foreach ($brief['absaetze'] as $absatz)
                 <p>{!! nl2br(e($absatz)) !!}</p>
             @endforeach
@@ -78,15 +94,23 @@
                     <tr>
                         @foreach ($brief['unterschriften'] as $u)
                             <td>
-                                @if ($u['bild'])
-                                    <img src="{{ $u['bild'] }}" alt="">
-                                @else
-                                    <div class="ohne-bild"></div>
-                                @endif
-                                <div>{{ $u['name'] }}</div>
-                                @if ($u['funktion'])
-                                    <div class="funktion">{{ $u['funktion'] }}</div>
-                                @endif
+                                @php($portraet = $brief['foto_platz'] === 'unterschrift' ? $u['foto'] : null)
+                                <table class="person"><tr>
+                                    @if ($portraet)
+                                        <td class="portraet"><img src="{{ $portraet }}" alt=""></td>
+                                    @endif
+                                    <td>
+                                        @if ($u['bild'])
+                                            <img src="{{ $u['bild'] }}" alt="">
+                                        @else
+                                            <div class="ohne-bild"></div>
+                                        @endif
+                                        <div>{{ $u['name'] }}</div>
+                                        @if ($u['funktion'])
+                                            <div class="funktion">{{ $u['funktion'] }}</div>
+                                        @endif
+                                    </td>
+                                </tr></table>
                             </td>
                         @endforeach
                     </tr>

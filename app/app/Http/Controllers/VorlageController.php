@@ -47,7 +47,10 @@ class VorlageController extends Controller
             'vorlage' => ['betreff' => $v->betreff, 'text' => $v->text],
             'angepasst' => $v->exists,
             'platzhalter' => array_merge(StandardVorlagen::PLATZHALTER_ALLGEMEIN, StandardVorlagen::ARTEN[$art]['platzhalter']),
-            'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get(['id', 'name', 'funktion']),
+            'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get(['id', 'name', 'funktion', 'foto'])
+                ->map(fn (Unterzeichnende $u) => ['id' => $u->id, 'name' => $u->name, 'funktion' => $u->funktion, 'hat_foto' => (bool) $u->foto]),
+            'fotoPlatz' => Unterzeichnende::fotoPlatz($art),
+            'fotoPlaetze' => Unterzeichnende::FOTO_PLAETZE,
             'gewaehlt' => Unterzeichnende::fuer($art)->pluck('id'),
             'maxUnterzeichnende' => Unterzeichnende::MAX_JE_BRIEF,
         ]);
@@ -61,10 +64,14 @@ class VorlageController extends Controller
             'text' => ['required', 'string', 'max:5000'],
             'unterzeichnende' => ['array', 'max:'.Unterzeichnende::MAX_JE_BRIEF],
             'unterzeichnende.*' => ['integer', Rule::exists('unterzeichnende', 'id')->where('organisation_id', Organisation::aktuelleId())],
+            'foto_platz' => ['sometimes', Rule::in(array_keys(Unterzeichnende::FOTO_PLAETZE))],
         ], ['unterzeichnende.max' => 'Wähle höchstens '.Unterzeichnende::MAX_JE_BRIEF.' Personen, mehr Unterschriften haben unter einem Brief keinen Platz.'], ['unterzeichnende' => 'Unterschrift']);
         $o = Organisation::aktuelle();
-        $o->update(['unterschriften' => [...($o->unterschriften ?? []), $art => array_map('intval', $daten['unterzeichnende'] ?? [])]]);
-        unset($daten['unterzeichnende']);
+        $o->update([
+            'unterschriften' => [...($o->unterschriften ?? []), $art => array_map('intval', $daten['unterzeichnende'] ?? [])],
+            'foto_platz' => [...($o->foto_platz ?? []), $art => $daten['foto_platz'] ?? Unterzeichnende::fotoPlatz($art, $o)],
+        ]);
+        unset($daten['unterzeichnende'], $daten['foto_platz']);
         // Changing only the signers keeps the built-in text, so later improvements to it still apply.
         $aktuell = Vorlage::fuer($art);
         if ($aktuell->exists || $aktuell->betreff !== $daten['betreff'] || $aktuell->text !== $daten['text']) {
@@ -115,7 +122,8 @@ class VorlageController extends Controller
 
         $pdf = $dokument->brief($o, [
             'art' => $art,
-            'unterschriften' => Unterzeichnende::fuerBrief($personen),
+            'foto_platz' => $fotoPlatz = in_array($request->input('foto_platz'), array_keys(Unterzeichnende::FOTO_PLAETZE), true) ? $request->input('foto_platz') : Unterzeichnende::fotoPlatz($art, $o),
+            'unterschriften' => Unterzeichnende::fuerBrief($personen, $fotoPlatz),
             'empfaenger' => $beispiel->adresszeilen($o->land),
             'betreff' => $betreff,
             'absaetze' => Vorlage::absaetze($text),

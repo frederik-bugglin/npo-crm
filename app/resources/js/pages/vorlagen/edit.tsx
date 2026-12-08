@@ -1,5 +1,5 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
-import { Ankreuzfeld, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Ankreuzfeld, Auswahl, Textbereich, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -14,8 +14,10 @@ type Props = {
     vorlage: { betreff: string; text: string };
     angepasst: boolean;
     platzhalter: Record<string, string>;
-    unterzeichnende: { id: number; name: string; funktion: string | null }[];
+    unterzeichnende: { id: number; name: string; funktion: string | null; hat_foto: boolean }[];
     gewaehlt: number[];
+    fotoPlatz: string;
+    fotoPlaetze: Record<string, string>;
     maxUnterzeichnende: number;
 };
 
@@ -33,9 +35,12 @@ export default function VorlageBearbeiten({
     platzhalter,
     unterzeichnende,
     gewaehlt,
+    fotoPlatz,
+    fotoPlaetze,
     maxUnterzeichnende,
 }: Props) {
-    const { data, setData, put, processing, errors } = useForm({ ...vorlage, unterzeichnende: gewaehlt });
+    const { data, setData, put, processing, errors } = useForm({ ...vorlage, unterzeichnende: gewaehlt, foto_platz: fotoPlatz });
+    const mitFoto = unterzeichnende.filter((u) => data.unterzeichnende.includes(u.id) && u.hat_foto).length;
     const waehle = (id: number, an: boolean) =>
         setData('unterzeichnende', an ? [...data.unterzeichnende, id] : data.unterzeichnende.filter((x) => x !== id));
     const [vorschauFehler, setVorschauFehler] = useState('');
@@ -119,6 +124,19 @@ export default function VorlageBearbeiten({
                                 <p id="unterzeichnende-hinweis" className="text-muted-foreground text-sm">
                                     Höchstens {maxUnterzeichnende} Personen. Ohne Auswahl endet der Brief mit dem Vereinsnamen.
                                 </p>
+                                <Auswahl
+                                    id="foto_platz"
+                                    label="Foto im Brief"
+                                    optionen={fotoPlaetze}
+                                    wert={data.foto_platz}
+                                    setze={(w) => setData('foto_platz', w)}
+                                    fehler={errors.foto_platz}
+                                    hinweis={
+                                        data.foto_platz !== 'keins' && mitFoto === 0
+                                            ? 'Keine der gewählten Personen hat ein Foto. Fotos lädst du unter «Organisation» hoch.'
+                                            : 'Zeigt das Foto der unterzeichnenden Personen.'
+                                    }
+                                />
                                 {errors.unterzeichnende && (
                                     <p role="alert" className="text-destructive text-sm">
                                         {errors.unterzeichnende}

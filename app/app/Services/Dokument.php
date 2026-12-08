@@ -30,8 +30,10 @@ class Dokument
      */
     public function mitUnterschriften(array $brief, ?Organisation $organisation = null): array
     {
+        $art = $brief['art'] ?? 'brief';
+        $brief['foto_platz'] ??= Unterzeichnende::fotoPlatz($art, $organisation);
         if (! array_key_exists('unterschriften', $brief)) {
-            $brief['unterschriften'] = Unterzeichnende::fuerBrief(Unterzeichnende::fuer($brief['art'] ?? 'brief', $organisation));
+            $brief['unterschriften'] = Unterzeichnende::fuerBrief(Unterzeichnende::fuer($art, $organisation), $brief['foto_platz']);
         }
 
         return $brief;
