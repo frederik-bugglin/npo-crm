@@ -11,6 +11,8 @@ use App\Http\Controllers\MitgliedschaftController;
 use App\Http\Controllers\MitgliedschaftstypController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProtokollController;
+use App\Http\Controllers\SelbstpflegeController;
+use App\Http\Controllers\SelbstpflegeOeffentlichController;
 use App\Http\Controllers\SpendeController;
 use App\Http\Controllers\UnterzeichnendeController;
 use App\Http\Controllers\VerdankungController;
@@ -22,6 +24,14 @@ use Inertia\Inertia;
 
 // No public start page: the CRM holds personal data, so everything sits behind the login.
 Route::redirect('/', '/dashboard')->name('home');
+
+// Members check their details without an account: only with a personal link or letter code.
+Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
+    Route::get('pruefen', [SelbstpflegeOeffentlichController::class, 'code'])->name('selbstpflege.code');
+    Route::post('pruefen', [SelbstpflegeOeffentlichController::class, 'codePruefen'])->middleware('throttle:10,1');
+    Route::get('p/{token}', [SelbstpflegeOeffentlichController::class, 'show'])->name('selbstpflege.oeffentlich');
+    Route::post('p/{token}', [SelbstpflegeOeffentlichController::class, 'speichern']);
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', fn () => Inertia::render('dashboard'))->name('dashboard');
@@ -81,6 +91,12 @@ Route::middleware(['auth'])->group(function () {
         Route::post('verdankungen/kein-dank', [VerdankungController::class, 'keinDank'])->name('verdankungen.kein-dank');
         Route::post('verdankungen/{kontakt}/persoenlich', [VerdankungController::class, 'persoenlich'])->name('verdankungen.persoenlich');
         Route::get('verdankungen/{kontakt}/vorschau', [VerdankungController::class, 'vorschau'])->name('verdankungen.vorschau');
+        Route::get('selbstpflege', [SelbstpflegeController::class, 'index'])->name('selbstpflege.index');
+        Route::post('selbstpflege/starten', [SelbstpflegeController::class, 'starten'])->name('selbstpflege.starten');
+        Route::post('selbstpflege/alle-uebernehmen', [SelbstpflegeController::class, 'alleUebernehmen'])->name('selbstpflege.alle');
+        Route::post('selbstpflege/{anfrage}/uebernehmen', [SelbstpflegeController::class, 'uebernehmen'])->name('selbstpflege.uebernehmen');
+        Route::post('selbstpflege/{anfrage}/ablehnen', [SelbstpflegeController::class, 'ablehnen'])->name('selbstpflege.ablehnen');
+        Route::get('selbstpflege/{anfrage}/vorschau', [SelbstpflegeController::class, 'vorschau'])->name('selbstpflege.vorschau');
         Route::get('versand', [VersandController::class, 'index'])->name('versand.index');
         Route::post('versand/senden', [VersandController::class, 'senden'])->name('versand.senden');
         Route::get('versand/druck-pdf', [VersandController::class, 'druckPdf'])->name('versand.druck-pdf');

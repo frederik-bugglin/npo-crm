@@ -25,11 +25,16 @@ class BriefMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'mail.brief', with: ['absaetze' => $this->brief['absaetze'], 'unterschriften' => $this->brief['unterschriften'] ?? [], 'organisation' => $this->organisation->name, 'mitZahlteil' => ! empty($this->brief['zahlteil']), 'art' => $this->art]);
+        return new Content(text: 'mail.brief', with: ['absaetze' => $this->brief['mail_absaetze'] ?? $this->brief['absaetze'], 'unterschriften' => $this->brief['unterschriften'] ?? [], 'organisation' => $this->organisation->name, 'mitZahlteil' => ! empty($this->brief['zahlteil']), 'art' => $this->art]);
     }
 
     public function attachments(): array
     {
+        // The check-your-details mail only carries the link; a PDF of the letter would add nothing.
+        if ($this->art === 'selbstpflege') {
+            return [];
+        }
+
         return [Attachment::fromData(fn () => $this->pdf, str($this->brief['betreff'])->slug().'.pdf')->withMime('application/pdf')];
     }
 }

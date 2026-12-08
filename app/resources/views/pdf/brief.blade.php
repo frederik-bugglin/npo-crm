@@ -33,6 +33,10 @@
     .zuwendungen td { padding: 0.8mm 1.5mm 0.8mm 0; border-bottom: 0.1mm solid #ccc; }
     .zuwendungen tfoot td { font-weight: bold; border-bottom: 0; border-top: 0.3mm solid #333; }
     .zuwendungen .betrag { text-align: right; white-space: nowrap; }
+    .selbstpflege { margin: 1mm 0 4mm; border-collapse: collapse; }
+    .selbstpflege td { vertical-align: middle; padding: 0 4mm 0 0; }
+    .selbstpflege .qr img { width: 28mm; height: 28mm; display: block; }
+    .selbstpflege .code { font-size: 14pt; letter-spacing: 1mm; margin-top: 2mm; font-weight: bold; }
     .kleingedruckt { font-size: 8pt; color: #444; }
     .unterschriften { margin-top: 2mm; border-collapse: collapse; }
     .unterschriften td { width: 60mm; padding: 0 8mm 0 0; vertical-align: bottom; }

@@ -101,7 +101,7 @@ export function Auswahl({
                 value={wert}
                 onChange={(e) => setze(e.target.value)}
                 required={basis.pflicht}
-                className="border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden disabled:opacity-50 md:text-sm"
+                className="border-input bg-background focus-visible:ring-ring h-9 w-full min-w-0 rounded-md border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden disabled:opacity-50 md:text-sm"
                 {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
             >
                 {leer !== undefined && <option value="">{leer}</option>}

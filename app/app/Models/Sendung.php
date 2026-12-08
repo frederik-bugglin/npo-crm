@@ -14,7 +14,7 @@ class Sendung extends Model
 
     protected $table = 'sendungen';
 
-    public const ARTEN = ['beitragsrechnung' => 'Beitragsrechnung', 'mahnung' => 'Zahlungserinnerung', 'dankesbrief' => 'Dankesbrief', 'spendenbescheinigung' => 'Spendenbescheinigung'];
+    public const ARTEN = ['beitragsrechnung' => 'Beitragsrechnung', 'mahnung' => 'Zahlungserinnerung', 'dankesbrief' => 'Dankesbrief', 'spendenbescheinigung' => 'Spendenbescheinigung', 'selbstpflege' => 'Angaben prüfen'];
 
     public const STATUS = [
         'wartend' => 'Wartet',

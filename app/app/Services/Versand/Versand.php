@@ -14,6 +14,7 @@ use App\Models\Vorlage;
 use App\Services\Beitraege\Beitragslauf;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
 use App\Services\Dokument;
+use App\Services\Selbstpflege\Selbstpflege;
 use App\Services\Verdankungen\Verdankungen;
 use App\Support\Betrag;
 use App\Support\StandardVorlagen;
@@ -85,6 +86,7 @@ class Versand
             'beitragsrechnung', 'mahnung' => $this->beitragslauf->brief($bezug, $s->art, $o),
             'dankesbrief' => $bezug instanceof Verdankung ? app(Verdankungen::class)->brief($bezug, $o) : $this->dankesbrief($bezug, $o),
             'spendenbescheinigung' => $this->bescheinigungslauf->brief($bezug, $o),
+            'selbstpflege' => app(Selbstpflege::class)->brief($bezug, $o),
         };
     }
 
