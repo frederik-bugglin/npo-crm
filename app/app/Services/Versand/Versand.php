@@ -4,12 +4,14 @@ namespace App\Services\Versand;
 
 use App\Mail\BriefMail;
 use App\Models\Beitragsrechnung;
+use App\Models\Bescheinigung;
 use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Models\Vorlage;
 use App\Services\Beitraege\Beitragslauf;
+use App\Services\Bescheinigungen\Bescheinigungslauf;
 use App\Services\Dokument;
 use App\Support\Betrag;
 use App\Support\StandardVorlagen;
@@ -27,13 +29,13 @@ use Throwable;
  */
 class Versand
 {
-    public function __construct(private Dokument $dokument, private Beitragslauf $beitragslauf) {}
+    public function __construct(private Dokument $dokument, private Beitragslauf $beitragslauf, private Bescheinigungslauf $bescheinigungslauf) {}
 
     /**
      * Queues one letter per record. Records that already have this letter are skipped;
      * a reminder counts as new once its level was raised after the last one.
      *
-     * @param  Collection<int, Beitragsrechnung|Spende>  $bezuege
+     * @param  Collection<int, Beitragsrechnung|Spende|Bescheinigung>  $bezuege
      * @return array{email: int, post: int, ohne: int}
      */
     public function vormerken(string $art, Collection $bezuege): array
@@ -80,6 +82,7 @@ class Versand
         return match ($s->art) {
             'beitragsrechnung', 'mahnung' => $this->beitragslauf->brief($bezug, $s->art, $o),
             'dankesbrief' => $this->dankesbrief($bezug, $o),
+            'spendenbescheinigung' => $this->bescheinigungslauf->brief($bezug, $o),
         };
     }
 

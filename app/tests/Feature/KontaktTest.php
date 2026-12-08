@@ -40,7 +40,7 @@ class KontaktTest extends TestCase
 
     public function test_list_shows_people_and_organisations_sorted_by_name_with_current_membership(): void
     {
-        $zora = Kontakt::factory()->create(['nachname' => 'Zürcher', 'vorname' => 'Zora']);
+        $zora = Kontakt::factory()->create(['nachname' => 'Zürcher', 'vorname' => 'Zora', 'strasse' => 'Seeweg 1', 'ort' => 'Thun', 'email' => 'zora@example.org']);
         $stiftung = Kontakt::factory()->organisation()->create(['firma' => 'Bergstiftung']);
         Mitgliedschaft::factory()->create(['kontakt_id' => $zora->id, 'mitgliedschaftstyp_id' => $this->aktiv->id, 'beginn' => '2020-01-01']);
         // A membership that ended does not count.

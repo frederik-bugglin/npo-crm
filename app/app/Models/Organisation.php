@@ -17,7 +17,7 @@ class Organisation extends Model
 
     protected $fillable = [
         'name', 'land', 'waehrung', 'adresszusatz', 'strasse', 'plz', 'ort', 'email', 'telefon', 'website', 'uid',
-        'iban', 'qr_iban', 'unterschriften', 'foto_platz', 'erscheinungsbild', 'auto_spende', 'mail_limit_stunde',
+        'iban', 'qr_iban', 'unterschriften', 'foto_platz', 'erscheinungsbild', 'auto_spende', 'mail_limit_stunde', 'bescheinigung_minimum_rappen', 'bescheinigung_hinweis',
     ];
 
     protected function casts(): array

@@ -28,6 +28,12 @@
     .absenderzeile { font-size: 7pt; color: #555; border-bottom: 0.2mm solid #999; margin-bottom: 2mm; padding-bottom: 0.5mm; }
     .inhalt { position: absolute; top: 92mm; left: {{ $rand + 5 }}mm; right: {{ $rand }}mm; }
     .datum { margin-bottom: 6mm; }
+    .zuwendungen { width: 100%; border-collapse: collapse; margin: 0 0 3mm; font-size: 9pt; }
+    .zuwendungen th { text-align: left; font-weight: bold; border-bottom: 0.3mm solid #333; padding: 1mm 1.5mm 1mm 0; }
+    .zuwendungen td { padding: 0.8mm 1.5mm 0.8mm 0; border-bottom: 0.1mm solid #ccc; }
+    .zuwendungen tfoot td { font-weight: bold; border-bottom: 0; border-top: 0.3mm solid #333; }
+    .zuwendungen .betrag { text-align: right; white-space: nowrap; }
+    .kleingedruckt { font-size: 8pt; color: #444; }
     .unterschriften { margin-top: 2mm; border-collapse: collapse; }
     .unterschriften td { width: 60mm; padding: 0 8mm 0 0; vertical-align: bottom; }
     .unterschriften img { max-height: 12mm; max-width: 50mm; display: block; margin-bottom: 1mm; }
@@ -83,10 +89,13 @@
                     @endforeach
                 </div>
             @endif
-            @foreach ($brief['absaetze'] as $absatz)
+            @foreach ($brief['absaetze'] as $i => $absatz)
+                @if (! empty($brief['zusatz']) && ($brief['zusatz_nach'] ?? null) === $i)
+                    {!! $brief['zusatz'] !!}
+                @endif
                 <p>{!! nl2br(e($absatz)) !!}</p>
             @endforeach
-            @if (! empty($brief['zusatz']))
+            @if (! empty($brief['zusatz']) && ! is_int($brief['zusatz_nach'] ?? null))
                 {!! $brief['zusatz'] !!}
             @endif
             @if (count($brief['unterschriften']))

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeitragController;
+use App\Http\Controllers\BescheinigungController;
 use App\Http\Controllers\BeziehungController;
 use App\Http\Controllers\DublettenController;
 use App\Http\Controllers\EinzahlungsscheinController;
@@ -68,6 +69,12 @@ Route::middleware(['auth'])->group(function () {
         Route::post('beitraege/{rechnung}/barzahlung', [BeitragController::class, 'barzahlung'])->name('beitraege.barzahlung');
 
         Route::post('beitraege/versenden', [VersandController::class, 'beitraegeVersenden'])->name('beitraege.versenden');
+        Route::get('bescheinigungen', [BescheinigungController::class, 'index'])->name('bescheinigungen.index');
+        Route::post('bescheinigungen/erstellen', [BescheinigungController::class, 'erstellen'])->name('bescheinigungen.erstellen');
+        Route::post('bescheinigungen/korrigieren', [BescheinigungController::class, 'korrigieren'])->name('bescheinigungen.korrigieren');
+        Route::get('bescheinigungen/pdf', [BescheinigungController::class, 'pdf'])->name('bescheinigungen.pdf');
+        Route::post('bescheinigungen/versenden', [BescheinigungController::class, 'versenden'])->name('bescheinigungen.versenden');
+        Route::get('bescheinigungen/{bescheinigung}/pdf', [BescheinigungController::class, 'einzelPdf'])->name('bescheinigungen.einzel-pdf');
         Route::get('versand', [VersandController::class, 'index'])->name('versand.index');
         Route::post('versand/senden', [VersandController::class, 'senden'])->name('versand.senden');
         Route::get('versand/druck-pdf', [VersandController::class, 'druckPdf'])->name('versand.druck-pdf');

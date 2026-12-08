@@ -36,7 +36,7 @@ final class StandardVorlagen
         'spendenbescheinigung' => [
             'titel' => 'Spendenbescheinigung',
             'beschreibung' => 'Jahresbescheinigung für die Steuererklärung. Die Liste der Zuwendungen und der Pflichthinweis werden immer angefügt.',
-            'platzhalter' => ['betrag' => 'Total der Zuwendungen', 'jahr' => 'Bescheinigungsjahr'],
+            'platzhalter' => ['betrag' => 'Total der Zuwendungen', 'jahr' => 'Bescheinigungsjahr', 'zuwendungen' => 'Liste der Zuwendungen als eigener Absatz (ohne diesen Platzhalter steht sie nach dem Text)'],
         ],
         'dankesbrief' => [
             'titel' => 'Dankesbrief',
@@ -66,7 +66,7 @@ final class StandardVorlagen
         ],
         'spendenbescheinigung' => [
             'betreff' => 'Spendenbescheinigung {jahr}',
-            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.\n\nFreundliche Grüsse",
+            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.\n\n{zuwendungen}\n\nFreundliche Grüsse",
         ],
         'dankesbrief' => [
             'betreff' => 'Herzlichen Dank für deine Spende',

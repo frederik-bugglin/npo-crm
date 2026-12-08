@@ -2,6 +2,10 @@
 {!! $absatz !!}
 
 @endforeach
+@if ($art === 'spendenbescheinigung')
+Die Bescheinigung mit allen Zuwendungen findest du als PDF im Anhang. Bewahre sie für deine Steuererklärung auf.
+
+@endif
 @forelse ($unterschriften as $u)
 {!! $u['name'] !!}{!! $u['funktion'] ? ', '.$u['funktion'] : '' !!}
 @empty

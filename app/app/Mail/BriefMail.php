@@ -25,7 +25,7 @@ class BriefMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'mail.brief', with: ['absaetze' => $this->brief['absaetze'], 'unterschriften' => $this->brief['unterschriften'] ?? [], 'organisation' => $this->organisation->name, 'mitZahlteil' => ! empty($this->brief['zahlteil'])]);
+        return new Content(text: 'mail.brief', with: ['absaetze' => $this->brief['absaetze'], 'unterschriften' => $this->brief['unterschriften'] ?? [], 'organisation' => $this->organisation->name, 'mitZahlteil' => ! empty($this->brief['zahlteil']), 'art' => $this->art]);
     }
 
     public function attachments(): array

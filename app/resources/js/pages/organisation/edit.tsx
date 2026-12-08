@@ -1,5 +1,5 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
-import { Ankreuzfeld, Auswahl, Dateifeld, Gruppe, Textfeld } from '@/components/bausteine/felder';
+import { Ankreuzfeld, Auswahl, Dateifeld, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Person, Unterzeichnende } from '@/components/organisation/unterzeichnende';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,8 @@ type Angaben = {
     qr_iban: string;
     auto_spende: boolean;
     mail_limit_stunde: string;
+    bescheinigung_minimum: string;
+    bescheinigung_hinweis: string;
 };
 
 type Design = {
@@ -37,12 +39,19 @@ type Design = {
     schrift_text: string | null;
 };
 
-type Props = { organisation: Angaben; design: Design; unterzeichnende: Person[]; bereit: boolean; laender: Record<string, string> };
+type Props = {
+    organisation: Angaben;
+    design: Design;
+    standardHinweis: string;
+    unterzeichnende: Person[];
+    bereit: boolean;
+    laender: Record<string, string>;
+};
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Organisation', href: '/organisation' }];
 const seiten = { links: 'Links', rechts: 'Rechts' };
 
-export default function Organisation({ organisation, design, unterzeichnende, bereit, laender }: Props) {
+export default function Organisation({ organisation, design, standardHinweis, unterzeichnende, bereit, laender }: Props) {
     const { auto_spende, ...texte } = organisation;
     const angaben = useForm({
         ...(Object.fromEntries(Object.entries(texte).map(([k, v]) => [k, v ?? ''])) as Record<Exclude<keyof Angaben, 'auto_spende'>, string>),
@@ -142,6 +151,21 @@ export default function Organisation({ organisation, design, unterzeichnende, be
                             label="Mails pro Stunde"
                             inputMode="numeric"
                             hinweis="Höchstens so viele Mails pro Stunde. Frag deinen Hosting-Anbieter nach seinem Limit, oft sind es 100 bis 500."
+                        />
+                    </Gruppe>
+                    <Gruppe titel="Spendenbescheinigungen">
+                        <Textfeld
+                            {...feld('bescheinigung_minimum')}
+                            label="Mindestbetrag pro Jahr in CHF"
+                            inputMode="decimal"
+                            hinweis="Wer im Jahr weniger gibt, erhält keine Bescheinigung. Leer lassen für alle."
+                        />
+                        <Textbereich
+                            {...feld('bescheinigung_hinweis')}
+                            label="Pflichthinweis"
+                            zeilen={4}
+                            className="sm:col-span-2"
+                            hinweis={`Steht auf jeder Bescheinigung. Leer lassen für den Standard: «${standardHinweis}»`}
                         />
                     </Gruppe>
                     <div>

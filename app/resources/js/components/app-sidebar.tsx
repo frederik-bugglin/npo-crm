@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BadgeCheck, Banknote, Building2, FileText, History, LayoutGrid, Receipt, Send, Users } from 'lucide-react';
+import { BadgeCheck, Banknote, Building2, FileCheck, FileText, History, LayoutGrid, Receipt, Send, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -24,6 +24,7 @@ const mainNavItems: NavItem[] = [
 const kasseNavItems: NavItem[] = [
     { title: 'Beiträge', url: '/beitraege', icon: Receipt },
     { title: 'Zahlungen', url: '/zahlungen', icon: Banknote },
+    { title: 'Bescheinigungen', url: '/bescheinigungen', icon: FileCheck },
     { title: 'Versand', url: '/versand', icon: Send },
 ];
 
