@@ -15,6 +15,7 @@ import {
     Globe,
     HeartHandshake,
     History,
+    Hourglass,
     LayoutGrid,
     Receipt,
     Send,
@@ -63,6 +64,7 @@ export function AppSidebar() {
               { title: 'Jahreskalender', url: '/jahreskalender', icon: CalendarDays },
               { title: 'Vorlagen', url: '/vorlagen', icon: FileText },
               { title: 'Protokoll', url: '/protokoll', icon: History },
+              { title: 'Aufbewahrung', url: '/aufbewahrung', icon: Hourglass },
               ...(auth.darf.sichern ? [{ title: 'Sicherungen', url: '/sicherungen', icon: Archive }] : []),
           ]
         : basis;

@@ -133,7 +133,7 @@ Abgleich und Prüfliste folgen demselben Prinzip wie die Selbstpflege: Das Syste
 ### Datenschutz in v1
 
 - **Auskunft:** alle Daten einer Person als Export (PDF und CSV).
-- **Löschen:** Personendaten löschen oder anonymisieren. Buchhaltungsrelevante Beträge bleiben anonymisiert erhalten, solange die gesetzliche Aufbewahrungsfrist läuft.
+- **Löschen:** Personendaten löschen oder anonymisieren. Buchhaltungsrelevante Beträge bleiben anonymisiert erhalten, solange die gesetzliche Aufbewahrungsfrist läuft. Danach (10 Jahre nach Ende des Jahres der letzten Buchung) werden anonymisierte Kontakte mit allen Buchungen und Protokolleinträgen endgültig gelöscht, jede Nacht automatisch; die Seite «Aufbewahrung» zeigt, wann. Einträge des Kontoauszugs bleiben ohne Personenbezug Teil des Auszugs.
 - **Abgelaufene Selbstpflege-Anfragen:** nicht übernommene Änderungen werden nach einer festen Frist gelöscht.
 
 ### Betrieb

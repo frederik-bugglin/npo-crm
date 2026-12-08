@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AufbewahrungController;
 use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeitragController;
 use App\Http\Controllers\BescheinigungController;
@@ -162,6 +163,8 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('mitgliedschaftstypen', MitgliedschaftstypController::class)
             ->except('show')->parameters(['mitgliedschaftstypen' => 'mitgliedschaftstyp']);
         Route::get('protokoll', [ProtokollController::class, 'index'])->name('protokoll.index');
+        Route::get('aufbewahrung', [AufbewahrungController::class, 'index'])->name('aufbewahrung.index');
+        Route::delete('aufbewahrung', [AufbewahrungController::class, 'destroy'])->name('aufbewahrung.destroy');
 
         Route::post('kontakte/{kontakt}/anonymisieren', [DatenschutzController::class, 'anonymisieren'])->name('kontakte.anonymisieren');
         Route::get('jahreskalender', [JahreskalenderController::class, 'index'])->name('jahreskalender.index');
