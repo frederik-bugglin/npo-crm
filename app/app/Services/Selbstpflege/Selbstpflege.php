@@ -217,6 +217,7 @@ class Selbstpflege
             'art' => 'selbstpflege',
             'absaetze' => $papier,
             'mail_absaetze' => $absaetze,
+            'mail_zusatz' => Vorlage::fuelle($vorlage->mailZusatz(), $werte),
             'zusatz_nach' => $stelle === false ? null : $stelle,
             'zusatz' => view('pdf.selbstpflege', ['qr' => $qr, 'code' => $werte['code'], 'adresse' => preg_replace('#^https?://#', '', url('/pruefen'))])->render(),
             'sprache' => $sprache,

@@ -199,6 +199,7 @@ class Bescheinigungslauf
             'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
             'art' => 'spendenbescheinigung',
             'absaetze' => $absaetze,
+            'mail_zusatz' => Vorlage::fuelle($vorlage->mailZusatz(), $werte),
             'zusatz_nach' => $stelle === false ? null : $stelle,
             'zusatz' => view('pdf.bescheinigung', ['b' => $b, 'organisation' => $o, 'hinweis' => filled($o->bescheinigung_hinweis) ? $o->bescheinigung_hinweis : self::STANDARD_HINWEIS])->render(),
             'sprache' => $sprache,

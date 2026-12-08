@@ -140,6 +140,7 @@ class Beitragslauf
             'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
             'art' => $art,
             'absaetze' => Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)),
+            'mail_zusatz' => Vorlage::fuelle($vorlage->mailZusatz(), $werte),
             'datum' => ($art === 'mahnung' ? ($r->gemahnt_am ?? today()) : $r->rechnungsdatum)->format('d.m.Y'),
             'zahlteil' => $offen > 0 ? $this->qr->erstelle($o, $k, $offen, Referenz::ZWECK_BEITRAG, $r->id, "Beitrag {$r->jahr}") : null,
             'sprache' => $sprache,

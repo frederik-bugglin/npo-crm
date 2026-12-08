@@ -44,7 +44,8 @@ class VorlageController extends Controller
             'art' => $art,
             'titel' => StandardVorlagen::ARTEN[$art]['titel'],
             'beschreibung' => StandardVorlagen::ARTEN[$art]['beschreibung'],
-            'vorlage' => ['betreff' => $v->betreff, 'text' => $v->text],
+            'vorlage' => ['betreff' => $v->betreff, 'text' => $v->text, 'mail_zusatz' => $v->mailZusatz()],
+            'perMail' => StandardVorlagen::ARTEN[$art]['mail'] ?? false,
             'angepasst' => $v->exists,
             'platzhalter' => array_merge(StandardVorlagen::PLATZHALTER_ALLGEMEIN, StandardVorlagen::ARTEN[$art]['platzhalter']),
             'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get(['id', 'name', 'funktion', 'foto'])
@@ -62,6 +63,7 @@ class VorlageController extends Controller
         $daten = $request->validate([
             'betreff' => ['required', 'string', 'max:200'],
             'text' => ['required', 'string', 'max:5000'],
+            'mail_zusatz' => ['nullable', 'string', 'max:1000'],
             'unterzeichnende' => ['array', 'max:'.Unterzeichnende::MAX_JE_BRIEF],
             'unterzeichnende.*' => ['integer', Rule::exists('unterzeichnende', 'id')->where('organisation_id', Organisation::aktuelleId())],
             'foto_platz' => ['sometimes', Rule::in(array_keys(Unterzeichnende::FOTO_PLAETZE))],
@@ -72,9 +74,11 @@ class VorlageController extends Controller
             'foto_platz' => [...($o->foto_platz ?? []), $art => $daten['foto_platz'] ?? Unterzeichnende::fotoPlatz($art, $o)],
         ]);
         unset($daten['unterzeichnende'], $daten['foto_platz']);
+        // An emptied field means no extra sentence, not the built-in one.
+        $daten['mail_zusatz'] = (string) ($daten['mail_zusatz'] ?? '');
         // Changing only the signers keeps the built-in text, so later improvements to it still apply.
         $aktuell = Vorlage::fuer($art);
-        if ($aktuell->exists || $aktuell->betreff !== $daten['betreff'] || $aktuell->text !== $daten['text']) {
+        if ($aktuell->exists || $aktuell->betreff !== $daten['betreff'] || $aktuell->text !== $daten['text'] || $aktuell->mailZusatz() !== $daten['mail_zusatz']) {
             Vorlage::updateOrCreate(['organisation_id' => $o->id, 'art' => $art, 'sprache' => 'de'], $daten);
         }
 

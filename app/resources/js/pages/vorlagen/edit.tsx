@@ -11,7 +11,8 @@ type Props = {
     art: string;
     titel: string;
     beschreibung: string;
-    vorlage: { betreff: string; text: string };
+    vorlage: { betreff: string; text: string; mail_zusatz: string };
+    perMail: boolean;
     angepasst: boolean;
     platzhalter: Record<string, string>;
     unterzeichnende: { id: number; name: string; funktion: string | null; hat_foto: boolean }[];
@@ -31,6 +32,7 @@ export default function VorlageBearbeiten({
     titel,
     beschreibung,
     vorlage,
+    perMail,
     angepasst,
     platzhalter,
     unterzeichnende,
@@ -95,6 +97,17 @@ export default function VorlageBearbeiten({
                         pflicht
                         hinweis="Eine Leerzeile beginnt einen neuen Absatz."
                     />
+                    {perMail && (
+                        <Textbereich
+                            id="mail_zusatz"
+                            label="Zusatz in der E-Mail"
+                            zeilen={3}
+                            wert={data.mail_zusatz}
+                            setze={(w) => setData('mail_zusatz', w)}
+                            fehler={errors.mail_zusatz}
+                            hinweis="Steht in der E-Mail nach dem Text und vor der Unterschrift, z.B. ein Hinweis auf den Anhang. Im Brief erscheint er nicht. Leer lassen, wenn es keinen braucht."
+                        />
+                    )}
                     <fieldset className="grid gap-2" aria-describedby="unterzeichnende-hinweis">
                         <legend className="mb-1 text-sm font-medium">Unterschrift</legend>
                         {unterzeichnende.length === 0 ? (

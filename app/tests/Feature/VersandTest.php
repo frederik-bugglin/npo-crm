@@ -9,6 +9,7 @@ use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\Sendung;
 use App\Models\User;
+use App\Models\Vorlage;
 use App\Services\Versand\Versand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -162,6 +163,57 @@ class VersandTest extends TestCase
 
         $this->assertTrue($k->fresh()->email_ungueltig);
         $this->assertSame(1, Sendung::postOffen()->count());
+    }
+
+    private function sendeRechnung(): void
+    {
+        $this->rechnung(['email' => 'anna@example.org', 'typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster', 'land' => 'CH']);
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        $this->post('/versand/senden');
+    }
+
+    public function test_the_mail_adds_the_built_in_sentence_before_the_signature(): void
+    {
+        $this->sendeRechnung();
+
+        Mail::assertSent(BriefMail::class, function (BriefMail $m) {
+            $m->assertSeeInOrderInText(['Bitte überweise', 'Du kannst den QR-Code direkt in deiner Banking-App scannen.', $this->user->organisation->name]);
+
+            return true;
+        });
+    }
+
+    public function test_the_mail_sentence_follows_the_template_and_can_be_left_out(): void
+    {
+        $this->put('/vorlagen/beitragsrechnung', ['betreff' => 'Beitrag {jahr}', 'text' => "{anrede}\n\nIhr Beitrag beträgt CHF {betrag}.", 'mail_zusatz' => 'Sie finden die Rechnung für {jahr} im Anhang.'])
+            ->assertSessionHasNoErrors();
+        $this->sendeRechnung();
+        Mail::assertSent(BriefMail::class, function (BriefMail $m) {
+            $m->assertSeeInText('Sie finden die Rechnung für 2026 im Anhang.');
+            $m->assertDontSeeInText('deiner Banking-App');
+
+            return true;
+        });
+
+        Sendung::query()->delete();
+        $this->put('/vorlagen/beitragsrechnung', ['betreff' => 'Beitrag {jahr}', 'text' => "{anrede}\n\nIhr Beitrag beträgt CHF {betrag}.", 'mail_zusatz' => ''])->assertSessionHasNoErrors();
+        Mail::fake();
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        $this->post('/versand/senden');
+        Mail::assertSent(BriefMail::class, function (BriefMail $m) {
+            $m->assertDontSeeInText('im Anhang');
+
+            return true;
+        });
+    }
+
+    public function test_templates_saved_before_the_mail_sentence_existed_keep_the_built_in_one(): void
+    {
+        Vorlage::create(['art' => 'beitragsrechnung', 'sprache' => 'de', 'betreff' => 'Beitrag {jahr}', 'text' => 'Eigener Text.']);
+
+        $this->sendeRechnung();
+
+        Mail::assertSent(BriefMail::class, fn (BriefMail $m) => (bool) $m->assertSeeInText('Eigener Text.')->assertSeeInText('deiner Banking-App'));
     }
 
     public function test_reminders_are_queued_when_raised(): void

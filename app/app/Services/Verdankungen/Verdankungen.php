@@ -164,6 +164,7 @@ class Verdankungen
             'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
             'art' => 'dankesbrief',
             'absaetze' => $absaetze,
+            'mail_zusatz' => Vorlage::fuelle($vorlage->mailZusatz(), $werte),
             'sprache' => $sprache,
         ];
         // A single donation is named in the text; several get a list.

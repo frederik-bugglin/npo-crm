@@ -13,7 +13,7 @@ class Vorlage extends Model
 
     protected $table = 'vorlagen';
 
-    protected $fillable = ['art', 'sprache', 'betreff', 'text'];
+    protected $fillable = ['art', 'sprache', 'betreff', 'text', 'mail_zusatz'];
 
     public function protokollBezeichnung(): string
     {
@@ -29,7 +29,13 @@ class Vorlage extends Model
         }
         $standard = StandardVorlagen::text($art, $sprache);
 
-        return new self(['art' => $art, 'sprache' => $sprache, 'betreff' => $standard['betreff'], 'text' => $standard['text']]);
+        return new self(['art' => $art, 'sprache' => $sprache, 'betreff' => $standard['betreff'], 'text' => $standard['text'], 'mail_zusatz' => $standard['mail_zusatz']]);
+    }
+
+    /** Sentence the e-mail adds before the signature, e.g. about the attachment; templates saved before it existed keep the built-in one. */
+    public function mailZusatz(): string
+    {
+        return $this->mail_zusatz ?? StandardVorlagen::text($this->art, $this->sprache ?? 'de')['mail_zusatz'];
     }
 
     /** Replaces {platzhalter} with values; unknown placeholders stay visible so mistakes show in the preview. */

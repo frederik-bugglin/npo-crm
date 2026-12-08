@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Organisation;
+use App\Models\Vorlage;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
@@ -25,7 +26,12 @@ class BriefMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'mail.brief', with: ['absaetze' => $this->brief['mail_absaetze'] ?? $this->brief['absaetze'], 'unterschriften' => $this->brief['unterschriften'] ?? [], 'organisation' => $this->organisation->name, 'mitZahlteil' => ! empty($this->brief['zahlteil']), 'art' => $this->art]);
+        return new Content(text: 'mail.brief', with: [
+            'absaetze' => $this->brief['mail_absaetze'] ?? $this->brief['absaetze'],
+            'zusatz' => Vorlage::absaetze($this->brief['mail_zusatz'] ?? ''),
+            'unterschriften' => $this->brief['unterschriften'] ?? [],
+            'organisation' => $this->organisation->name,
+        ]);
     }
 
     public function attachments(): array
