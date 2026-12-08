@@ -41,10 +41,10 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_sta
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Versand" />
             <div className="grid gap-4 p-4 pb-0">
-                <h1 className="text-xl font-semibold">Versand</h1>
+                <h1 className="titel-seite">Versand</h1>
                 <div className="grid gap-4 md:grid-cols-2">
                     <section aria-labelledby="mail-titel" className="grid content-start gap-2 rounded-lg border p-4">
-                        <h2 id="mail-titel" className="font-medium">
+                        <h2 id="mail-titel" className="titel-abschnitt">
                             E-Mail
                         </h2>
                         <p className="text-sm">
@@ -68,7 +68,7 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_sta
                         )}
                     </section>
                     <section aria-labelledby="post-titel" className="grid content-start gap-2 rounded-lg border p-4">
-                        <h2 id="post-titel" className="font-medium">
+                        <h2 id="post-titel" className="titel-abschnitt">
                             Post
                         </h2>
                         <p className="text-sm">
@@ -109,7 +109,7 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_sta
                     </section>
                 </div>
                 <section aria-labelledby="dank-titel" className="grid gap-2 rounded-lg border p-4">
-                    <h2 id="dank-titel" className="font-medium">
+                    <h2 id="dank-titel" className="titel-abschnitt">
                         Dankesbriefe
                     </h2>
                     <p className="text-sm">

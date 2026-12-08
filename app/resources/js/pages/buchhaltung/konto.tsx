@@ -40,7 +40,7 @@ export default function KontoFormular({ konto, arten, loeschbar }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={titel} />
             <div className="flex max-w-xl flex-col gap-4 p-4">
-                <h1 className="text-xl font-semibold">{titel}</h1>
+                <h1 className="titel-seite">{titel}</h1>
                 {!neu && (
                     <p>
                         <Link href={`/buchhaltung/konten/${konto.id}/blatt`} className="text-sm underline underline-offset-4">

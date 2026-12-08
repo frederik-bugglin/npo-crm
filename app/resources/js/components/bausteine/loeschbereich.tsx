@@ -31,7 +31,7 @@ export function Loeschbereich({ bezeichnung, art, url, hinweis, anonymisieren = 
 
     return (
         <section aria-labelledby="loeschen-titel" className="mt-10 border-t pt-6">
-            <h2 id="loeschen-titel" className="text-base font-medium">
+            <h2 id="loeschen-titel" className="titel-gruppe">
                 {art} {verb}
             </h2>
             <p className="text-muted-foreground mt-1 text-sm">

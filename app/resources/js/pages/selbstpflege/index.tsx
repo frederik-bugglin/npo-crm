@@ -120,7 +120,7 @@ export default function Selbstpflege({ pruefen, runden, auswahl, auswahlen, empf
             <Head title="Angaben prüfen" />
             <div className="grid max-w-5xl grid-cols-1 gap-8 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">Angaben prüfen lassen</h1>
+                    <h1 className="titel-seite">Angaben prüfen lassen</h1>
                     <p className="text-muted-foreground text-sm">
                         Mitglieder prüfen ihre Adresse über einen persönlichen Link, ohne Konto. Was sie ändern, ist ein Vorschlag: Er gilt erst, wenn
                         du ihn übernimmst.
@@ -130,7 +130,7 @@ export default function Selbstpflege({ pruefen, runden, auswahl, auswahlen, empf
 
                 <section aria-labelledby="pruefen-titel" className="grid gap-3">
                     <div className="flex flex-wrap items-end justify-between gap-2">
-                        <h2 id="pruefen-titel" className="font-medium">
+                        <h2 id="pruefen-titel" className="titel-abschnitt">
                             Zu prüfen <span className="text-muted-foreground tabular-nums">({pruefen.length})</span>
                         </h2>
                         {pruefen.length > 1 && (
@@ -160,7 +160,7 @@ export default function Selbstpflege({ pruefen, runden, auswahl, auswahlen, empf
                 </section>
 
                 <section aria-labelledby="start-titel" className="grid gap-3 rounded-lg border p-4">
-                    <h2 id="start-titel" className="font-medium">
+                    <h2 id="start-titel" className="titel-abschnitt">
                         Neue Runde starten
                     </h2>
                     <form onSubmit={starten} noValidate className="grid gap-4">
@@ -209,7 +209,7 @@ export default function Selbstpflege({ pruefen, runden, auswahl, auswahlen, empf
 
                 {runden.length > 0 && (
                     <section aria-labelledby="runden-titel" className="grid gap-3">
-                        <h2 id="runden-titel" className="font-medium">
+                        <h2 id="runden-titel" className="titel-abschnitt">
                             Runden
                         </h2>
                         <ul className="grid grid-cols-1 gap-2">

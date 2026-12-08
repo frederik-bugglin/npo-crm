@@ -45,7 +45,7 @@ export default function SendungDetail({ sendung: s }: Props) {
             <Head title={titel} />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">{titel}</h1>
+                    <h1 className="titel-seite">{titel}</h1>
                     <p className="text-muted-foreground text-sm">{s.status_text}</p>
                 </div>
                 <Meldung />
@@ -79,7 +79,7 @@ export default function SendungDetail({ sendung: s }: Props) {
 
                 {s.status === 'fehler' && (
                     <section aria-labelledby="fehler" className="grid gap-2 border-t pt-4">
-                        <h2 id="fehler" className="font-medium">
+                        <h2 id="fehler" className="titel-abschnitt">
                             E-Mail fehlgeschlagen
                         </h2>
                         <p className="text-muted-foreground text-sm">
@@ -98,7 +98,7 @@ export default function SendungDetail({ sendung: s }: Props) {
 
                 {s.kanal === 'email' && s.status === 'gesendet' && (
                     <section aria-labelledby="rueck" className="grid gap-2 border-t pt-4">
-                        <h2 id="rueck" className="font-medium">
+                        <h2 id="rueck" className="titel-abschnitt">
                             Unzustellbar?
                         </h2>
                         <p className="text-muted-foreground text-sm">

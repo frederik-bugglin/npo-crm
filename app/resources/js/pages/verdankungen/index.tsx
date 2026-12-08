@@ -164,7 +164,7 @@ export default function Verdankungen({ gruppen, zuletzt, schwellen, wartend, dar
             <Head title="Verdankungen" />
             <div className="grid max-w-5xl grid-cols-1 gap-6 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">Verdankungen</h1>
+                    <h1 className="titel-seite">Verdankungen</h1>
                     <p className="text-muted-foreground text-sm">
                         {offen === 0
                             ? 'Alle Spenden sind verdankt.'
@@ -202,7 +202,7 @@ export default function Verdankungen({ gruppen, zuletzt, schwellen, wartend, dar
                         <section key={g.key} aria-labelledby={`gruppe-${g.key}`} className="grid gap-3">
                             <div className="flex flex-wrap items-end justify-between gap-2">
                                 <div className="grid gap-1">
-                                    <h2 id={`gruppe-${g.key}`} className="font-medium">
+                                    <h2 id={`gruppe-${g.key}`} className="titel-abschnitt">
                                         {g.titel} <span className="text-muted-foreground tabular-nums">({g.eintraege.length})</span>
                                     </h2>
                                     <p className="text-muted-foreground text-sm">{erklaerung(g, schwellen)}</p>
@@ -226,7 +226,7 @@ export default function Verdankungen({ gruppen, zuletzt, schwellen, wartend, dar
 
                 {zuletzt.length > 0 && (
                     <section aria-labelledby="zuletzt-titel" className="grid gap-2 border-t pt-6">
-                        <h2 id="zuletzt-titel" className="font-medium">
+                        <h2 id="zuletzt-titel" className="titel-abschnitt">
                             Zuletzt verdankt
                         </h2>
                         <ul className="grid grid-cols-1 divide-y text-sm">

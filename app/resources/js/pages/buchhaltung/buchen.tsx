@@ -62,7 +62,7 @@ export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Neue Buchung" />
             <div className="flex max-w-xl flex-col gap-4 p-4">
-                <h1 className="text-xl font-semibold">Neue Buchung</h1>
+                <h1 className="titel-seite">Neue Buchung</h1>
                 <FehlerUebersicht fehler={errors} />
                 <form onSubmit={absenden} noValidate className="grid gap-4">
                     <fieldset className="grid gap-2">

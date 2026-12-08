@@ -36,7 +36,7 @@ export default function Zusammenfuehren({ bleibt, dublette, felder }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Kontakte zusammenführen" />
             <form onSubmit={absenden} className="flex max-w-3xl flex-col gap-4 p-4">
-                <h1 className="text-xl font-semibold">Kontakte zusammenführen</h1>
+                <h1 className="titel-seite">Kontakte zusammenführen</h1>
                 <p className="text-sm">
                     <strong>{bleibt.name}</strong> (Nr. {bleibt.id}) bleibt bestehen. <strong>{dublette.name}</strong> (Nr. {dublette.id}) wird danach
                     gelöscht.

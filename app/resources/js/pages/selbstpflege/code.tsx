@@ -18,7 +18,7 @@ export default function Code({ texte: t }: { texte: SelbstpflegeTexte }) {
     return (
         <OeffentlichLayout titel={t.titel} fragen={t.fragen}>
             <form onSubmit={absenden} noValidate className="grid gap-4">
-                <h1 className="text-xl font-semibold">{t.titel}</h1>
+                <h1 className="titel-seite">{t.titel}</h1>
                 <p className="text-muted-foreground">{t.code_text}</p>
                 <FehlerUebersicht fehler={errors} texte={{ eins: t.fehler_eins, mehrere: t.fehler_mehrere }} />
                 <Textfeld

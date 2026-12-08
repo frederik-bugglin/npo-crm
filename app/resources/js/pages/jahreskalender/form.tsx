@@ -35,7 +35,7 @@ export default function Schritt({ schritt, monate }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={titel} />
             <div className="flex max-w-xl flex-col gap-6 p-4">
-                <h1 className="text-xl font-semibold">{titel}</h1>
+                <h1 className="titel-seite">{titel}</h1>
                 <FehlerUebersicht fehler={errors} />
                 <form onSubmit={absenden} noValidate className="grid gap-4">
                     <Textfeld id="titel" label="Titel *" wert={data.titel} setze={(w) => setData('titel', w)} fehler={errors.titel} />

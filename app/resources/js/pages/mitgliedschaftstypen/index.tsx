@@ -16,7 +16,7 @@ export default function Mitgliedschaftstypen({ typen }: { typen: Typ[] }) {
             <Head title="Mitgliedschaftsarten" />
             <div className="flex max-w-3xl flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="text-xl font-semibold">Mitgliedschaftsarten</h1>
+                    <h1 className="titel-seite">Mitgliedschaftsarten</h1>
                     <Button asChild>
                         <Link href="/mitgliedschaftstypen/create">Neue Art</Link>
                     </Button>

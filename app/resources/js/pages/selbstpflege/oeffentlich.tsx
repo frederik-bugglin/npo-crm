@@ -47,7 +47,7 @@ export default function Oeffentlich({ organisation, felder, werte, nachricht, st
         return (
             <OeffentlichLayout titel={t.danke_seite} organisation={organisation} fragen={t.fragen}>
                 <section className="grid gap-3" aria-labelledby="danke-titel">
-                    <h1 id="danke-titel" ref={dankeRef} tabIndex={-1} className="text-xl font-semibold outline-none">
+                    <h1 id="danke-titel" ref={dankeRef} tabIndex={-1} className="titel-seite outline-none">
                         {t.danke_titel}
                     </h1>
                     <p>{t.danke_text}</p>
@@ -72,7 +72,7 @@ export default function Oeffentlich({ organisation, felder, werte, nachricht, st
     return (
         <OeffentlichLayout titel={t.titel} organisation={organisation} fragen={t.fragen}>
             <div className="grid gap-2">
-                <h1 className="text-xl font-semibold">{t.frage}</h1>
+                <h1 className="titel-seite">{t.frage}</h1>
                 <p className="text-muted-foreground">{t.einleitung}</p>
                 {stand === 'eingereicht' && <p className="rounded-md border p-3 text-sm">{t.schon_eingereicht}</p>}
             </div>
@@ -88,7 +88,7 @@ export default function Oeffentlich({ organisation, felder, werte, nachricht, st
             </div>
 
             <form onSubmit={absenden} noValidate className="grid gap-4 border-t pt-6">
-                <h2 className="font-medium">{t.korrigieren}</h2>
+                <h2 className="titel-abschnitt">{t.korrigieren}</h2>
                 <FehlerUebersicht fehler={errors} texte={{ eins: t.fehler_eins, mehrere: t.fehler_mehrere }} />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {felder.map((f) =>

@@ -34,13 +34,13 @@ export default function Dashboard({ durchgang, schritte, naechster, aufgaben }: 
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Übersicht" />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
-                <h1 className="text-xl font-semibold">Übersicht</h1>
+                <h1 className="titel-seite">Übersicht</h1>
                 <Meldung />
 
                 {als ? (
                     <section aria-labelledby="naechster-titel" className="grid gap-2 rounded-lg border p-4">
                         <p className="text-muted-foreground text-sm">Als Nächstes im {durchgang}</p>
-                        <h2 id="naechster-titel" className="text-lg font-semibold">
+                        <h2 id="naechster-titel" className="titel-abschnitt">
                             {als.titel}
                             {als.ziel ? ` ${als.ziel}` : ''}
                         </h2>
@@ -63,7 +63,7 @@ export default function Dashboard({ durchgang, schritte, naechster, aufgaben }: 
 
                 {aufgaben.length > 0 && (
                     <section aria-labelledby="aufgaben-titel" className="grid gap-2">
-                        <h2 id="aufgaben-titel" className="font-medium">
+                        <h2 id="aufgaben-titel" className="titel-abschnitt">
                             Wartet auf dich
                         </h2>
                         <ul className="grid gap-1">
@@ -84,7 +84,7 @@ export default function Dashboard({ durchgang, schritte, naechster, aufgaben }: 
 
                 <section aria-labelledby="kalender-titel" className="grid gap-2">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 id="kalender-titel" className="font-medium">
+                        <h2 id="kalender-titel" className="titel-abschnitt">
                             Jahreskalender {durchgang}
                         </h2>
                         {darf?.verwalten && (

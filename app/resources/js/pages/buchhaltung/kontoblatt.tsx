@@ -25,7 +25,7 @@ export default function Kontoblatt({ konto, jahr, jahre, eroeffnung, zeilen, sch
             <Head title={titel} />
             <div className="grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-4 p-4">
                 <div className="flex flex-wrap items-end justify-between gap-2">
-                    <h1 className="text-xl font-semibold">{titel}</h1>
+                    <h1 className="titel-seite">{titel}</h1>
                     <label className="grid gap-1 text-sm font-medium">
                         Geschäftsjahr
                         <select

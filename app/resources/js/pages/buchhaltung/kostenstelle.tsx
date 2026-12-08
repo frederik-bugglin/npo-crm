@@ -41,13 +41,13 @@ export default function KostenstelleFormular({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={titel} />
             <div className="flex max-w-xl flex-col gap-4 p-4">
-                <h1 className="text-xl font-semibold">{titel}</h1>
+                <h1 className="titel-seite">{titel}</h1>
                 <Meldung />
 
                 {auswertung && (
                     <section aria-labelledby="ergebnis-titel" className="grid gap-3 rounded-md border p-3">
                         <div className="flex flex-wrap items-end justify-between gap-2">
-                            <h2 id="ergebnis-titel" className="font-medium">
+                            <h2 id="ergebnis-titel" className="titel-abschnitt">
                                 Ergebnis
                             </h2>
                             <label className="grid gap-1 text-sm font-medium">

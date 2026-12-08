@@ -60,7 +60,7 @@ export default function Zahlungen({ buchungen, filter, optionen, anzahlPruefen }
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Zahlungen" />
             <div className="grid gap-4 p-4 pb-0">
-                <h1 className="text-xl font-semibold">Zahlungen</h1>
+                <h1 className="titel-seite">Zahlungen</h1>
                 <form onSubmit={hochladen} noValidate className="grid max-w-xl gap-3 rounded-lg border p-4">
                     <FehlerUebersicht fehler={upload.errors} />
                     <Dateifeld

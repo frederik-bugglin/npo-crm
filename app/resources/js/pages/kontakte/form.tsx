@@ -154,7 +154,7 @@ export default function KontaktFormular({
             <Head title={titel} />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-3">
-                    <h1 className="text-xl font-semibold">{titel}</h1>
+                    <h1 className="titel-seite">{titel}</h1>
                     {kontakt.anonymisiert && (
                         <p className="text-muted-foreground text-sm">
                             Anonymisiert am {datum(String(kontakt.anonymisiert))}. Beträge bleiben für die Buchhaltung erhalten.
@@ -310,7 +310,7 @@ export default function KontaktFormular({
                             darfBearbeiten={darfBearbeiten}
                         />
                         <section className="grid gap-2 border-t pt-6" aria-labelledby="dokumente">
-                            <h2 id="dokumente" className="text-lg font-semibold">
+                            <h2 id="dokumente" className="titel-abschnitt">
                                 Dokumente
                             </h2>
                             <p>
@@ -329,7 +329,7 @@ export default function KontaktFormular({
 
                 {!neu && darfBearbeiten && (
                     <section aria-labelledby="datenschutz-titel" className="grid gap-2 border-t pt-6">
-                        <h2 id="datenschutz-titel" className="text-base font-medium">
+                        <h2 id="datenschutz-titel" className="titel-abschnitt">
                             Auskunft
                         </h2>
                         <p className="text-muted-foreground text-sm">
@@ -373,7 +373,7 @@ function Bereich({ titel, children, aktion }: { titel: string; children: ReactNo
     return (
         <section aria-labelledby={id} className="grid gap-3 border-t pt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id={id} className="text-lg font-semibold">
+                <h2 id={id} className="titel-abschnitt">
                     {titel}
                 </h2>
                 {aktion}

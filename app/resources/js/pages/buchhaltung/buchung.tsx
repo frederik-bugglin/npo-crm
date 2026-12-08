@@ -47,7 +47,7 @@ export default function BuchungAnsicht({ buchung }: { buchung: Buchung }) {
             <Head title={`Buchung ${buchung.nummer}`} />
             <div className="flex max-w-3xl flex-col gap-4 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">{buchung.text}</h1>
+                    <h1 className="titel-seite">{buchung.text}</h1>
                     <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm tabular-nums">
                         Nr. {buchung.nummer} · {buchung.datum} · Geschäftsjahr {buchung.jahr} · CHF {buchung.betrag}
                         {buchung.automatisch && <Badge variant="secondary">automatisch</Badge>}
@@ -130,7 +130,7 @@ export default function BuchungAnsicht({ buchung }: { buchung: Buchung }) {
 
                 {darf && buchung.stornierbar && (
                     <section aria-labelledby="storno-titel" className="mt-10 border-t pt-6">
-                        <h2 id="storno-titel" className="text-base font-medium">
+                        <h2 id="storno-titel" className="titel-gruppe">
                             Buchung stornieren
                         </h2>
                         <p className="text-muted-foreground mt-1 text-sm">

@@ -21,7 +21,7 @@ export default function Jahreskalender({ start, schritte, monate }: Props) {
             <Head title="Jahreskalender" />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-xl font-semibold">Jahreskalender</h1>
+                    <h1 className="titel-seite">Jahreskalender</h1>
                     <Button asChild>
                         <Link href="/jahreskalender/create">Eigener Schritt</Link>
                     </Button>

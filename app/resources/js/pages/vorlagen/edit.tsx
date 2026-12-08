@@ -91,7 +91,7 @@ export default function VorlageBearbeiten({
             <Head title={titel} />
             <div className="flex max-w-3xl flex-col gap-4 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">{titel}</h1>
+                    <h1 className="titel-seite">{titel}</h1>
                     <p className="text-muted-foreground text-sm">{beschreibung}</p>
                 </div>
                 <nav aria-label="Sprache und Anrede" className="grid gap-2">
@@ -218,7 +218,7 @@ export default function VorlageBearbeiten({
                 </form>
 
                 <section className="grid gap-2 border-t pt-4" aria-labelledby="platzhalter">
-                    <h2 id="platzhalter" className="font-medium">
+                    <h2 id="platzhalter" className="titel-abschnitt">
                         Platzhalter
                     </h2>
                     <p className="text-muted-foreground text-sm">Werden beim Erstellen durch die Angaben ersetzt.</p>

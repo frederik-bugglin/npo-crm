@@ -55,7 +55,7 @@ export default function OnlineSpenden({ spenden, filter, optionen, anzahlPruefen
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Online-Spenden" />
             <div className="grid gap-4 p-4 pb-0">
-                <h1 className="text-xl font-semibold">Online-Spenden</h1>
+                <h1 className="titel-seite">Online-Spenden</h1>
                 <form onSubmit={hochladen} noValidate className="grid max-w-xl gap-3 rounded-lg border p-4">
                     <FehlerUebersicht fehler={upload.errors} />
                     <Auswahl
@@ -85,7 +85,7 @@ export default function OnlineSpenden({ spenden, filter, optionen, anzahlPruefen
 
                 {auszahlungen.length > 0 && (
                     <section aria-labelledby="auszahlungen-titel" className="grid gap-2 rounded-lg border p-4">
-                        <h2 id="auszahlungen-titel" className="font-medium">
+                        <h2 id="auszahlungen-titel" className="titel-abschnitt">
                             Auszahlungen ohne Gutschrift
                         </h2>
                         <p className="text-muted-foreground text-sm">

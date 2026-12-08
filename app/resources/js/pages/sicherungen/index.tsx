@@ -48,7 +48,7 @@ export default function Sicherungen({ sicherungen, regelmaessig, behalten }: Pro
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Sicherungen" />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
-                <h1 className="text-xl font-semibold">Sicherungen</h1>
+                <h1 className="titel-seite">Sicherungen</h1>
                 <Meldung />
                 <p className="text-muted-foreground text-sm">
                     Eine Sicherung enthält die ganze Datenbank und die hochgeladenen Dateien (Logos, Unterschriften, Fotos). Lade sie herunter und
@@ -57,7 +57,7 @@ export default function Sicherungen({ sicherungen, regelmaessig, behalten }: Pro
 
                 {laufend ? (
                     <section aria-labelledby="laeuft" className="grid gap-2 rounded-lg border p-4">
-                        <h2 id="laeuft" className="font-medium">
+                        <h2 id="laeuft" className="titel-abschnitt">
                             Sicherung läuft
                         </h2>
                         <div

@@ -14,7 +14,7 @@ export default function Vorlagen({ arten }: { arten: Art[] }) {
             <Head title="Vorlagen" />
             <div className="flex max-w-3xl flex-col gap-4 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">Vorlagen</h1>
+                    <h1 className="titel-seite">Vorlagen</h1>
                     <p className="text-muted-foreground text-sm">
                         Texte für Briefe und E-Mails. Logo, Schrift und Aufbau stellst du unter{' '}
                         <Link href="/organisation" className="underline">

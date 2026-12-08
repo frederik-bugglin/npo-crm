@@ -53,7 +53,7 @@ export default function OnlineSpende({ spende }: { spende: Spende }) {
             <Head title={titel} />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">{titel}</h1>
+                    <h1 className="titel-seite">{titel}</h1>
                     <p className="text-muted-foreground text-sm">
                         {spende.status_text}
                         {spende.hinweis ? ` · ${spende.hinweis}` : ''}
@@ -89,7 +89,7 @@ export default function OnlineSpende({ spende }: { spende: Spende }) {
 
                 {offen && (
                     <section className="grid gap-4" aria-labelledby="zuordnen">
-                        <h2 id="zuordnen" className="text-lg font-semibold">
+                        <h2 id="zuordnen" className="titel-abschnitt">
                             Zuordnen
                         </h2>
                         <FehlerUebersicht fehler={errors} />
@@ -131,7 +131,7 @@ export default function OnlineSpende({ spende }: { spende: Spende }) {
 
                 {offen && (
                     <section className="grid gap-2 border-t pt-4" aria-labelledby="ohne">
-                        <h2 id="ohne" className="font-medium">
+                        <h2 id="ohne" className="titel-abschnitt">
                             Keine Spende
                         </h2>
                         <p className="text-muted-foreground text-sm">

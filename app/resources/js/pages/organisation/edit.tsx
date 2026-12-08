@@ -99,7 +99,7 @@ export default function Organisation({ organisation, design, standardHinweis, un
             <Head title="Organisation" />
             <div className="flex max-w-3xl flex-col gap-8 p-4">
                 <div className="grid gap-2">
-                    <h1 className="text-xl font-semibold">Organisation</h1>
+                    <h1 className="titel-seite">Organisation</h1>
                     <Meldung />
                     {!bereit && (
                         <p className="text-sm">
@@ -202,7 +202,7 @@ export default function Organisation({ organisation, design, standardHinweis, un
 
                 <form onSubmit={speichereBild} noValidate className="grid gap-6 border-t pt-8">
                     <div className="grid gap-1">
-                        <h2 className="text-lg font-semibold">Erscheinungsbild</h2>
+                        <h2 className="titel-abschnitt">Erscheinungsbild</h2>
                         <p className="text-muted-foreground text-sm">
                             Gilt für alle Briefe, Rechnungen und Bescheinigungen. Den Zahlteil schreibt die Bank vor, er bleibt unverändert.{' '}
                             <Link href="/vorlagen" className="underline">

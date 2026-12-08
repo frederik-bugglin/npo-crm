@@ -58,7 +58,7 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
             <Head title="Beiträge" />
             <div className="grid gap-4 p-4 pb-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="text-xl font-semibold">Beiträge</h1>
+                    <h1 className="titel-seite">Beiträge</h1>
                     <Button asChild>
                         <Link href="/beitraege/lauf">Beitragslauf starten</Link>
                     </Button>
@@ -73,7 +73,7 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
                 )}
                 {summen.anzahl > 0 && (
                     <section aria-labelledby="jahr-titel" className="grid gap-3 rounded-lg border p-4">
-                        <h2 id="jahr-titel" className="font-medium">
+                        <h2 id="jahr-titel" className="titel-abschnitt">
                             Beitragsjahr {filter.jahr}
                         </h2>
                         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -108,7 +108,7 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
                     </section>
                 )}
                 <section aria-labelledby="mahnen-titel" className="grid gap-2 rounded-lg border p-4">
-                    <h2 id="mahnen-titel" className="font-medium">
+                    <h2 id="mahnen-titel" className="titel-abschnitt">
                         Zahlungserinnerungen
                     </h2>
                     <p className="text-muted-foreground text-sm">

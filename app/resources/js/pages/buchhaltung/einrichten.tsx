@@ -20,7 +20,7 @@ export default function BuchhaltungEinrichten({ monate, jahr }: { monate: Record
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Buchhaltung einrichten" />
             <div className="flex max-w-xl flex-col gap-4 p-4">
-                <h1 className="text-xl font-semibold">Buchhaltung einrichten</h1>
+                <h1 className="titel-seite">Buchhaltung einrichten</h1>
                 <p className="text-muted-foreground">
                     Die Buchhaltung startet mit einem Kontenplan für Vereine und Stiftungen, den du anpassen kannst. Danach erfasst du die
                     Anfangsbestände, zum Beispiel das Guthaben auf der Bank.

@@ -14,7 +14,7 @@ export default function Aufbewahrung({ jahre, faellig, kontakte }: { jahre: numb
             <Head title="Aufbewahrung" />
             <div className="flex max-w-3xl flex-col gap-4 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">Aufbewahrung</h1>
+                    <h1 className="titel-seite">Aufbewahrung</h1>
                     <p className="text-muted-foreground text-sm">
                         Anonymisierte Kontakte behalten Beträge und Daten, solange die Buchhaltung sie aufbewahren muss: {jahre} Jahre nach Ende des
                         Jahres der letzten Buchung. Danach werden sie mit allen Buchungen endgültig gelöscht. Das geschieht jede Nacht automatisch.

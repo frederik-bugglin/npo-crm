@@ -63,7 +63,7 @@ export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }
             <Head title={titel} />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">{titel}</h1>
+                    <h1 className="titel-seite">{titel}</h1>
                     <p className="text-muted-foreground text-sm">
                         {buchung.status_text}
                         {buchung.hinweis ? ` · ${buchung.hinweis}` : ''}
@@ -104,7 +104,7 @@ export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }
 
                 {offenFuerEntscheid && (
                     <section className="grid gap-2 border-t pt-4" aria-labelledby="ohne">
-                        <h2 id="ohne" className="font-medium">
+                        <h2 id="ohne" className="titel-abschnitt">
                             Nichts zuordnen
                         </h2>
                         <p className="text-muted-foreground text-sm">
@@ -120,7 +120,7 @@ export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }
 
                 {['automatisch', 'bestaetigt', 'ignoriert'].includes(buchung.status) && !buchung.aufgehoben_durch && buchung.gutschrift && (
                     <section className="grid gap-2 border-t pt-4" aria-labelledby="aendern">
-                        <h2 id="aendern" className="font-medium">
+                        <h2 id="aendern" className="titel-abschnitt">
                             Zuordnung ändern
                         </h2>
                         <p className="text-muted-foreground text-sm">
@@ -168,7 +168,7 @@ function Zuordnen({ buchung, vorschlag }: { buchung: Buchung; vorschlag: Props['
 
     return (
         <section className="grid gap-4" aria-labelledby="zuordnen">
-            <h2 id="zuordnen" className="text-lg font-semibold">
+            <h2 id="zuordnen" className="titel-abschnitt">
                 Zuordnen
             </h2>
             <FehlerUebersicht fehler={errors} />
@@ -198,7 +198,7 @@ function Zuordnen({ buchung, vorschlag }: { buchung: Buchung; vorschlag: Props['
                 )}
 
                 <fieldset className="grid gap-4 sm:grid-cols-3">
-                    <legend className="mb-2 font-medium">Aufteilen (zusammen CHF {buchung.betrag})</legend>
+                    <legend className="titel-gruppe mb-2">Aufteilen (zusammen CHF {buchung.betrag})</legend>
                     <Textfeld
                         id="beitrag"
                         label="Beitrag"
@@ -259,7 +259,7 @@ function Rueckbuchen({ buchung, kandidaten }: { buchung: Buchung; kandidaten: Pr
     const { data, setData, post, processing, errors } = useForm({ original_id: '' });
     return (
         <section className="grid gap-4" aria-labelledby="rueck">
-            <h2 id="rueck" className="text-lg font-semibold">
+            <h2 id="rueck" className="titel-abschnitt">
                 Rückbuchung zuordnen
             </h2>
             <p className="text-muted-foreground text-sm">
@@ -298,7 +298,7 @@ function Sammelgutschrift({ buchung, auszahlungen }: { buchung: Buchung; auszahl
     const { data, setData, post, processing, errors } = useForm({ gruppe: '' });
     return (
         <section className="grid gap-4 border-t pt-4" aria-labelledby="sammel">
-            <h2 id="sammel" className="text-lg font-semibold">
+            <h2 id="sammel" className="titel-abschnitt">
                 Sammelgutschrift eines Zahlungsanbieters
             </h2>
             <p className="text-muted-foreground text-sm">

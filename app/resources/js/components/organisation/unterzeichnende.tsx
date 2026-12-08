@@ -124,7 +124,7 @@ export function Unterzeichnende({ personen }: { personen: Person[] }) {
     return (
         <section className="grid gap-4 border-t pt-8" aria-labelledby="unterschriften-titel">
             <div className="grid gap-1">
-                <h2 id="unterschriften-titel" className="text-lg font-semibold">
+                <h2 id="unterschriften-titel" className="titel-abschnitt">
                     Unterschriften
                 </h2>
                 <p className="text-muted-foreground text-sm">

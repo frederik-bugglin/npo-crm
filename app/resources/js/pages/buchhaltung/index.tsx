@@ -40,7 +40,7 @@ export default function Buchhaltung({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Buchhaltung" />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
-                <h1 className="text-xl font-semibold">Buchhaltung</h1>
+                <h1 className="titel-seite">Buchhaltung</h1>
                 <Meldung />
                 <ul className="grid gap-2">
                     <Eintrag href="/buchhaltung/journal" titel="Journal" text="Alle Buchungen eines Geschäftsjahrs, neue Buchung erfassen." />
@@ -61,7 +61,7 @@ export default function Buchhaltung({
                 </ul>
 
                 <section className="grid gap-2" aria-labelledby="jahre">
-                    <h2 id="jahre" className="font-medium">
+                    <h2 id="jahre" className="titel-abschnitt">
                         Geschäftsjahre
                     </h2>
                     <ul className="grid gap-2">
@@ -76,7 +76,7 @@ export default function Buchhaltung({
                 </section>
 
                 <section className="grid gap-2" aria-labelledby="automatisch">
-                    <h2 id="automatisch" className="font-medium">
+                    <h2 id="automatisch" className="titel-abschnitt">
                         Automatische Buchungen
                     </h2>
                     <p className="text-muted-foreground text-sm">
@@ -94,7 +94,7 @@ export default function Buchhaltung({
 
                 {darf && (
                     <section className="grid gap-2 border-t pt-4" aria-labelledby="einstellungen">
-                        <h2 id="einstellungen" className="font-medium">
+                        <h2 id="einstellungen" className="titel-abschnitt">
                             Einstellungen
                         </h2>
                         <Ankreuzfeld

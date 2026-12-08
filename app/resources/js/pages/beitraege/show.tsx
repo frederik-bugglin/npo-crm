@@ -56,7 +56,7 @@ export default function Rechnung({ rechnung: r, heute }: Props) {
             <Head title={titel} />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">{titel}</h1>
+                    <h1 className="titel-seite">{titel}</h1>
                     <p className="text-muted-foreground text-sm">
                         {r.status_text}
                         {r.mahnstufe > 0 && r.gemahnt_am ? ` · ${r.mahnstufe}. Erinnerung vom ${datum(r.gemahnt_am)}` : ''}
@@ -93,7 +93,7 @@ export default function Rechnung({ rechnung: r, heute }: Props) {
 
                 {r.zahlungen.length > 0 && (
                     <section aria-labelledby="zahlungen" className="grid gap-2">
-                        <h2 id="zahlungen" className="font-medium">
+                        <h2 id="zahlungen" className="titel-abschnitt">
                             Zahlungen
                         </h2>
                         <ul className="grid gap-2">
@@ -116,7 +116,7 @@ export default function Rechnung({ rechnung: r, heute }: Props) {
 
                 {offen && (
                     <section aria-labelledby="bar" className="grid gap-3 border-t pt-4">
-                        <h2 id="bar" className="font-medium">
+                        <h2 id="bar" className="titel-abschnitt">
                             Barzahlung erfassen
                         </h2>
                         <p className="text-muted-foreground text-sm">
@@ -152,7 +152,7 @@ export default function Rechnung({ rechnung: r, heute }: Props) {
                 )}
 
                 <section aria-labelledby="erlass" className="grid gap-2 border-t pt-4">
-                    <h2 id="erlass" className="font-medium">
+                    <h2 id="erlass" className="titel-abschnitt">
                         {r.status === 'erlassen' ? 'Erlass aufheben' : 'Beitrag erlassen'}
                     </h2>
                     <p className="text-muted-foreground text-sm">

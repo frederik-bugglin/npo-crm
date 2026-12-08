@@ -25,7 +25,7 @@ export function FehlerUebersicht({ fehler, texte }: Props) {
             role="alert"
             className="rounded-md border border-red-700 bg-red-50 p-3 text-sm text-red-900 focus:outline-2 focus:outline-red-700 dark:border-red-400 dark:bg-red-950 dark:text-red-100"
         >
-            <h2 className="font-medium">
+            <h2 className="titel-abschnitt">
                 {texte
                     ? (felder.length === 1 ? texte.eins : texte.mehrere).replace(':anzahl', String(felder.length))
                     : `Bitte ${felder.length === 1 ? 'ein Feld' : `${felder.length} Felder`} korrigieren:`}

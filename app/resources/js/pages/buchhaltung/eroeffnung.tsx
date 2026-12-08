@@ -56,7 +56,7 @@ export default function Eroeffnung({ jahr, konten, kapital }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Anfangsbestände" />
             <div className="flex max-w-3xl flex-col gap-4 p-4">
-                <h1 className="text-xl font-semibold">Anfangsbestände {jahr.bezeichnung}</h1>
+                <h1 className="titel-seite">Anfangsbestände {jahr.bezeichnung}</h1>
                 <p className="text-muted-foreground">
                     Was die Organisation am {jahr.beginn} besitzt und schuldet, in CHF. Leer lassen, was es nicht gibt. Die Differenz ist das{' '}
                     {kapital.name}.
@@ -65,13 +65,13 @@ export default function Eroeffnung({ jahr, konten, kapital }: Props) {
                 <form onSubmit={absenden} noValidate className="grid gap-6">
                     <fieldset disabled={jahr.abgeschlossen} className="grid gap-6">
                         <section className="grid gap-3" aria-labelledby="vermoegen">
-                            <h2 id="vermoegen" className="font-medium">
+                            <h2 id="vermoegen" className="titel-abschnitt">
                                 Aktiven
                             </h2>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{konten.filter((k) => k.art === 'aktiv').map(feld)}</div>
                         </section>
                         <section className="grid gap-3" aria-labelledby="schulden">
-                            <h2 id="schulden" className="font-medium">
+                            <h2 id="schulden" className="titel-abschnitt">
                                 Passiven
                             </h2>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{konten.filter((k) => k.art === 'passiv').map(feld)}</div>

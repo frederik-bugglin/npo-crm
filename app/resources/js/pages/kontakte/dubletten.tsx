@@ -28,7 +28,7 @@ export default function Dubletten({ paare }: { paare: Paar[] }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Doppelte Kontakte" />
             <div className="flex max-w-3xl flex-col gap-4 p-4">
-                <h1 className="text-xl font-semibold">Doppelte Kontakte</h1>
+                <h1 className="titel-seite">Doppelte Kontakte</h1>
                 <Meldung />
                 <p className="text-muted-foreground text-sm">
                     Kontakte mit gleicher E-Mail-Adresse oder gleichem Namen und gleicher PLZ. Beim Zusammenführen wählst du pro Feld den richtigen

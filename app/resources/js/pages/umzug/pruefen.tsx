@@ -45,12 +45,12 @@ export default function UmzugPruefen({ datei, art, artName, kopf, beispiel, zuor
             <Head title="Import prüfen" />
             <div className="grid max-w-4xl grid-cols-1 gap-6 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">{artName} prüfen</h1>
+                    <h1 className="titel-seite">{artName} prüfen</h1>
                     <p className="text-muted-foreground">{zahlen.zeilen} Zeilen gelesen. Noch ist nichts importiert.</p>
                 </div>
 
                 <section className="grid gap-3" aria-labelledby="spalten-titel">
-                    <h2 id="spalten-titel" className="font-semibold">
+                    <h2 id="spalten-titel" className="titel-abschnitt">
                         1. Spalten zuordnen
                     </h2>
                     <p className="text-muted-foreground text-sm">
@@ -81,7 +81,7 @@ export default function UmzugPruefen({ datei, art, artName, kopf, beispiel, zuor
                 </section>
 
                 <section className="grid gap-3" aria-labelledby="ergebnis-titel">
-                    <h2 id="ergebnis-titel" className="font-semibold">
+                    <h2 id="ergebnis-titel" className="titel-abschnitt">
                         2. Ergebnis
                     </h2>
                     <dl className="grid grid-cols-3 gap-2 text-center">
@@ -120,7 +120,7 @@ export default function UmzugPruefen({ datei, art, artName, kopf, beispiel, zuor
                     )}
                     {probleme.length > 0 && (
                         <div className="grid gap-2">
-                            <h3 className="font-medium">Zeilen, die nicht oder nur auf Wunsch importiert werden</h3>
+                            <h3 className="titel-gruppe">Zeilen, die nicht oder nur auf Wunsch importiert werden</h3>
                             <ul className="grid gap-2">
                                 {probleme.map((p) => (
                                     <li key={p.nr} className="grid gap-1 rounded-lg border p-3 text-sm">
@@ -145,7 +145,7 @@ export default function UmzugPruefen({ datei, art, artName, kopf, beispiel, zuor
                 </section>
 
                 <section className="grid gap-3 border-t pt-6" aria-labelledby="import-titel">
-                    <h2 id="import-titel" className="font-semibold">
+                    <h2 id="import-titel" className="titel-abschnitt">
                         3. Importieren
                     </h2>
                     {zahlen.dubletten > 0 && (

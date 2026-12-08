@@ -39,7 +39,7 @@ export default function Lauf({ werte, vorschau, kannZahlteil }: Props) {
             <Head title="Beitragslauf" />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">Beitragslauf</h1>
+                    <h1 className="titel-seite">Beitragslauf</h1>
                     <p className="text-muted-foreground text-sm">
                         Erstellt für jede aktive Mitgliedschaft eine Rechnung. Wer schon eine Rechnung für das Jahr hat, wird übersprungen, ein
                         zweiter Lauf erfasst also nur Neue. Guthaben wird automatisch verrechnet.
@@ -49,7 +49,7 @@ export default function Lauf({ werte, vorschau, kannZahlteil }: Props) {
                 <FehlerUebersicht fehler={errors} />
                 <form onSubmit={absenden} noValidate className="grid gap-6">
                     <fieldset className="grid gap-4 sm:grid-cols-2">
-                        <legend className="mb-2 font-medium">Wer bekommt eine Rechnung?</legend>
+                        <legend className="titel-gruppe mb-2">Wer bekommt eine Rechnung?</legend>
                         <Textfeld
                             id="jahr"
                             label="Beitragsjahr"
@@ -77,7 +77,7 @@ export default function Lauf({ werte, vorschau, kannZahlteil }: Props) {
                     </fieldset>
 
                     <section aria-labelledby="vorschau-titel" aria-live="polite" className="grid gap-3 rounded-lg border p-4">
-                        <h2 id="vorschau-titel" className="font-medium">
+                        <h2 id="vorschau-titel" className="titel-abschnitt">
                             Vorschau
                         </h2>
                         {vorschau.anzahl === 0 ? (
@@ -113,7 +113,7 @@ export default function Lauf({ werte, vorschau, kannZahlteil }: Props) {
                     </section>
 
                     <fieldset className="grid gap-4 sm:grid-cols-2">
-                        <legend className="mb-2 font-medium">Rechnung</legend>
+                        <legend className="titel-gruppe mb-2">Rechnung</legend>
                         <Textfeld
                             id="rechnungsdatum"
                             label="Rechnungsdatum"

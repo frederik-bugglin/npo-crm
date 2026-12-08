@@ -155,7 +155,7 @@ export function Ankreuzfeld({
 export function Gruppe({ titel, children, className }: { titel: string; children: ReactNode; className?: string }) {
     return (
         <fieldset className={cn('grid gap-4 sm:grid-cols-2', className)}>
-            <legend className="mb-2 text-base font-medium">{titel}</legend>
+            <legend className="titel-gruppe mb-2">{titel}</legend>
             {children}
         </fieldset>
     );

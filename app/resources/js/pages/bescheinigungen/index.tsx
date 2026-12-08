@@ -56,7 +56,7 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
             <Head title="Bescheinigungen" />
             <div className="grid max-w-5xl grid-cols-1 gap-4 p-4">
                 <div className="flex flex-wrap items-end justify-between gap-3">
-                    <h1 className="text-xl font-semibold">Spendenbescheinigungen</h1>
+                    <h1 className="titel-seite">Spendenbescheinigungen</h1>
                     <div className="w-32">
                         <Auswahl
                             id="jahr"
@@ -70,7 +70,7 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                 <Meldung />
 
                 <section aria-labelledby="stand-titel" className="grid gap-3 rounded-lg border p-4">
-                    <h2 id="stand-titel" className="font-medium">
+                    <h2 id="stand-titel" className="titel-abschnitt">
                         Stand {jahr}
                     </h2>
                     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -157,7 +157,7 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
 
                 <section aria-labelledby="liste-titel" className="grid gap-3">
                     <div className="flex flex-wrap items-end justify-between gap-3">
-                        <h2 id="liste-titel" className="font-medium">
+                        <h2 id="liste-titel" className="titel-abschnitt">
                             Spenderinnen und Spender
                         </h2>
                         <div className="w-full sm:w-64">

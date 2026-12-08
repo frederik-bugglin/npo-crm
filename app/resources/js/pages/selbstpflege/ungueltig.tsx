@@ -21,7 +21,7 @@ export default function Ungueltig({
 
     return (
         <OeffentlichLayout titel={titel} organisation={organisation} fragen={t.fragen}>
-            <h1 className="text-xl font-semibold">{titel}</h1>
+            <h1 className="titel-seite">{titel}</h1>
             <p>{text}</p>
             {grund === 'unbekannt' && (
                 <p>

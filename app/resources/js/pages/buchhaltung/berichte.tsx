@@ -92,7 +92,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
             <div className="flex max-w-4xl min-w-0 flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
                     <div>
-                        <h1 className="text-3xl leading-none font-semibold tracking-tight [font-stretch:125%]">Jahresrechnung {jahr.bezeichnung}</h1>
+                        <h1 className="titel-seite">Jahresrechnung {jahr.bezeichnung}</h1>
                         <p className="mt-2 text-sm tabular-nums">
                             {jahr.zeitraum}, {jahr.abgeschlossen ? 'abgeschlossen' : 'offen'}
                         </p>
@@ -138,7 +138,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                 </div>
 
                 <section aria-labelledby="bilanz" className="grid gap-4">
-                    <h2 id="bilanz" className="text-xl leading-none font-semibold [font-stretch:115%]">
+                    <h2 id="bilanz" className="titel-abschnitt">
                         Bilanz
                     </h2>
                     <div className="grid gap-6 md:grid-cols-2">
@@ -148,7 +148,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                 </section>
 
                 <section aria-labelledby="erfolg" className="grid gap-4">
-                    <h2 id="erfolg" className="text-xl leading-none font-semibold [font-stretch:115%]">
+                    <h2 id="erfolg" className="titel-abschnitt">
                         Erfolgsrechnung
                     </h2>
                     <div className="grid gap-6 md:grid-cols-2">
@@ -168,7 +168,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
 
                 {fonds.length > 0 && (
                     <section aria-labelledby="fonds" className="grid gap-3">
-                        <h2 id="fonds" className="text-xl leading-none font-semibold [font-stretch:115%]">
+                        <h2 id="fonds" className="titel-abschnitt">
                             Zweckgebundene Fonds
                         </h2>
                         <div className="overflow-x-auto">
@@ -204,7 +204,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
 
                 {darf && (
                     <section aria-labelledby="abschluss" className="grid gap-2 border-t pt-4">
-                        <h2 id="abschluss" className="font-semibold">
+                        <h2 id="abschluss" className="titel-abschnitt">
                             Abschluss
                         </h2>
                         {jahr.abgeschlossen ? (
@@ -228,8 +228,8 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                         ) : (
                             <>
                                 <p className="text-sm">
-                                    Der Abschluss sperrt das Jahr für Buchungen. Das Folgejahr beginnt mit den Beständen der Aktiven und Passiven,
-                                    das Ergebnis geht ins Organisationskapital. Solange das Folgejahr offen ist, lässt sich der Abschluss aufheben.
+                                    Der Abschluss sperrt das Jahr für Buchungen. Das Folgejahr beginnt mit den Beständen der Aktiven und Passiven, das
+                                    Ergebnis geht ins Organisationskapital. Solange das Folgejahr offen ist, lässt sich der Abschluss aufheben.
                                 </p>
                                 <div>
                                     <Button onClick={() => router.post(`/buchhaltung/jahre/${jahr.id}/abschluss`, {}, { preserveScroll: true })}>

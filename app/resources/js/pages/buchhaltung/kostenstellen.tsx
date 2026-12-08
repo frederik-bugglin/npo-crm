@@ -22,7 +22,7 @@ export default function Kostenstellen({ gruppen }: { gruppen: Gruppe[] }) {
             <Head title="Kostenstellen" />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="text-xl font-semibold">Kostenstellen</h1>
+                    <h1 className="titel-seite">Kostenstellen</h1>
                     {darf && (
                         <Button asChild>
                             <Link href="/buchhaltung/kostenstellen/neu">Neue Kostenstelle</Link>
@@ -38,7 +38,7 @@ export default function Kostenstellen({ gruppen }: { gruppen: Gruppe[] }) {
                 )}
                 {gruppen.map((g) => (
                     <section key={g.art} className="grid gap-2" aria-labelledby={`art-${g.art}`}>
-                        <h2 id={`art-${g.art}`} className="font-medium">
+                        <h2 id={`art-${g.art}`} className="titel-abschnitt">
                             {g.titel}
                         </h2>
                         <ul className="grid gap-2">

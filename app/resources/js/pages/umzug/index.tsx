@@ -24,7 +24,7 @@ export default function UmzugIndex({ arten }: Props) {
             <Head title="Daten importieren" />
             <div className="grid max-w-3xl grid-cols-1 gap-6 p-4">
                 <div className="grid gap-1">
-                    <h1 className="text-xl font-semibold">Daten importieren</h1>
+                    <h1 className="titel-seite">Daten importieren</h1>
                     <p className="text-muted-foreground">
                         Exportiere deine Mitglieder aus der bisherigen Software oder einer Excel-Tabelle als CSV-Datei. Du ordnest danach die Spalten
                         zu und siehst vor dem Import, was neu angelegt wird.
@@ -57,7 +57,7 @@ export default function UmzugIndex({ arten }: Props) {
                     </div>
                 </form>
                 <section className="grid gap-2" aria-labelledby="hilfe-titel">
-                    <h2 id="hilfe-titel" className="font-semibold">
+                    <h2 id="hilfe-titel" className="titel-abschnitt">
                         Woher kommt die Datei?
                     </h2>
                     <ul className="text-muted-foreground grid list-disc gap-1 pl-5">
