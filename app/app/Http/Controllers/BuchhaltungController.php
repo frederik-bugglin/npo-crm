@@ -72,7 +72,7 @@ class BuchhaltungController extends Controller
                 'art' => $art,
                 'titel' => $titel,
                 'konten' => Konto::where('art', $art)->orderBy('nummer')->get()->map(fn (Konto $k) => [
-                    'id' => $k->id, 'nummer' => $k->nummer, 'name' => $k->name, 'aktiv' => $k->aktiv,
+                    'id' => $k->id, 'nummer' => $k->nummer, 'name' => $k->name, 'aktiv' => $k->aktiv, 'pflicht' => $k->kostenstelle_pflicht,
                     'rolle' => $k->rolle ? Konto::ROLLEN[$k->rolle] : null,
                 ]),
             ])->values(),
@@ -83,13 +83,13 @@ class BuchhaltungController extends Controller
     {
         $this->eingerichtet();
 
-        return Inertia::render('buchhaltung/konto', ['konto' => ['nummer' => '', 'name' => '', 'art' => 'aufwand', 'aktiv' => true], 'arten' => Konto::ARTEN]);
+        return Inertia::render('buchhaltung/konto', ['konto' => ['nummer' => '', 'name' => '', 'art' => 'aufwand', 'aktiv' => true, 'kostenstelle_pflicht' => false], 'arten' => Konto::ARTEN]);
     }
 
     public function kontoBearbeiten(Konto $konto): Response
     {
         return Inertia::render('buchhaltung/konto', [
-            'konto' => [...$konto->only('id', 'nummer', 'name', 'art', 'aktiv'), 'rolle' => $konto->rolle ? Konto::ROLLEN[$konto->rolle] : null],
+            'konto' => [...$konto->only('id', 'nummer', 'name', 'art', 'aktiv', 'kostenstelle_pflicht'), 'rolle' => $konto->rolle ? Konto::ROLLEN[$konto->rolle] : null],
             'arten' => Konto::ARTEN,
             'loeschbar' => $this->loeschbar($konto),
         ]);
@@ -174,8 +174,10 @@ class BuchhaltungController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'art' => ['required', Rule::in(array_keys(Konto::ARTEN))],
             'aktiv' => ['boolean'],
+            'kostenstelle_pflicht' => ['boolean'],
         ], ['nummer.regex' => 'Die Kontonummer besteht aus 3 bis 6 Ziffern, z.B. 6520.', 'nummer.unique' => 'Diese Kontonummer gibt es schon.'], ['nummer' => 'Kontonummer', 'name' => 'Bezeichnung', 'art' => 'Art']);
         $d['aktiv'] = $request->boolean('aktiv', true);
+        $d['kostenstelle_pflicht'] = $request->boolean('kostenstelle_pflicht') && in_array($konto?->art ?? $d['art'], ['ertrag', 'aufwand'], true);
 
         return $d;
     }

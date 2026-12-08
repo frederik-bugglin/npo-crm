@@ -14,6 +14,7 @@ use App\Http\Controllers\DublettenController;
 use App\Http\Controllers\EinzahlungsscheinController;
 use App\Http\Controllers\JahreskalenderController;
 use App\Http\Controllers\KontaktController;
+use App\Http\Controllers\KostenstelleController;
 use App\Http\Controllers\MitgliedschaftController;
 use App\Http\Controllers\MitgliedschaftstypController;
 use App\Http\Controllers\OnlineSpendeController;
@@ -161,6 +162,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('buchhaltung', [BuchhaltungController::class, 'index'])->name('buchhaltung.index');
     Route::get('buchhaltung/konten', [BuchhaltungController::class, 'konten'])->name('buchhaltung.konten');
     Route::get('buchhaltung/journal', [BuchungController::class, 'index'])->name('buchhaltung.journal');
+    Route::get('buchhaltung/kostenstellen', [KostenstelleController::class, 'index'])->name('buchhaltung.kostenstellen');
     Route::get('buchhaltung/konten/{konto}/blatt', [BuchungController::class, 'kontoblatt'])->name('buchhaltung.kontoblatt');
     Route::middleware('can:bearbeiten')->group(function () {
         Route::post('buchhaltung/einrichten', [BuchhaltungController::class, 'einrichten'])->name('buchhaltung.einrichten');
@@ -172,11 +174,16 @@ Route::middleware(['auth'])->group(function () {
         Route::get('buchhaltung/eroeffnung', [BuchhaltungController::class, 'eroeffnung'])->name('buchhaltung.eroeffnung');
         Route::put('buchhaltung/eroeffnung', [BuchhaltungController::class, 'eroeffnungSpeichern'])->name('buchhaltung.eroeffnung.speichern');
         Route::get('buchhaltung/buchen', [BuchungController::class, 'create'])->name('buchhaltung.buchen');
+        Route::get('buchhaltung/kostenstellen/neu', [KostenstelleController::class, 'create'])->name('buchhaltung.kostenstellen.neu');
+        Route::post('buchhaltung/kostenstellen', [KostenstelleController::class, 'store'])->name('buchhaltung.kostenstellen.speichern');
+        Route::put('buchhaltung/kostenstellen/{kostenstelle}', [KostenstelleController::class, 'update'])->name('buchhaltung.kostenstellen.aktualisieren');
+        Route::delete('buchhaltung/kostenstellen/{kostenstelle}', [KostenstelleController::class, 'destroy'])->name('buchhaltung.kostenstellen.loeschen');
         Route::post('buchhaltung/buchungen', [BuchungController::class, 'store'])->name('buchhaltung.buchungen.speichern');
         Route::post('buchhaltung/buchungen/{buchungseintrag}/storno', [BuchungController::class, 'storno'])->name('buchhaltung.storno');
     });
     Route::get('buchhaltung/konten/{konto}', [BuchhaltungController::class, 'kontoBearbeiten'])->name('buchhaltung.konten.bearbeiten');
     Route::get('buchhaltung/buchungen/{buchungseintrag}', [BuchungController::class, 'show'])->name('buchhaltung.buchung');
+    Route::get('buchhaltung/kostenstellen/{kostenstelle}', [KostenstelleController::class, 'edit'])->name('buchhaltung.kostenstellen.bearbeiten');
 
     // Read-only roles open the same form without saving.
     Route::get('kontakte/{kontakt}/edit', [KontaktController::class, 'edit'])->name('kontakte.edit');

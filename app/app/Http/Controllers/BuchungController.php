@@ -6,6 +6,7 @@ use App\Models\Buchung;
 use App\Models\Buchungszeile;
 use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
+use App\Models\Kostenstelle;
 use App\Services\Buchhaltung\Buchhaltung;
 use App\Services\Buchhaltung\BuchungAbgelehnt;
 use App\Services\Buchhaltung\Journal;
@@ -34,9 +35,10 @@ class BuchungController extends Controller
         $suche = trim((string) $request->query('q', ''));
 
         $buchungen = Buchung::where('geschaeftsjahr_id', $jahr->id)
-            ->with('zeilen.konto:id,nummer,name')
+            ->with(['zeilen.konto:id,nummer,name', 'zeilen.kostenstelle:id,nummer,name'])
             ->when($suche !== '', fn ($q) => $q->where(fn ($w) => $w->where('text', 'like', "%{$suche}%")
                 ->when(ctype_digit($suche), fn ($w) => $w->orWhere('nummer', (int) $suche))))
+            ->when($request->query('kostenstelle'), fn ($q, $k) => $q->whereHas('zeilen', fn ($z) => $z->where('kostenstelle_id', $k)))
             ->orderBy('datum', $dir)->orderBy('nummer', $dir)
             ->paginate($proSeite)->withQueryString()
             ->through(fn (Buchung $b) => $this->zeile($b));
@@ -44,7 +46,8 @@ class BuchungController extends Controller
         return Inertia::render('buchhaltung/journal', [
             'buchungen' => $buchungen,
             'jahre' => Geschaeftsjahr::orderByDesc('beginn')->get()->mapWithKeys(fn ($j) => [(string) $j->id => $j->bezeichnung()]),
-            'filter' => ['q' => $suche, 'jahr' => (string) $jahr->id, 'sort' => 'datum', 'dir' => $dir, 'pro_seite' => $proSeite],
+            'kostenstellen' => $this->kostenstellen(false),
+            'filter' => ['q' => $suche, 'jahr' => (string) $jahr->id, 'kostenstelle' => (string) $request->query('kostenstelle', ''), 'sort' => 'datum', 'dir' => $dir, 'pro_seite' => $proSeite],
             'offen' => ! $jahr->istAbgeschlossen(),
         ]);
     }
@@ -52,7 +55,7 @@ class BuchungController extends Controller
     public function show(Buchung $buchungseintrag): Response
     {
         $buchung = $buchungseintrag;
-        $buchung->load(['zeilen.konto', 'stornoVon', 'storniertDurch', 'geschaeftsjahr']);
+        $buchung->load(['zeilen.konto', 'zeilen.kostenstelle', 'stornoVon', 'storniertDurch', 'geschaeftsjahr']);
 
         return Inertia::render('buchhaltung/buchung', [
             'buchung' => [
@@ -62,6 +65,8 @@ class BuchungController extends Controller
                 'zeilen' => $buchung->zeilen->map(fn (Buchungszeile $z) => [
                     'konto' => "{$z->konto->nummer} {$z->konto->name}",
                     'konto_id' => $z->konto_id,
+                    'kostenstelle' => $z->kostenstelle?->bezeichnung(),
+                    'kostenstelle_id' => $z->kostenstelle_id,
                     'soll' => $z->soll_rappen ? Betrag::formatiere($z->soll_rappen) : '',
                     'haben' => $z->haben_rappen ? Betrag::formatiere($z->haben_rappen) : '',
                 ]),
@@ -85,6 +90,8 @@ class BuchungController extends Controller
             'aufwand' => $liste(['aufwand']),
             'alle' => $liste(['aktiv', 'passiv', 'ertrag', 'aufwand']),
             'bank' => (string) Konto::mitRolle('bank')?->id,
+            'kostenstellen' => $this->kostenstellen(true),
+            'pflichtKonten' => $konten->where('kostenstelle_pflicht', true)->pluck('id')->map(fn ($id) => (string) $id)->values(),
             'heute' => today()->toDateString(),
         ]);
     }
@@ -99,6 +106,7 @@ class BuchungController extends Controller
             'betrag' => ['required', 'string', 'max:20'],
             'soll' => ['required', 'integer', 'different:haben'],
             'haben' => ['required', 'integer'],
+            'kostenstelle' => ['nullable', 'integer'],
         ], ['soll.different' => 'Wähle zwei verschiedene Konten.'], [
             'datum' => 'Datum', 'text' => 'Buchungstext', 'betrag' => 'Betrag', 'soll' => 'Konto', 'haben' => 'Konto',
         ]);
@@ -112,13 +120,24 @@ class BuchungController extends Controller
             throw ValidationException::withMessages(['soll' => 'Bitte Konten aus dem Kontenplan wählen.']);
         }
 
+        $kostenstelle = null;
+        if ($d['kostenstelle'] ?? null) {
+            $kostenstelle = Kostenstelle::where('aktiv', true)->find($d['kostenstelle'])
+                ?? throw ValidationException::withMessages(['kostenstelle' => 'Bitte eine Kostenstelle aus der Liste wählen.']);
+            if (! $soll->istErfolgskonto() && ! $haben->istErfolgskonto()) {
+                throw ValidationException::withMessages(['kostenstelle' => 'Kostenstellen gibt es nur bei Einnahmen und Ausgaben.']);
+            }
+        }
+        // The cost centre goes on the income or expense side of the entry.
+        $ks = fn (Konto $k) => $k->istErfolgskonto() ? $kostenstelle : null;
+
         try {
             $b = $this->journal->buche(CarbonImmutable::parse($d['datum']), $d['text'], [
-                ['konto' => $soll, 'soll' => $rappen],
-                ['konto' => $haben, 'haben' => $rappen],
+                ['konto' => $soll, 'soll' => $rappen, 'kostenstelle' => $ks($soll)],
+                ['konto' => $haben, 'haben' => $rappen, 'kostenstelle' => $ks($haben)],
             ]);
         } catch (BuchungAbgelehnt $e) {
-            throw ValidationException::withMessages(['datum' => $e->getMessage()]);
+            throw ValidationException::withMessages([$e->feld => $e->getMessage()]);
         }
 
         return to_route('buchhaltung.journal', ['jahr' => $b->geschaeftsjahr_id])->with('status', "Buchung {$b->nummer} gespeichert.");
@@ -185,6 +204,7 @@ class BuchungController extends Controller
 
         return [
             'id' => $b->id,
+            'kostenstelle' => $b->zeilen->map(fn ($z) => $z->kostenstelle?->bezeichnung())->filter()->unique()->implode(', '),
             'nummer' => $b->nummer,
             'datum' => $b->datum->format('d.m.Y'),
             'text' => $b->text,
@@ -192,6 +212,13 @@ class BuchungController extends Controller
             'konten' => "{$soll} an {$haben}",
             'storno' => $b->storno_von_id !== null,
         ];
+    }
+
+    /** @return array<string, string> id => label, only active ones when booking */
+    private function kostenstellen(bool $nurAktive): array
+    {
+        return Kostenstelle::when($nurAktive, fn ($q) => $q->where('aktiv', true))->orderBy('nummer')->orderBy('name')->get()
+            ->mapWithKeys(fn (Kostenstelle $k) => [(string) $k->id => $k->bezeichnung()])->all();
     }
 
     private function jahr(Request $request): Geschaeftsjahr

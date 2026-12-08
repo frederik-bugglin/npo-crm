@@ -6,7 +6,7 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 
-type Konto = { id: number; nummer: string; name: string; aktiv: boolean; rolle: string | null };
+type Konto = { id: number; nummer: string; name: string; aktiv: boolean; rolle: string | null; pflicht: boolean };
 type Gruppe = { art: string; titel: string; konten: Konto[] };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -49,6 +49,7 @@ export default function Kontenplan({ gruppen }: { gruppen: Gruppe[] }) {
                                         {k.name}
                                     </Link>
                                     {k.rolle && <Badge variant="secondary">automatisch</Badge>}
+                                    {k.pflicht && <Badge variant="outline">mit Kostenstelle</Badge>}
                                     {!k.aktiv && <Badge variant="outline">nicht mehr verwendet</Badge>}
                                     <ChevronRight
                                         className="text-muted-foreground absolute top-1/2 right-3 size-5 -translate-y-1/2"

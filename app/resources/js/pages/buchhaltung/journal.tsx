@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 
-type Eintrag = { id: number; nummer: number; datum: string; text: string; betrag: string; konten: string; storno: boolean };
+type Eintrag = { id: number; nummer: number; datum: string; text: string; betrag: string; konten: string; kostenstelle: string; storno: boolean };
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Buchhaltung', href: '/buchhaltung' },
@@ -13,11 +13,13 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function Journal({
     buchungen,
     jahre,
+    kostenstellen,
     filter,
     offen,
 }: {
     buchungen: Seite<Eintrag>;
     jahre: Record<string, string>;
+    kostenstellen: Record<string, string>;
     filter: ListenZustand;
     offen: boolean;
 }) {
@@ -28,7 +30,12 @@ export default function Journal({
         { key: 'datum', titel: 'Datum', sortierung: 'datum', karte: 'detail', inhalt: (b) => <span className="tabular-nums">{b.datum}</span> },
         { key: 'nummer', titel: 'Nr.', karte: 'detail', inhalt: (b) => <span className="tabular-nums">{b.nummer}</span> },
         { key: 'konten', titel: 'Konten', karte: 'detail', inhalt: (b) => <span className="tabular-nums">{b.konten}</span> },
+        ...(Object.keys(kostenstellen).length > 0
+            ? [{ key: 'kostenstelle', titel: 'Kostenstelle', karte: 'detail' as const, inhalt: (b: Eintrag) => b.kostenstelle }]
+            : []),
     ];
+    const filterListe = [{ key: 'jahr', titel: 'Geschäftsjahr', optionen: jahre }];
+    if (Object.keys(kostenstellen).length > 0) filterListe.push({ key: 'kostenstelle', titel: 'Kostenstelle', optionen: kostenstellen });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -41,7 +48,7 @@ export default function Journal({
                 neuText="Neue Buchung"
                 suchHinweis="Text oder Belegnummer"
                 spalten={spalten}
-                filter={[{ key: 'jahr', titel: 'Geschäftsjahr', optionen: jahre }]}
+                filter={filterListe}
                 eintraege={buchungen}
                 zustand={filter}
                 schluessel={(b) => b.id}

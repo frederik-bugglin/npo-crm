@@ -184,7 +184,9 @@ Doppelte Buchhaltung als einziges Buchungsmodell, mit einer einfachen Ansicht f�
 - **Unveränderlich:** Gebuchtes wird nicht bearbeitet, sondern storniert und neu gebucht. Ein abgeschlossenes Geschäftsjahr nimmt keine Buchungen mehr an; der Abschluss trägt die Salden ins neue Jahr vor.
 - **Mehrwertsteuer:** nicht in der ersten Etappe. Buchungen lassen Platz für einen MWST-Code; Sätze und Abrechnung folgen, wenn eine Organisation sie braucht.
 
-**Etappen:** B1 Kontenplan und Geschäftsjahr mit Eröffnungssalden; B2 Buchungen von Hand (einfache Ansicht: Einnahme, Ausgabe, Umbuchung; doppelte Ansicht mit Soll und Haben), Journal und Kontoblatt, Storno; B3 automatische Buchungen aus Spenden, Beiträgen, Online-Spenden und Kontoimport, auch rückwirkend für bestehende Daten; B4 Berichte (Bilanz, Erfolgsrechnung, einfache Jahresrechnung, Export), Debitoren und Jahresabschluss; B5 Revisionszugang. Danach Belege und Spesen, Kassenbuch und FER 21.
+- **Kostenstellen:** Projekte, Bereiche, Anlässe und zweckgebundene Fonds, jeweils mit optionaler Laufzeit. Sie hängen an der Einnahmen- oder Ausgabenzeile einer Buchung, nie an Bank oder Kasse. Freiwillig, ausser ein Konto verlangt sie (pro Konto einstellbar). Pro Kostenstelle und Jahr zeigt die App Einnahmen, Ausgaben und Ergebnis. Fonds sind die Grundlage der Fondsrechnung nach FER 21.
+
+**Etappen:** B1 Kontenplan und Geschäftsjahr mit Eröffnungssalden; B2 Buchungen von Hand (einfache Ansicht: Einnahme, Ausgabe, Umbuchung; doppelte Ansicht mit Soll und Haben), Journal und Kontoblatt, Storno; B2b Kostenstellen; B3 automatische Buchungen aus Spenden, Beiträgen, Online-Spenden und Kontoimport, auch rückwirkend für bestehende Daten; B4 Berichte (Bilanz, Erfolgsrechnung, einfache Jahresrechnung, Export), Debitoren und Jahresabschluss; B5 Revisionszugang. Danach Belege und Spesen, Kassenbuch und FER 21.
 
 ### Rechnungsbelege und Spesen (v2)
 

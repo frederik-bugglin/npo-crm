@@ -12,7 +12,7 @@ class Buchungszeile extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['buchung_id', 'konto_id', 'soll_rappen', 'haben_rappen'];
+    protected $fillable = ['buchung_id', 'konto_id', 'kostenstelle_id', 'soll_rappen', 'haben_rappen'];
 
     protected function casts(): array
     {
@@ -22,6 +22,11 @@ class Buchungszeile extends Model
     public function konto(): BelongsTo
     {
         return $this->belongsTo(Konto::class);
+    }
+
+    public function kostenstelle(): BelongsTo
+    {
+        return $this->belongsTo(Kostenstelle::class);
     }
 
     public function buchung(): BelongsTo

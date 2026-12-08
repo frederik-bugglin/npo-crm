@@ -8,7 +8,17 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 type Liste = Record<string, string>;
-type Props = { arten: Liste; geld: Liste; ertrag: Liste; aufwand: Liste; alle: Liste; bank: string; heute: string };
+type Props = {
+    arten: Liste;
+    geld: Liste;
+    ertrag: Liste;
+    aufwand: Liste;
+    alle: Liste;
+    bank: string;
+    heute: string;
+    kostenstellen: Liste;
+    pflichtKonten: string[];
+};
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Buchhaltung', href: '/buchhaltung' },
@@ -16,8 +26,16 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Neue Buchung', href: '/buchhaltung/buchen' },
 ];
 
-export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute }: Props) {
-    const { data, setData, post, processing, errors } = useForm({ art: 'ausgabe', datum: heute, text: '', betrag: '', soll: '', haben: bank });
+export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute, kostenstellen, pflichtKonten }: Props) {
+    const { data, setData, post, processing, errors } = useForm({
+        art: 'ausgabe',
+        datum: heute,
+        text: '',
+        betrag: '',
+        soll: '',
+        haben: bank,
+        kostenstelle: '',
+    });
 
     // Each kind fixes which side the money account is on: income comes in (debit), expenses go out (credit).
     const felder: Record<string, { soll: [string, Liste]; haben: [string, Liste] }> = {
@@ -27,10 +45,13 @@ export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute
         soll_haben: { soll: ['Soll', alle], haben: ['Haben', alle] },
     };
     const f = felder[data.art];
+    // Only offered once the organisation has cost centres, and never for transfers between money accounts.
+    const mitKostenstelle = Object.keys(kostenstellen).length > 0 && data.art !== 'umbuchung';
+    const kostenstellePflicht = pflichtKonten.includes(data.soll) || pflichtKonten.includes(data.haben);
 
     const waehleArt = (art: string) => {
         const geldseite = art === 'einnahme' ? { soll: bank, haben: '' } : art === 'ausgabe' ? { soll: '', haben: bank } : { soll: '', haben: '' };
-        setData({ ...data, art, ...geldseite });
+        setData({ ...data, art, ...geldseite, kostenstelle: art === 'umbuchung' ? '' : data.kostenstelle });
     };
     const absenden = (e: FormEvent) => {
         e.preventDefault();
@@ -119,6 +140,21 @@ export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute
                             pflicht
                         />
                     </div>
+                    {mitKostenstelle && (
+                        <Auswahl
+                            id="kostenstelle"
+                            label="Kostenstelle"
+                            optionen={kostenstellen}
+                            leer={kostenstellePflicht ? 'Bitte wählen' : 'Keine'}
+                            wert={data.kostenstelle}
+                            setze={(w) => setData('kostenstelle', w)}
+                            fehler={errors.kostenstelle}
+                            pflicht={kostenstellePflicht}
+                            hinweis={
+                                kostenstellePflicht ? 'Dieses Konto verlangt eine Kostenstelle.' : 'Freiwillig: Projekt, Bereich, Anlass oder Fonds.'
+                            }
+                        />
+                    )}
                     <div className="flex flex-wrap gap-2">
                         <Button type="submit" disabled={processing}>
                             Buchen

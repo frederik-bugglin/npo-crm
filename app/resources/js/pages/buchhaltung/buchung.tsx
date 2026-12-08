@@ -16,7 +16,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
-type Zeile = { konto: string; konto_id: number; soll: string; haben: string };
+type Zeile = { konto: string; konto_id: number; kostenstelle: string | null; kostenstelle_id: number | null; soll: string; haben: string };
 type Verweis = { id: number; nummer: number } | null;
 type Buchung = {
     id: number;
@@ -93,6 +93,14 @@ export default function BuchungAnsicht({ buchung }: { buchung: Buchung }) {
                                     <Link href={`/buchhaltung/konten/${z.konto_id}/blatt`} className="underline-offset-4 hover:underline">
                                         {z.konto}
                                     </Link>
+                                    {z.kostenstelle && (
+                                        <Link
+                                            href={`/buchhaltung/kostenstellen/${z.kostenstelle_id}`}
+                                            className="text-muted-foreground block text-sm underline-offset-4 hover:underline"
+                                        >
+                                            Kostenstelle {z.kostenstelle}
+                                        </Link>
+                                    )}
                                 </td>
                                 <td className="py-2 text-right tabular-nums">{z.soll}</td>
                                 <td className="py-2 pl-2 text-right tabular-nums">{z.haben}</td>

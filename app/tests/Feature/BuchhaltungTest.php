@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Buchung;
+use App\Models\Buchungszeile;
 use App\Models\Eroeffnungssaldo;
 use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
+use App\Models\Kostenstelle;
 use App\Models\Organisation;
 use App\Models\User;
 use App\Services\Buchhaltung\Buchhaltung;
@@ -189,5 +191,54 @@ class BuchhaltungTest extends TestCase
         Organisation::setzeAktuelle(null);
         $this->actingAs($andere)->get("/buchhaltung/buchungen/{$b->id}")->assertNotFound();
         $this->actingAs($andere)->post("/buchhaltung/buchungen/{$b->id}/storno")->assertNotFound();
+    }
+
+    public function test_cost_centres_are_booked_on_income_and_expenses_and_show_their_result(): void
+    {
+        $this->einrichten();
+        $bank = Konto::mitRolle('bank');
+        $spenden = Konto::mitRolle('spenden');
+        $miete = Konto::where('nummer', '6000')->sole();
+        $this->post('/buchhaltung/kostenstellen', ['nummer' => 'P1', 'name' => 'Ferienlager', 'art' => 'projekt', 'beginn' => '2026-06-01', 'ende' => '2026-08-31'])->assertRedirect('/buchhaltung/kostenstellen');
+        $this->post('/buchhaltung/kostenstellen', ['nummer' => 'P1', 'name' => 'Doppelt', 'art' => 'anlass'])->assertSessionHasErrors('nummer');
+        $lager = Kostenstelle::sole();
+
+        $this->post('/buchhaltung/buchungen', ['art' => 'einnahme', 'datum' => '2026-07-01', 'text' => 'Beitrag Lager', 'betrag' => '500', 'soll' => $bank->id, 'haben' => $spenden->id, 'kostenstelle' => $lager->id])->assertSessionHasNoErrors();
+        $this->post('/buchhaltung/buchungen', ['art' => 'ausgabe', 'datum' => '2026-07-10', 'text' => 'Lagerhaus', 'betrag' => '320', 'soll' => $miete->id, 'haben' => $bank->id, 'kostenstelle' => $lager->id])->assertSessionHasNoErrors();
+        $this->post('/buchhaltung/buchungen', ['art' => 'ausgabe', 'datum' => '2026-10-01', 'text' => 'Zu spät', 'betrag' => '10', 'soll' => $miete->id, 'haben' => $bank->id, 'kostenstelle' => $lager->id])->assertSessionHasErrors('kostenstelle');
+        $this->post('/buchhaltung/buchungen', ['art' => 'umbuchung', 'datum' => '2026-07-01', 'text' => 'Bargeld', 'betrag' => '10', 'soll' => Konto::mitRolle('kasse')->id, 'haben' => $bank->id, 'kostenstelle' => $lager->id])->assertSessionHasErrors('kostenstelle');
+
+        // Only the income or expense line carries the cost centre.
+        $this->assertSame(2, Buchungszeile::where('kostenstelle_id', $lager->id)->count());
+        $this->assertNull(Buchungszeile::where('konto_id', $bank->id)->whereNotNull('kostenstelle_id')->first());
+
+        $this->get("/buchhaltung/kostenstellen/{$lager->id}")->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('auswertung.einnahmen', '500.00')->where('auswertung.ausgaben', '320.00')->where('auswertung.ergebnis', '180.00')->where('loeschbar', false));
+        $this->get("/buchhaltung/journal?kostenstelle={$lager->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('buchungen.total', 2)->where('buchungen.data.0.kostenstelle', 'P1 Ferienlager'));
+        $this->delete("/buchhaltung/kostenstellen/{$lager->id}")->assertSessionHas('fehler');
+
+        // A reversal keeps the cost centre, even outside its period rules.
+        $b = Buchung::where('text', 'Lagerhaus')->sole();
+        $this->post("/buchhaltung/buchungen/{$b->id}/storno")->assertSessionHas('status');
+        $this->assertSame(3, Buchungszeile::where('kostenstelle_id', $lager->id)->count());
+    }
+
+    public function test_an_account_can_require_a_cost_centre(): void
+    {
+        $this->einrichten();
+        $bank = Konto::mitRolle('bank');
+        $miete = Konto::where('nummer', '6000')->sole();
+        $this->put("/buchhaltung/konten/{$miete->id}", ['nummer' => '6000', 'name' => $miete->name, 'art' => 'aufwand', 'aktiv' => true, 'kostenstelle_pflicht' => true]);
+        $this->assertTrue($miete->fresh()->kostenstelle_pflicht);
+        // Balance sheet accounts never require one.
+        $this->put("/buchhaltung/konten/{$bank->id}", ['nummer' => '1020', 'name' => 'Bank', 'art' => 'aktiv', 'kostenstelle_pflicht' => true]);
+        $this->assertFalse($bank->fresh()->kostenstelle_pflicht);
+
+        $daten = ['art' => 'ausgabe', 'datum' => '2026-02-01', 'text' => 'Miete', 'betrag' => '400', 'soll' => $miete->id, 'haben' => $bank->id];
+        $this->post('/buchhaltung/buchungen', $daten)->assertSessionHasErrors('kostenstelle');
+        $verwaltung = Kostenstelle::create(['name' => 'Verwaltung', 'art' => 'bereich']);
+        $this->post('/buchhaltung/buchungen', [...$daten, 'kostenstelle' => $verwaltung->id])->assertSessionHasNoErrors();
+        $verwaltung->update(['aktiv' => false]);
+        $this->post('/buchhaltung/buchungen', [...$daten, 'kostenstelle' => $verwaltung->id])->assertSessionHasErrors('kostenstelle');
     }
 }

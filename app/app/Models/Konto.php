@@ -13,7 +13,12 @@ class Konto extends Model
 
     protected $table = 'konten';
 
-    protected $fillable = ['nummer', 'name', 'art', 'rolle', 'aktiv'];
+    protected $fillable = ['nummer', 'name', 'art', 'rolle', 'aktiv', 'kostenstelle_pflicht'];
+
+    public function istErfolgskonto(): bool
+    {
+        return in_array($this->art, ['ertrag', 'aufwand'], true);
+    }
 
     public const ARTEN = ['aktiv' => 'Vermögen', 'passiv' => 'Schulden und Kapital', 'ertrag' => 'Einnahmen', 'aufwand' => 'Ausgaben'];
 
@@ -33,7 +38,7 @@ class Konto extends Model
 
     protected function casts(): array
     {
-        return ['aktiv' => 'boolean'];
+        return ['aktiv' => 'boolean', 'kostenstelle_pflicht' => 'boolean'];
     }
 
     public function protokollBezeichnung(): string

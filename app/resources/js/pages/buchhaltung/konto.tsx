@@ -9,7 +9,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 type Props = {
-    konto: { id?: number; nummer: string; name: string; art: string; aktiv: boolean; rolle?: string | null };
+    konto: { id?: number; nummer: string; name: string; art: string; aktiv: boolean; kostenstelle_pflicht: boolean; rolle?: string | null };
     arten: Record<string, string>;
     loeschbar?: boolean;
 };
@@ -18,7 +18,13 @@ export default function KontoFormular({ konto, arten, loeschbar }: Props) {
     const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
     const neu = !konto.id;
     const titel = neu ? 'Neues Konto' : `${konto.nummer} ${konto.name}`;
-    const { data, setData, post, put, processing, errors } = useForm({ nummer: konto.nummer, name: konto.name, art: konto.art, aktiv: konto.aktiv });
+    const { data, setData, post, put, processing, errors } = useForm({
+        nummer: konto.nummer,
+        name: konto.name,
+        art: konto.art,
+        aktiv: konto.aktiv,
+        kostenstelle_pflicht: konto.kostenstelle_pflicht,
+    });
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Buchhaltung', href: '/buchhaltung' },
         { title: 'Kontenplan', href: '/buchhaltung/konten' },
@@ -82,6 +88,15 @@ export default function KontoFormular({ konto, arten, loeschbar }: Props) {
                                     hinweis="Abwählen, um ein Konto auslaufen zu lassen. Bisherige Buchungen bleiben."
                                 />
                             </>
+                        )}
+                        {['ertrag', 'aufwand'].includes(data.art) && (
+                            <Ankreuzfeld
+                                id="kostenstelle_pflicht"
+                                label="Beim Buchen eine Kostenstelle verlangen"
+                                wert={data.kostenstelle_pflicht}
+                                setze={(w) => setData('kostenstelle_pflicht', w)}
+                                hinweis="Sonst ist die Kostenstelle freiwillig."
+                            />
                         )}
                     </fieldset>
                     <div className="flex flex-wrap gap-2">

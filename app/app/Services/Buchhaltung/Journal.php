@@ -7,6 +7,7 @@ use App\Models\Buchungszeile;
 use App\Models\Eroeffnungssaldo;
 use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
+use App\Models\Kostenstelle;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ class Journal
     public function __construct(private Buchhaltung $buchhaltung) {}
 
     /**
-     * @param  list<array{konto: Konto, soll?: int, haben?: int}>  $zeilen
+     * @param  list<array{konto: Konto, soll?: int, haben?: int, kostenstelle?: ?Kostenstelle}>  $zeilen
      *
      * @throws BuchungAbgelehnt
      */
@@ -33,6 +34,7 @@ class Journal
             if (($z['soll'] ?? 0) < 0 || ($z['haben'] ?? 0) < 0) {
                 throw new BuchungAbgelehnt('Beträge dürfen nicht negativ sein.');
             }
+            $this->pruefeKostenstelle($z['konto'], $z['kostenstelle'] ?? null, $datum, $stornoVon !== null);
         }
 
         return DB::transaction(function () use ($datum, $text, $zeilen, $quelle, $stornoVon) {
@@ -56,7 +58,12 @@ class Journal
                 'erfasst_von' => auth()->id(),
             ]);
             foreach ($zeilen as $z) {
-                $buchung->zeilen()->create(['konto_id' => $z['konto']->id, 'soll_rappen' => $z['soll'] ?? 0, 'haben_rappen' => $z['haben'] ?? 0]);
+                $buchung->zeilen()->create([
+                    'konto_id' => $z['konto']->id,
+                    'kostenstelle_id' => ($z['kostenstelle'] ?? null)?->id,
+                    'soll_rappen' => $z['soll'] ?? 0,
+                    'haben_rappen' => $z['haben'] ?? 0,
+                ]);
             }
 
             return $buchung->load('zeilen');
@@ -69,11 +76,28 @@ class Journal
         if ($buchung->storno_von_id || $buchung->storniertDurch()->exists()) {
             throw new BuchungAbgelehnt('Diese Buchung ist schon storniert oder selbst ein Storno.');
         }
-        $zeilen = $buchung->zeilen()->with('konto')->get()
-            ->map(fn (Buchungszeile $z) => ['konto' => $z->konto, 'soll' => $z->haben_rappen, 'haben' => $z->soll_rappen])->all();
+        $zeilen = $buchung->zeilen()->with(['konto', 'kostenstelle'])->get()
+            ->map(fn (Buchungszeile $z) => ['konto' => $z->konto, 'kostenstelle' => $z->kostenstelle, 'soll' => $z->haben_rappen, 'haben' => $z->soll_rappen])->all();
         $text = "Storno {$buchung->nummer}: {$buchung->text}".($grund ? " ({$grund})" : '');
 
         return $this->buche($buchung->datum, $text, $zeilen, $buchung->quelle_type ? $buchung->quelle : null, $buchung);
+    }
+
+    /** A reversal mirrors the original, so it skips rules that may have changed since. */
+    private function pruefeKostenstelle(Konto $konto, ?Kostenstelle $k, \DateTimeInterface $datum, bool $storno): void
+    {
+        if ($k && ! $konto->istErfolgskonto()) {
+            throw new BuchungAbgelehnt('Kostenstellen gibt es nur bei Einnahmen und Ausgaben.', 'kostenstelle');
+        }
+        if ($storno) {
+            return;
+        }
+        if (! $k && $konto->kostenstelle_pflicht) {
+            throw new BuchungAbgelehnt("Das Konto {$konto->nummer} {$konto->name} verlangt eine Kostenstelle.", 'kostenstelle');
+        }
+        if ($k && ! $k->gilt($datum)) {
+            throw new BuchungAbgelehnt("Das Datum liegt ausserhalb der Laufzeit von {$k->bezeichnung()}.", 'kostenstelle');
+        }
     }
 
     /** Balance of an account at the end of a year, or up to a date: positive = debit. */
