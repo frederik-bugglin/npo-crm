@@ -129,6 +129,41 @@ class VersandTest extends TestCase
         $this->assertDatabaseHas('protokoll', ['aktion' => 'Rückläufer']);
     }
 
+    public function test_a_corrected_address_clears_the_mark_and_sends_bounced_letters_by_mail_again(): void
+    {
+        $r = $this->rechnung(['email' => 'alt@example.org', 'typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster']);
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        $this->post('/versand/senden');
+        $this->post('/versand/'.Sendung::first()->id.'/ruecklaeufer');
+        $k = $r->kontakt->fresh();
+
+        // The form sends the stored mark along; a new address must clear it anyway.
+        $this->put("/kontakte/{$k->id}", [...$k->only(Kontakt::FELDER), 'geburtsdatum' => null, 'email' => 'neu@example.org', 'email_ungueltig' => true])
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse($k->fresh()->email_ungueltig);
+        $neu = Sendung::where('status', 'wartend')->sole();
+        $this->assertSame('email', $neu->kanal);
+        $this->assertSame(0, Sendung::postOffen()->count());
+
+        $this->post('/versand/senden');
+        Mail::assertSent(BriefMail::class, fn ($m) => $m->hasTo('neu@example.org'));
+    }
+
+    public function test_keeping_the_address_keeps_the_mark_and_the_printed_letter(): void
+    {
+        $r = $this->rechnung(['email' => 'alt@example.org', 'typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster']);
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        $this->post('/versand/senden');
+        $this->post('/versand/'.Sendung::first()->id.'/ruecklaeufer');
+        $k = $r->kontakt->fresh();
+
+        $this->put("/kontakte/{$k->id}", [...$k->only(Kontakt::FELDER), 'geburtsdatum' => null, 'telefon' => '044 123 45 67'])->assertSessionHasNoErrors();
+
+        $this->assertTrue($k->fresh()->email_ungueltig);
+        $this->assertSame(1, Sendung::postOffen()->count());
+    }
+
     public function test_reminders_are_queued_when_raised(): void
     {
         $r = $this->rechnung(['email' => 'a@example.org']);

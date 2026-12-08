@@ -5,6 +5,7 @@ namespace App\Services\Versand;
 use App\Mail\BriefMail;
 use App\Models\Beitragsrechnung;
 use App\Models\Bescheinigung;
+use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Sendung;
@@ -240,8 +241,25 @@ class Versand
             $s->kontakt->update(['email_ungueltig' => true]);
             Protokoll::schreibe('Rückläufer', $s->kontakt, ['email' => $s->email]);
 
-            return Sendung::create([...$s->only(['kontakt_id', 'art', 'bezug_typ', 'bezug_id']), 'kanal' => 'post', 'status' => 'wartend']);
+            return Sendung::create([...$s->only(['kontakt_id', 'art', 'bezug_typ', 'bezug_id']), 'kanal' => 'post', 'status' => 'wartend', 'fehler' => 'E-Mail kam zurück, deshalb per Post.']);
         });
+    }
+
+    /**
+     * A corrected address: letters that went to print or failed because of the old one go by mail again.
+     * Letters set to post on purpose (no error noted) stay as they are.
+     */
+    public function nachEmailKorrektur(Kontakt $k): int
+    {
+        if (! $k->istPerMailErreichbar()) {
+            return 0;
+        }
+
+        return Sendung::where('kontakt_id', $k->id)
+            ->whereNotNull('fehler')
+            ->where(fn ($q) => $q->where(fn ($q) => $q->where('kanal', 'post')->where('status', 'wartend'))
+                ->orWhere(fn ($q) => $q->where('kanal', 'email')->where('status', 'fehler')))
+            ->update(['kanal' => 'email', 'status' => 'wartend', 'email' => null, 'versuche' => 0, 'fehler' => null, 'updated_at' => now()]);
     }
 
     public function perPost(Sendung $s): void

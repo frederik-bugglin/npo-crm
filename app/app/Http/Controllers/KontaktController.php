@@ -11,6 +11,7 @@ use App\Models\Mitgliedschaftstyp;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Rules\Postleitzahl;
+use App\Services\Versand\Versand;
 use App\Support\Betrag;
 use App\Support\Iban;
 use Illuminate\Http\JsonResponse;
@@ -102,11 +103,25 @@ class KontaktController extends Controller
         return to_route('kontakte.edit', $kontakt)->with('status', 'Kontakt erfasst. Mitgliedschaft und Bankverbindung kannst du unten ergänzen.');
     }
 
-    public function update(Request $request, Kontakt $kontakt): RedirectResponse
+    public function update(Request $request, Kontakt $kontakt, Versand $versand): RedirectResponse
     {
-        DB::transaction(fn () => $kontakt->update($this->validiere($request)));
+        $daten = $this->validiere($request);
+        $neueAdresse = filled($daten['email'] ?? null) && mb_strtolower((string) $daten['email']) !== mb_strtolower((string) $kontakt->email);
+        if ($neueAdresse) {
+            // A new address has not bounced yet, whatever the form still says about the old one.
+            $daten['email_ungueltig'] = false;
+        }
+        $wieder = DB::transaction(function () use ($kontakt, $daten, $neueAdresse, $versand) {
+            $kontakt->update($daten);
 
-        return back()->with('status', 'Kontakt gespeichert.');
+            return $neueAdresse ? $versand->nachEmailKorrektur($kontakt) : 0;
+        });
+
+        return back()->with('status', 'Kontakt gespeichert.'.match (true) {
+            $wieder === 1 => ' 1 Brief geht jetzt per E-Mail an die neue Adresse.',
+            $wieder > 1 => " {$wieder} Briefe gehen jetzt per E-Mail an die neue Adresse.",
+            default => '',
+        });
     }
 
     public function destroy(Kontakt $kontakt): RedirectResponse

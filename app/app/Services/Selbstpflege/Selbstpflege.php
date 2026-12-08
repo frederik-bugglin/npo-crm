@@ -175,6 +175,9 @@ class Selbstpflege
                 $werte['adresse_ungueltig'] = false;
             }
             $k->update($werte);
+            if (array_key_exists('email', $werte)) {
+                app(Versand::class)->nachEmailKorrektur($k);
+            }
             $a->update(['status' => 'uebernommen', 'erledigt_am' => now(), 'erledigt_von' => auth()->id()]);
             Protokoll::schreibe('Selbstpflege übernommen', $k, ['felder' => array_keys($werte)]);
         });

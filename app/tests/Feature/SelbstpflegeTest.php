@@ -271,4 +271,20 @@ class SelbstpflegeTest extends TestCase
 
         $this->assertSame(['Bern', 'eingereicht'], [$k->fresh()->ort, $a->fresh()->status]);
     }
+
+    public function test_an_address_from_the_member_clears_the_mark_and_sends_bounced_letters_by_mail_again(): void
+    {
+        $k = $this->mitglied(['email' => 'alt@example.org', 'email_ungueltig' => true]);
+        $this->starten();
+        $a = $this->anfrage($k);
+        $zurueck = Sendung::create(['kontakt_id' => $k->id, 'art' => 'selbstpflege', 'bezug_typ' => $a->getMorphClass(), 'bezug_id' => $a->id, 'kanal' => 'post', 'status' => 'wartend', 'fehler' => 'E-Mail kam zurück, deshalb per Post.']);
+        auth()->logout();
+        Organisation::setzeAktuelle(null);
+        $this->post('/p/'.$a->token, [...$k->only(Selbstpflege::felder($k)), 'email' => 'neu@example.org', 'nachricht' => ''])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->user)->post("/selbstpflege/{$a->id}/uebernehmen", ['version' => $a->fresh()->version()])->assertSessionHas('status');
+
+        $this->assertFalse($k->fresh()->email_ungueltig);
+        $this->assertSame(['email', 'wartend', null], [$zurueck->fresh()->kanal, $zurueck->fresh()->status, $zurueck->fresh()->fehler]);
+    }
 }
