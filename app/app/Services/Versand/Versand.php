@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Services\Versand;
+
+use App\Mail\BriefMail;
+use App\Models\Beitragsrechnung;
+use App\Models\Organisation;
+use App\Models\Protokoll;
+use App\Models\Sendung;
+use App\Models\Spende;
+use App\Models\Vorlage;
+use App\Services\Beitraege\Beitragslauf;
+use App\Services\Dokument;
+use App\Support\Betrag;
+use App\Support\StandardVorlagen;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
+use Throwable;
+
+/**
+ * Outgoing letters: e-mail through a queue that respects the hosting limit per hour,
+ * everything else as one PDF for printing.
+ */
+class Versand
+{
+    public function __construct(private Dokument $dokument, private Beitragslauf $beitragslauf) {}
+
+    /**
+     * Queues one letter per record. Records that already have this letter are skipped;
+     * a reminder counts as new once its level was raised after the last one.
+     *
+     * @param  Collection<int, Beitragsrechnung|Spende>  $bezuege
+     * @return array{email: int, post: int, ohne: int}
+     */
+    public function vormerken(string $art, Collection $bezuege): array
+    {
+        $zahl = ['email' => 0, 'post' => 0, 'ohne' => 0];
+
+        DB::transaction(function () use ($art, $bezuege, &$zahl) {
+            foreach ($bezuege as $bezug) {
+                $vorhanden = Sendung::where('art', $art)->where('bezug_typ', $bezug->getMorphClass())->where('bezug_id', $bezug->getKey())
+                    ->when($art === 'mahnung' && $bezug->gemahnt_am, fn ($q) => $q->whereDate('created_at', '>=', $bezug->gemahnt_am))
+                    ->exists();
+                if ($vorhanden) {
+                    continue;
+                }
+                $k = $bezug->kontakt;
+                $kanal = $k->istPerMailErreichbar() ? 'email' : 'post';
+                // A thank-you letter is optional: without a way to reach the donor it is left out.
+                if ($art === 'dankesbrief' && $kanal === 'post' && ($k->keine_post || ! $k->hatPostadresse())) {
+                    $zahl['ohne']++;
+
+                    continue;
+                }
+                Sendung::create([
+                    'kontakt_id' => $k->id,
+                    'art' => $art,
+                    'bezug_typ' => $bezug->getMorphClass(),
+                    'bezug_id' => $bezug->getKey(),
+                    'kanal' => $kanal,
+                    'status' => 'wartend',
+                    'email' => $kanal === 'email' ? $k->email : null,
+                ]);
+                $zahl[$kanal]++;
+            }
+        });
+
+        return $zahl;
+    }
+
+    public function brief(Sendung $s, ?Organisation $o = null): array
+    {
+        $o ??= Organisation::aktuelle();
+        $bezug = $s->bezug;
+
+        return match ($s->art) {
+            'beitragsrechnung', 'mahnung' => $this->beitragslauf->brief($bezug, $s->art, $o),
+            'dankesbrief' => $this->dankesbrief($bezug, $o),
+        };
+    }
+
+    private function dankesbrief(Spende $spende, Organisation $o): array
+    {
+        $k = $spende->kontakt;
+        $sprache = $k->sprache ?: 'de';
+        $werte = [
+            ...StandardVorlagen::organisationWerte($o),
+            ...StandardVorlagen::kontaktWerte($k),
+            'betrag' => Betrag::formatiere($spende->betrag_rappen),
+            'spendendatum' => $spende->datum->format('d.m.Y'),
+        ];
+        $vorlage = Vorlage::fuer('dankesbrief', $sprache);
+
+        return [
+            'empfaenger' => $k->hatPostadresse() ? $k->adresszeilen($o->land) : [$k->anzeigename()],
+            'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
+            'absaetze' => Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)),
+            'sprache' => $sprache,
+        ];
+    }
+
+    /** How many mails may still go out in the current hour. */
+    public function kontingent(Organisation $o): int
+    {
+        $gesendet = Sendung::where('kanal', 'email')->where('gesendet_am', '>=', now()->subHour())->count();
+
+        return max(0, $o->mail_limit_stunde - $gesendet);
+    }
+
+    /** Sends waiting mails of the current organisation, within the hourly limit. */
+    public function abarbeiten(?int $hoechstens = null): int
+    {
+        $o = Organisation::aktuelle();
+        $anzahl = min($this->kontingent($o), $hoechstens ?? PHP_INT_MAX);
+        if ($anzahl <= 0) {
+            return 0;
+        }
+        $gesendet = 0;
+        foreach (Sendung::zuSenden()->with(['kontakt', 'bezug'])->orderBy('id')->limit($anzahl)->get() as $s) {
+            $gesendet += $this->sende($s, $o) ? 1 : 0;
+        }
+
+        return $gesendet;
+    }
+
+    public function sende(Sendung $s, Organisation $o): bool
+    {
+        if (! $s->bezug) {
+            $s->update(['status' => 'fehler', 'fehler' => 'Der zugehörige Beleg existiert nicht mehr.']);
+
+            return false;
+        }
+        try {
+            $brief = $this->brief($s, $o);
+            Mail::to($s->email, $s->kontakt->anzeigename())->send(new BriefMail($o, $brief, $this->dokument->brief($o, $brief), $s->art));
+        } catch (RfcComplianceException) {
+            // The address itself is invalid: remember it and print the letter instead.
+            $s->kontakt->update(['email_ungueltig' => true]);
+            $s->update(['kanal' => 'post', 'fehler' => 'Ungültige E-Mail-Adresse, deshalb per Post.']);
+
+            return false;
+        } catch (Throwable $e) {
+            $versuche = $s->versuche + 1;
+            $s->update([
+                'versuche' => $versuche,
+                'fehler' => mb_substr($e->getMessage(), 0, 500),
+                'status' => $versuche >= Sendung::MAX_VERSUCHE ? 'fehler' : 'wartend',
+            ]);
+            report($e);
+
+            return false;
+        }
+        $s->update(['status' => 'gesendet', 'gesendet_am' => now(), 'fehler' => null]);
+        $this->erledigt($s);
+
+        return true;
+    }
+
+    /** @param  Collection<int, Sendung>  $sendungen */
+    public function postPdf(Collection $sendungen): ?string
+    {
+        $o = Organisation::aktuelle();
+        $briefe = $sendungen->filter(fn (Sendung $s) => $s->bezug)->map(fn (Sendung $s) => $this->brief($s, $o))->values()->all();
+
+        return $briefe ? $this->dokument->briefe($o, $briefe) : null;
+    }
+
+    /** @param  Collection<int, Sendung>  $sendungen */
+    public function alsGedrucktMarkieren(Collection $sendungen): void
+    {
+        DB::transaction(fn () => $sendungen->each(function (Sendung $s) {
+            $s->update(['status' => 'gedruckt', 'gesendet_am' => now()]);
+            $this->erledigt($s);
+        }));
+    }
+
+    /** A sent mail bounced: mark the address and print the letter instead. */
+    public function ruecklaeufer(Sendung $s): Sendung
+    {
+        return DB::transaction(function () use ($s) {
+            $s->update(['status' => 'ruecklaeufer']);
+            $s->kontakt->update(['email_ungueltig' => true]);
+            Protokoll::schreibe('Rückläufer', $s->kontakt, ['email' => $s->email]);
+
+            return Sendung::create([...$s->only(['kontakt_id', 'art', 'bezug_typ', 'bezug_id']), 'kanal' => 'post', 'status' => 'wartend']);
+        });
+    }
+
+    public function perPost(Sendung $s): void
+    {
+        $s->update(['kanal' => 'post', 'status' => 'wartend']);
+    }
+
+    public function erneut(Sendung $s): void
+    {
+        $s->update(['status' => 'wartend', 'versuche' => 0, 'fehler' => null]);
+    }
+
+    private function erledigt(Sendung $s): void
+    {
+        if ($s->art === 'dankesbrief' && $s->bezug instanceof Model) {
+            $s->bezug->update(['dank_status' => 'verschickt']);
+        }
+    }
+}

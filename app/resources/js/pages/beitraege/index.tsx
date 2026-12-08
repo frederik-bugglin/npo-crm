@@ -24,12 +24,13 @@ type Props = {
     optionen: { status: Record<string, string>; jahre: Record<string, string> };
     summen: { anzahl: number; total: string; offen: string; anzahl_offen: number };
     mahnbar: number;
+    unversendet: number;
     kannZahlteil: boolean;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Beiträge', href: '/beitraege' }];
 
-export default function Beitraege({ rechnungen, filter, optionen, summen, mahnbar, kannZahlteil }: Props) {
+export default function Beitraege({ rechnungen, filter, optionen, summen, mahnbar, unversendet, kannZahlteil }: Props) {
     const heute = new Date().toISOString().slice(0, 10);
     const spalten: Spalte<Rechnung>[] = [
         { key: 'name', titel: 'Name', sortierung: 'text', karte: 'titel', inhalt: (r) => r.name },
@@ -88,6 +89,11 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
                             </div>
                         </dl>
                         <div className="flex flex-wrap gap-2">
+                            {kannZahlteil && unversendet > 0 && (
+                                <Button onClick={() => router.post('/beitraege/versenden', { jahr: filter.jahr }, { preserveScroll: true })}>
+                                    {unversendet} Rechnungen versenden
+                                </Button>
+                            )}
                             {kannZahlteil && summen.anzahl_offen > 0 && (
                                 <Button variant="outline" asChild>
                                     <a href={`/beitraege/pdf?jahr=${filter.jahr}`} target="_blank" rel="noopener">
@@ -110,7 +116,7 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
                     <div className="flex flex-wrap gap-2">
                         {mahnbar > 0 && kannZahlteil && (
                             <Button variant="outline" onClick={() => router.post('/beitraege/mahnen', {}, { preserveScroll: true })}>
-                                {mahnbar} Erinnerungen vorbereiten
+                                {mahnbar} Erinnerungen versenden
                             </Button>
                         )}
                         {kannZahlteil && (

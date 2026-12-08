@@ -23,6 +23,7 @@ type Angaben = {
     unterschrift_name: string | null;
     unterschrift_funktion: string | null;
     auto_spende: boolean;
+    mail_limit_stunde: string;
 };
 
 type Design = {
@@ -135,6 +136,14 @@ export default function Organisation({ organisation, design, bereit, laender }: 
                                 hinweis="Nur einschalten, wenn ihr fast ausschliesslich Spenden erhaltet. Sonst landen solche Zahlungen in der Prüfliste, damit z.B. Anlassgebühren nicht auf der Spendenbescheinigung erscheinen."
                             />
                         </div>
+                    </Gruppe>
+                    <Gruppe titel="E-Mail-Versand">
+                        <Textfeld
+                            {...feld('mail_limit_stunde')}
+                            label="Mails pro Stunde"
+                            inputMode="numeric"
+                            hinweis="Höchstens so viele Mails pro Stunde. Frag deinen Hosting-Anbieter nach seinem Limit, oft sind es 100 bis 500."
+                        />
                     </Gruppe>
                     <Gruppe titel="Unterschrift auf Briefen">
                         <Textfeld {...feld('unterschrift_name')} label="Name" hinweis="Leer lassen, um nur mit dem Vereinsnamen zu unterschreiben." />

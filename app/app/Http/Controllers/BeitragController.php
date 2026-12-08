@@ -6,7 +6,9 @@ use App\Models\Beitragsrechnung;
 use App\Models\Beitragszahlung;
 use App\Models\Organisation;
 use App\Models\Protokoll;
+use App\Models\Sendung;
 use App\Services\Beitraege\Beitragslauf;
+use App\Services\Versand\Versand;
 use App\Support\Betrag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,6 +71,8 @@ class BeitragController extends Controller
                 'anzahl_offen' => $alle->filter(fn ($r) => $r->offenRappen() > 0)->count(),
             ],
             'mahnbar' => $this->lauf->mahnbar()->count(),
+            'unversendet' => Beitragsrechnung::offen()->where('jahr', $jahr)
+                ->whereNotIn('id', Sendung::where('art', 'beitragsrechnung')->select('bezug_id'))->count(),
             'kannZahlteil' => Organisation::aktuelle()->kannZahlteilErstellen(),
         ]);
     }
@@ -115,7 +119,7 @@ class BeitragController extends Controller
         $durchGuthaben = $neu->filter(fn ($r) => $r->status === 'bezahlt')->count();
 
         return to_route('beitraege.index', ['jahr' => $d['jahr']])->with('status',
-            "{$neu->count()} Beitragsrechnungen erstellt".($durchGuthaben ? ", {$durchGuthaben} davon mit Guthaben schon bezahlt" : '').'. Drucke sie über «Offene Rechnungen als PDF».');
+            "{$neu->count()} Beitragsrechnungen erstellt".($durchGuthaben ? ", {$durchGuthaben} davon mit Guthaben schon bezahlt" : '').'. Verschicke sie mit «Rechnungen versenden».');
     }
 
     /** All invoices of a year with an open amount, or only the given status, as one PDF. */
@@ -177,8 +181,9 @@ class BeitragController extends Controller
         if ($gemahnt->isEmpty()) {
             return back()->with('fehler', 'Zurzeit ist keine Rechnung zu mahnen.');
         }
+        $zahl = app(Versand::class)->vormerken('mahnung', $gemahnt->load('kontakt'));
 
-        return back()->with('status', "{$gemahnt->count()} Zahlungserinnerungen vorbereitet. Drucke sie über «Erinnerungen von heute als PDF».");
+        return back()->with('status', VersandController::zusammenfassung($zahl, 'Zahlungserinnerungen'));
     }
 
     public function mahnungenPdf(Request $request): HttpResponse

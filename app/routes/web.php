@@ -11,6 +11,7 @@ use App\Http\Controllers\MitgliedschaftstypController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProtokollController;
 use App\Http\Controllers\SpendeController;
+use App\Http\Controllers\VersandController;
 use App\Http\Controllers\VorlageController;
 use App\Http\Controllers\ZahlungController;
 use Illuminate\Support\Facades\Route;
@@ -64,6 +65,18 @@ Route::middleware(['auth'])->group(function () {
         Route::post('beitraege/{rechnung}/erlassen', [BeitragController::class, 'erlassen'])->name('beitraege.erlassen');
         Route::post('beitraege/{rechnung}/oeffnen', [BeitragController::class, 'wiederOeffnen'])->name('beitraege.oeffnen');
         Route::post('beitraege/{rechnung}/barzahlung', [BeitragController::class, 'barzahlung'])->name('beitraege.barzahlung');
+
+        Route::post('beitraege/versenden', [VersandController::class, 'beitraegeVersenden'])->name('beitraege.versenden');
+        Route::get('versand', [VersandController::class, 'index'])->name('versand.index');
+        Route::post('versand/senden', [VersandController::class, 'senden'])->name('versand.senden');
+        Route::get('versand/druck-pdf', [VersandController::class, 'druckPdf'])->name('versand.druck-pdf');
+        Route::post('versand/gedruckt', [VersandController::class, 'gedruckt'])->name('versand.gedruckt');
+        Route::post('versand/dank', [VersandController::class, 'dankVorbereiten'])->name('versand.dank');
+        Route::get('versand/{sendung}', [VersandController::class, 'show'])->name('versand.show');
+        Route::get('versand/{sendung}/pdf', [VersandController::class, 'vorschau'])->name('versand.pdf');
+        Route::post('versand/{sendung}/erneut', [VersandController::class, 'erneut'])->name('versand.erneut');
+        Route::post('versand/{sendung}/post', [VersandController::class, 'perPost'])->name('versand.post');
+        Route::post('versand/{sendung}/ruecklaeufer', [VersandController::class, 'ruecklaeufer'])->name('versand.ruecklaeufer');
 
         Route::get('dubletten', [DublettenController::class, 'index'])->name('dubletten.index');
         Route::get('kontakte/{kontakt}/zusammenfuehren/{dublette}', [DublettenController::class, 'vergleich'])->name('dubletten.vergleich');

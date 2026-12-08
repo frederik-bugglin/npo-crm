@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Mail;
+
+use App\Models\Organisation;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Attachment;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+
+/** A letter as e-mail: the text in the body, the letter with payment part as PDF attachment. */
+class BriefMail extends Mailable
+{
+    public function __construct(public Organisation $organisation, public array $brief, private string $pdf, private string $art) {}
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(
+            from: new Address(config('mail.from.address'), $this->organisation->name),
+            replyTo: $this->organisation->email ? [new Address($this->organisation->email, $this->organisation->name)] : [],
+            subject: $this->brief['betreff'],
+        );
+    }
+
+    public function content(): Content
+    {
+        return new Content(text: 'mail.brief', with: ['absaetze' => $this->brief['absaetze'], 'mitZahlteil' => ! empty($this->brief['zahlteil'])]);
+    }
+
+    public function attachments(): array
+    {
+        return [Attachment::fromData(fn () => $this->pdf, str($this->brief['betreff'])->slug().'.pdf')->withMime('application/pdf')];
+    }
+}

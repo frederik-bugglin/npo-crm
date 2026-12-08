@@ -1,5 +1,4 @@
 # Cron jobs like in a hoster's cron panel. Runs as www-data, every 5 minutes at most.
 # Format: minute hour day month weekday user command
-# Example for Laravel (activate after the first installation):
-# */5 * * * * www-data /usr/local/bin/php /home/site/www/artisan schedule:run >> /home/site/logs/cron.log 2>&1
-
+# Laravel scheduler: sends waiting mails within the hourly limit.
+*/5 * * * * www-data /usr/local/bin/php /home/site/www/artisan schedule:run >> /home/site/logs/cron.log 2>&1

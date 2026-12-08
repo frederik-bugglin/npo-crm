@@ -136,7 +136,7 @@ class BeitragTest extends TestCase
 
         Carbon::setTestNow('2026-03-10');
         $this->get('/beitraege')->assertInertia(fn (AssertableInertia $p) => $p->where('mahnbar', 1));
-        $this->post('/beitraege/mahnen')->assertSessionHas('status', fn ($s) => str_starts_with($s, '1 Zahlungserinnerungen'));
+        $this->post('/beitraege/mahnen')->assertSessionHas('status', fn ($s) => str_starts_with($s, '1 Zahlungserinnerungen vorbereitet'));
         $offen = Beitragsrechnung::where('status', 'offen')->first();
         $this->assertSame(1, $offen->mahnstufe);
         $this->get('/beitraege/mahnungen-pdf?datum=2026-03-10')->assertOk()->assertHeader('Content-Type', 'application/pdf');

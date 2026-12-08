@@ -115,6 +115,35 @@ class Beitragslauf
         ])));
     }
 
+    /** Letter data for one invoice or reminder, ready for the document service. */
+    public function brief(Beitragsrechnung $r, string $art, ?Organisation $o = null): array
+    {
+        $o ??= Organisation::aktuelle();
+        $k = $r->kontakt;
+        $sprache = $k->sprache ?: 'de';
+        $offen = $r->offenRappen();
+        $ziel = $art === 'mahnung' ? Carbon::parse($r->gemahnt_am ?? today())->addDays(self::MAHNABSTAND_TAGE) : $r->faellig_am;
+        $werte = [
+            ...StandardVorlagen::organisationWerte($o),
+            ...StandardVorlagen::kontaktWerte($k),
+            'betrag' => Betrag::formatiere($offen),
+            'jahr' => (string) $r->jahr,
+            'faellig' => $ziel->format('d.m.Y'),
+            'mitgliedschaft' => $r->mitgliedschaft?->typ?->name ?? 'Mitglied',
+            'stufe' => (string) max(1, $r->mahnstufe),
+        ];
+        $vorlage = Vorlage::fuer($art, $sprache);
+
+        return [
+            'empfaenger' => $k->hatPostadresse() ? $k->adresszeilen($o->land) : [$k->anzeigename()],
+            'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
+            'absaetze' => Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)),
+            'datum' => ($art === 'mahnung' ? ($r->gemahnt_am ?? today()) : $r->rechnungsdatum)->format('d.m.Y'),
+            'zahlteil' => $offen > 0 ? $this->qr->erstelle($o, $k, $offen, Referenz::ZWECK_BEITRAG, $r->id, "Beitrag {$r->jahr}") : null,
+            'sprache' => $sprache,
+        ];
+    }
+
     /**
      * One PDF with a letter per invoice. Invoices without an open amount are skipped.
      *
@@ -124,31 +153,7 @@ class Beitragslauf
     {
         $o = Organisation::aktuelle();
         $rechnungen = (new \Illuminate\Database\Eloquent\Collection($rechnungen->all()))->loadMissing(['kontakt', 'mitgliedschaft.typ', 'zahlungen']);
-        $briefe = $rechnungen->filter(fn (Beitragsrechnung $r) => $r->offenRappen() > 0)->map(function (Beitragsrechnung $r) use ($o, $art) {
-            $k = $r->kontakt;
-            $sprache = $k->sprache ?: 'de';
-            $offen = $r->offenRappen();
-            $ziel = $art === 'mahnung' ? Carbon::parse($r->gemahnt_am ?? today())->addDays(self::MAHNABSTAND_TAGE) : $r->faellig_am;
-            $werte = [
-                ...StandardVorlagen::organisationWerte($o),
-                ...StandardVorlagen::kontaktWerte($k),
-                'betrag' => Betrag::formatiere($offen),
-                'jahr' => (string) $r->jahr,
-                'faellig' => $ziel->format('d.m.Y'),
-                'mitgliedschaft' => $r->mitgliedschaft?->typ?->name ?? 'Mitglied',
-                'stufe' => (string) max(1, $r->mahnstufe),
-            ];
-            $vorlage = Vorlage::fuer($art, $sprache);
-
-            return [
-                'empfaenger' => $k->hatPostadresse() ? $k->adresszeilen($o->land) : [$k->anzeigename()],
-                'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
-                'absaetze' => Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte)),
-                'datum' => ($art === 'mahnung' ? ($r->gemahnt_am ?? today()) : $r->rechnungsdatum)->format('d.m.Y'),
-                'zahlteil' => $this->qr->erstelle($o, $k, $offen, Referenz::ZWECK_BEITRAG, $r->id, "Beitrag {$r->jahr}"),
-                'sprache' => $sprache,
-            ];
-        })->values()->all();
+        $briefe = $rechnungen->filter(fn (Beitragsrechnung $r) => $r->offenRappen() > 0)->map(fn (Beitragsrechnung $r) => $this->brief($r, $art, $o))->values()->all();
 
         return $briefe ? $this->dokument->briefe($o, $briefe) : null;
     }

@@ -29,6 +29,7 @@ class OrganisationController extends Controller
                 'iban' => $o->iban ? Iban::formatiere($o->iban) : '',
                 'qr_iban' => $o->qr_iban ? Iban::formatiere($o->qr_iban) : '',
                 'auto_spende' => $o->auto_spende,
+                'mail_limit_stunde' => (string) $o->mail_limit_stunde,
             ],
             'design' => [
                 ...collect($d->alle())->except(['logo', 'schrift_titel', 'schrift_text'])->all(),
@@ -59,7 +60,8 @@ class OrganisationController extends Controller
             'qr_iban' => ['nullable', new GueltigeIban],
             'unterschrift_name' => ['nullable', 'string', 'max:100'],
             'unterschrift_funktion' => ['nullable', 'string', 'max:100'],
-        ], [], ['qr_iban' => 'QR-IBAN']);
+            'mail_limit_stunde' => ['sometimes', 'required', 'integer', 'between:1,5000'],
+        ], [], ['qr_iban' => 'QR-IBAN', 'mail_limit_stunde' => 'Mails pro Stunde']);
 
         // A QR-IBAN in the normal field would make every slip invalid, so it belongs in its own field.
         if (filled($daten['iban'] ?? null) && Iban::istQrIban(Iban::normalisiere($daten['iban']))) {
