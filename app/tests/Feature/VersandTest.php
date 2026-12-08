@@ -162,4 +162,15 @@ class VersandTest extends TestCase
         $this->post('/versand/senden');
         Mail::assertNothingSent();
     }
+
+    public function test_scheduler_sends_in_the_same_process_without_proc_open(): void
+    {
+        $this->rechnung(['email' => 'a@example.org']);
+        $this->post('/beitraege/versenden', ['jahr' => 2026]);
+        Organisation::setzeAktuelle(null);
+
+        $this->artisan('schedule:run')->assertSuccessful();
+
+        Mail::assertSent(BriefMail::class, 1);
+    }
 }
