@@ -47,6 +47,7 @@ class HandleInertiaRequests extends Middleware
                 'darf' => [
                     'bearbeiten' => (bool) $request->user()?->darfBearbeiten(),
                     'verwalten' => (bool) $request->user()?->istAdministration(),
+                    'sichern' => (bool) $request->user()?->can('sichern'),
                 ],
             ],
             'status' => fn () => $request->session()->get('status'),

@@ -5,6 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Archive,
     BadgeCheck,
     Banknote,
     Building2,
@@ -62,6 +63,7 @@ export function AppSidebar() {
               { title: 'Jahreskalender', url: '/jahreskalender', icon: CalendarDays },
               { title: 'Vorlagen', url: '/vorlagen', icon: FileText },
               { title: 'Protokoll', url: '/protokoll', icon: History },
+              ...(auth.darf.sichern ? [{ title: 'Sicherungen', url: '/sicherungen', icon: Archive }] : []),
           ]
         : basis;
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeitragController;
 use App\Http\Controllers\BescheinigungController;
+use App\Http\Controllers\Betrieb\SicherungController;
 use App\Http\Controllers\BeziehungController;
 use App\Http\Controllers\DatenschutzController;
 use App\Http\Controllers\DublettenController;
@@ -124,6 +125,14 @@ Route::middleware(['auth'])->group(function () {
         Route::post('versand/{sendung}/ruecklaeufer', [VersandController::class, 'ruecklaeufer'])->name('versand.ruecklaeufer');
 
         // Moving in creates many contacts at once, so it is for administrators.
+        // A backup holds the whole installation, so only the administration of a single-organisation installation may make one.
+        Route::middleware('can:sichern')->group(function () {
+            Route::get('sicherungen', [SicherungController::class, 'index'])->name('sicherungen.index');
+            Route::post('sicherungen', [SicherungController::class, 'store'])->name('sicherungen.store');
+            Route::post('sicherungen/{sicherung}/weiter', [SicherungController::class, 'weiter'])->name('sicherungen.weiter');
+            Route::get('sicherungen/{sicherung}/download', [SicherungController::class, 'download'])->name('sicherungen.download');
+        });
+
         Route::middleware('can:verwalten')->group(function () {
             Route::get('umzug', [UmzugController::class, 'index'])->name('umzug.index');
             Route::post('umzug', [UmzugController::class, 'hochladen'])->name('umzug.hochladen');

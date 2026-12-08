@@ -93,6 +93,9 @@ return [
     // Secret part of the cron URL for hosting that can only call a web address on schedule.
     'cron_token' => env('CRON_TOKEN', ''),
 
+    // Automatic backup via cron: aus, taeglich or woechentlich.
+    'sicherung_regelmaessig' => env('SICHERUNG_REGELMAESSIG', 'woechentlich'),
+
     'trusted_proxies' => env('TRUSTED_PROXIES', ''),
 
     // Test servers only: lets the setup endpoint rebuild the database from scratch (?fresh=1).

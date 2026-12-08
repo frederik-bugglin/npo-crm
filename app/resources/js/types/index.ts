@@ -2,7 +2,7 @@ import { LucideIcon } from 'lucide-react';
 
 export interface Auth {
     user: User;
-    darf?: { bearbeiten: boolean; verwalten: boolean };
+    darf?: { bearbeiten: boolean; verwalten: boolean; sichern: boolean };
 }
 
 export interface BreadcrumbItem {
