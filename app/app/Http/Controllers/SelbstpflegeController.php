@@ -37,6 +37,7 @@ class SelbstpflegeController extends Controller
 
                 return [
                     'id' => $a->id,
+                    'version' => $a->version(),
                     'kontakt_id' => $a->kontakt_id,
                     'name' => $a->kontakt->listenname(),
                     'eingereicht' => $a->eingereicht_am->format('Y-m-d'),
@@ -80,8 +81,11 @@ class SelbstpflegeController extends Controller
     public function uebernehmen(Request $request, SelbstpflegeAnfrage $anfrage): RedirectResponse
     {
         abort_unless($anfrage->status === 'eingereicht', 409);
-        $felder = $request->validate(['felder' => ['nullable', 'array'], 'felder.*' => ['string']])['felder'] ?? null;
-        $this->selbstpflege->uebernehmen($anfrage, $felder);
+        $daten = $request->validate(['felder' => ['nullable', 'array'], 'felder.*' => ['string'], 'version' => ['required', 'string']]);
+        if (! hash_equals($anfrage->version(), $daten['version'])) {
+            return back()->with('fehler', "{$anfrage->kontakt->anzeigename()} hat die Angaben inzwischen nochmals geschickt. Prüf die neue Fassung.");
+        }
+        $this->selbstpflege->uebernehmen($anfrage, $daten['felder'] ?? null);
 
         return back()->with('status', "Angaben von {$anfrage->kontakt->anzeigename()} übernommen.");
     }
@@ -95,10 +99,12 @@ class SelbstpflegeController extends Controller
     }
 
     /** Accepts all suggestions without a message and without conflicting edits in the CRM. */
-    public function alleUebernehmen(): RedirectResponse
+    public function alleUebernehmen(Request $request): RedirectResponse
     {
-        $klar = SelbstpflegeAnfrage::where('status', 'eingereicht')->whereNull('nachricht')->with('kontakt')->get()
-            ->filter(fn ($a) => $this->selbstpflege->konflikte($a) === []);
+        // Only what was on screen: requests sent again meanwhile stay in the list.
+        $gesehen = $request->validate(['versionen' => ['required', 'array'], 'versionen.*' => ['string']])['versionen'];
+        $klar = SelbstpflegeAnfrage::where('status', 'eingereicht')->whereNull('nachricht')->whereIn('id', array_keys($gesehen))->with('kontakt')->get()
+            ->filter(fn ($a) => hash_equals($a->version(), (string) $gesehen[$a->id]) && $this->selbstpflege->konflikte($a) === []);
         $klar->each(fn ($a) => $this->selbstpflege->uebernehmen($a));
         $rest = SelbstpflegeAnfrage::where('status', 'eingereicht')->count();
 

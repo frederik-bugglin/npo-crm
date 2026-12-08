@@ -146,7 +146,7 @@ class SelbstpflegeTest extends TestCase
         $this->assertSame('eingereicht', $a->status);
         $this->assertSame(['strasse' => ['Weg 1', 'Neuweg 5'], 'email' => ['anna@example.org', 'anna.neu@example.org']], $a->aenderungen);
 
-        $this->actingAs($this->user)->post("/selbstpflege/{$a->id}/uebernehmen", ['felder' => ['strasse']])->assertSessionHas('status');
+        $this->actingAs($this->user)->post("/selbstpflege/{$a->id}/uebernehmen", ['felder' => ['strasse'], 'version' => $a->version()])->assertSessionHas('status');
         $k = $k->fresh();
         $this->assertSame(['Neuweg 5', 'anna@example.org'], [$k->strasse, $k->email]);
         $this->assertSame('uebernommen', $a->fresh()->status);
@@ -183,7 +183,8 @@ class SelbstpflegeTest extends TestCase
         $this->get('/selbstpflege')->assertInertia(fn (AssertableInertia $p) => $p->component('selbstpflege/index')
             ->where('pruefen.0.aenderungen.0.aktuell', 'Spiez'));
 
-        $this->post('/selbstpflege/alle-uebernehmen')->assertSessionHas('status', fn ($s) => str_starts_with($s, '1 Änderungen übernommen'));
+        $versionen = [$a->id => $a->fresh()->version(), $b->id => $b->fresh()->version()];
+        $this->post('/selbstpflege/alle-uebernehmen', ['versionen' => $versionen])->assertSessionHas('status', fn ($s) => str_starts_with($s, '1 Änderungen übernommen'));
         $this->assertSame(['Spiez', 'Biel'], [$k->fresh()->ort, $ohneKonflikt->fresh()->ort]);
         $this->assertSame('eingereicht', $a->fresh()->status);
     }
@@ -252,5 +253,22 @@ class SelbstpflegeTest extends TestCase
         $this->assertSame(2, SelbstpflegeAnfrage::count());
         $this->assertSame(1, SelbstpflegeAnfrage::where('kontakt_id', $neu->id)->count());
         $this->get('/selbstpflege')->assertInertia(fn (AssertableInertia $p) => $p->where('empfaenger.laufend', 2)->where('empfaenger.erreichbar', 0));
+    }
+
+    public function test_accepting_fails_when_the_member_sent_again_meanwhile(): void
+    {
+        $k = $this->mitglied();
+        $this->starten();
+        $svc = app(Selbstpflege::class);
+        $a = $this->anfrage($k);
+        $svc->einreichen($a, [...$k->only(Selbstpflege::felder($k)), 'ort' => 'Thun'], null);
+        $gesehen = $a->fresh()->version();
+        $this->travel(1)->minutes();
+        $svc->einreichen($a->fresh(), [...$k->only(Selbstpflege::felder($k)), 'ort' => 'Irgendwo'], null);
+
+        $this->post("/selbstpflege/{$a->id}/uebernehmen", ['version' => $gesehen])->assertSessionHas('fehler');
+        $this->post('/selbstpflege/alle-uebernehmen', ['versionen' => [$a->id => $gesehen]]);
+
+        $this->assertSame(['Bern', 'eingereicht'], [$k->fresh()->ort, $a->fresh()->status]);
     }
 }

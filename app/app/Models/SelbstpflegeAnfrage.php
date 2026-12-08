@@ -41,6 +41,12 @@ class SelbstpflegeAnfrage extends Model
         return hash('sha256', strtoupper(trim($wert)));
     }
 
+    /** Fingerprint of what the treasurer saw; changes when the member sends again. */
+    public function version(): string
+    {
+        return hash('sha256', json_encode([$this->aenderungen, $this->nachricht, $this->eingereicht_am?->toIso8601String()]));
+    }
+
     public function runde(): BelongsTo
     {
         return $this->belongsTo(SelbstpflegeRunde::class, 'runde_id');

@@ -10,7 +10,15 @@ import { FormEvent, useState } from 'react';
 
 type Aenderung = { feld: string; name: string; alt: string; neu: string; aktuell: string | null };
 
-type Pruefung = { id: number; kontakt_id: number; name: string; eingereicht: string; nachricht: string | null; aenderungen: Aenderung[] };
+type Pruefung = {
+    id: number;
+    version: string;
+    kontakt_id: number;
+    name: string;
+    eingereicht: string;
+    nachricht: string | null;
+    aenderungen: Aenderung[];
+};
 
 type Runde = {
     id: number;
@@ -81,7 +89,9 @@ function Karte({ p }: { p: Pruefung }) {
                 <Button
                     size="sm"
                     disabled={p.aenderungen.length > 0 && gewaehlt.length === 0}
-                    onClick={() => router.post(`/selbstpflege/${p.id}/uebernehmen`, { felder: gewaehlt }, { preserveScroll: true })}
+                    onClick={() =>
+                        router.post(`/selbstpflege/${p.id}/uebernehmen`, { felder: gewaehlt, version: p.version }, { preserveScroll: true })
+                    }
                 >
                     {p.aenderungen.length === 0 ? 'Erledigt' : gewaehlt.length === p.aenderungen.length ? 'Übernehmen' : 'Auswahl übernehmen'}
                 </Button>
@@ -124,7 +134,16 @@ export default function Selbstpflege({ pruefen, runden, auswahl, auswahlen, empf
                             Zu prüfen <span className="text-muted-foreground tabular-nums">({pruefen.length})</span>
                         </h2>
                         {pruefen.length > 1 && (
-                            <Button variant="outline" onClick={() => router.post('/selbstpflege/alle-uebernehmen', {}, { preserveScroll: true })}>
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    router.post(
+                                        '/selbstpflege/alle-uebernehmen',
+                                        { versionen: Object.fromEntries(pruefen.map((p) => [p.id, p.version])) },
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
                                 Alle eindeutigen übernehmen
                             </Button>
                         )}
