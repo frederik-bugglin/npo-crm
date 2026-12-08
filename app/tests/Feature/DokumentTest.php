@@ -7,6 +7,7 @@ use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\User;
 use App\Models\Vorlage;
+use App\Services\Dokument;
 use App\Services\QrRechnung;
 use App\Support\Referenz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,6 +76,26 @@ class DokumentTest extends TestCase
 
         $antwort->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertArchivtauglich($antwort->getContent());
+    }
+
+    public function test_long_letters_continue_on_further_pages_and_the_payment_part_moves_with_them(): void
+    {
+        $dokument = app(Dokument::class);
+        $seiten = fn (string $pdf) => preg_match_all('#/Type\s*/Page\b#', $pdf);
+        $brief = fn (int $absaetze, bool $zahlteil) => $dokument->brief($this->org, [
+            'empfaenger' => ['Anna Muster', 'Gasse 1', '3000 Bern'],
+            'betreff' => 'Test',
+            'absaetze' => array_fill(0, $absaetze, str_repeat('Ein Satz, der eine Zeile füllt. ', 6)),
+            'zahlteil' => $zahlteil ? app(QrRechnung::class)->erstelle($this->org, Kontakt::factory()->create(['strasse' => 'Gasse 1', 'plz' => '3000', 'ort' => 'Bern']), 5000, Referenz::ZWECK_SPENDE, 0, null) : null,
+        ]);
+
+        $this->assertSame(1, $seiten($brief(3, true)));
+        // Too long for the space above the payment part: the payment part goes to the bottom of a second page.
+        $this->assertSame(2, $seiten($brief(12, true)));
+        // Formerly cut off at the end of the page.
+        $lang = $brief(40, false);
+        $this->assertGreaterThanOrEqual(2, $seiten($lang));
+        $this->assertArchivtauglich($lang);
     }
 
     public function test_payment_slip_explains_what_is_missing_without_account(): void
