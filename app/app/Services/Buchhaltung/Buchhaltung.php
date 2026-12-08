@@ -15,6 +15,9 @@ class Buchhaltung
     public static function istEingerichtet(?Organisation $o = null): bool
     {
         $o ??= Organisation::aktuelle();
+        if (! $o) {
+            return false;
+        }
 
         return Geschaeftsjahr::withoutGlobalScopes()->where('organisation_id', $o->id)->exists();
     }

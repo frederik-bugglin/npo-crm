@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bankbuchung;
+use App\Models\Beitragszahlung;
 use App\Models\Buchung;
 use App\Models\Buchungszeile;
 use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
+use App\Models\OnlineSpende;
+use App\Models\Spende;
 use App\Services\Buchhaltung\Buchhaltung;
 use App\Services\Buchhaltung\BuchungAbgelehnt;
 use App\Services\Buchhaltung\Journal;
@@ -62,6 +66,7 @@ class BuchungController extends Controller
                 ...$this->zeile($buchung),
                 'jahr' => $buchung->geschaeftsjahr->bezeichnung(),
                 'automatisch' => $buchung->quelle_type !== null,
+                'ursprung' => $this->ursprung($buchung),
                 'zeilen' => $buchung->zeilen->map(fn (Buchungszeile $z) => [
                     'konto' => "{$z->konto->nummer} {$z->konto->name}",
                     'konto_id' => $z->konto_id,
@@ -212,6 +217,21 @@ class BuchungController extends Controller
             'konten' => "{$soll} an {$haben}",
             'storno' => $b->storno_von_id !== null,
         ];
+    }
+
+    /** Where an automatic entry comes from, as a link into the CRM. */
+    private function ursprung(Buchung $b): ?array
+    {
+        $q = $b->quelle_type ? $b->quelle : null;
+
+        return match (true) {
+            $q instanceof Bankbuchung => ['text' => 'Zahlung im Kontoauszug', 'url' => "/zahlungen/{$q->id}"],
+            $q instanceof OnlineSpende => ['text' => 'Online-Spende', 'url' => "/online-spenden/{$q->id}"],
+            $q instanceof Spende => ['text' => 'Spende beim Kontakt', 'url' => "/kontakte/{$q->kontakt_id}/edit"],
+            $q instanceof Beitragszahlung => ['text' => 'Beitragszahlung', 'url' => '/beitraege'],
+            $b->quelle_type !== null => ['text' => 'Ursprung nicht mehr vorhanden', 'url' => null],
+            default => null,
+        };
     }
 
     /** @return array<string, string> id => label, only active ones when booking */

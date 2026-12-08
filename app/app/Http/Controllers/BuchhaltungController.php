@@ -8,6 +8,7 @@ use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
 use App\Models\Organisation;
 use App\Services\Buchhaltung\Buchhaltung;
+use App\Services\Buchhaltung\Verbuchung;
 use App\Support\Betrag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -116,6 +117,19 @@ class BuchhaltungController extends Controller
         $konto->update($d);
 
         return to_route('buchhaltung.konten')->with('status', 'Konto gespeichert.');
+    }
+
+    /** Books existing data and checks that every money record has its entry. */
+    public function nachfuehren(Verbuchung $verbuchung): RedirectResponse
+    {
+        $this->eingerichtet();
+        $z = $verbuchung->alles();
+        $text = $z['gebucht'] === 0 ? 'Alles war schon verbucht.' : "{$z['gebucht']} Buchungen erstellt oder nachgeführt.";
+        if ($z['uebersprungen'] > 0) {
+            $text .= " {$z['uebersprungen']} Zahlungen liegen vor dem ersten oder in einem abgeschlossenen Geschäftsjahr und bleiben unverbucht.";
+        }
+
+        return back()->with('status', $text);
     }
 
     public function kontoLoeschen(Konto $konto): RedirectResponse

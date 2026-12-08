@@ -2,6 +2,7 @@
 
 use App\Models\Sicherung;
 use App\Services\Betrieb\Sicherungslauf;
+use App\Services\Buchhaltung\Verbuchung;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -10,6 +11,12 @@ Schedule::call(fn () => Artisan::call('versand:abarbeiten'))
     ->name('versand:abarbeiten')
     ->everyMinute()
     ->withoutOverlapping(10);
+
+// Nightly check that every money record has its journal entry, e.g. after bulk changes.
+Schedule::call(fn () => Verbuchung::fuerAlleOrganisationen())
+    ->name('buchhaltung:nachfuehren')
+    ->dailyAt('03:15')
+    ->withoutOverlapping(30);
 
 Schedule::call(fn () => Artisan::call('datenschutz:aufraeumen'))
     ->name('datenschutz:aufraeumen')

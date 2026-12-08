@@ -1,0 +1,301 @@
+<?php
+
+namespace App\Services\Buchhaltung;
+
+use App\Models\Bankbuchung;
+use App\Models\Beitragszahlung;
+use App\Models\Buchung;
+use App\Models\Guthaben;
+use App\Models\Konto;
+use App\Models\Kostenstelle;
+use App\Models\OnlineSpende;
+use App\Models\Organisation;
+use App\Models\Spende;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Derives journal entries from the money records of the CRM and keeps them in step.
+ *
+ * Each record owns at most one live entry. When the record changes, the entry is reversed and booked
+ * again; unchanged records are left alone, so running this again changes nothing. Closed years and
+ * dates before the first year are not touched.
+ *
+ * Money flows: a bank credit books Bank against what it paid (donations, fees, prepayments,
+ * a provider payout) and the unexplained rest on "Ungeklärte Zahlungen". Donations entered by hand
+ * book that clearing account against donations, so a matching bank credit evens it out.
+ */
+class Verbuchung
+{
+    /** @var array<string, Model> records waiting for the end of the current transaction */
+    private static array $vorgemerkt = [];
+
+    private ?Collection $konten = null;
+
+    private ?Collection $kostenstellen = null;
+
+    public function __construct(private Journal $journal, private Buchhaltung $buchhaltung) {}
+
+    /** Queues a changed record; everything queued in one transaction is booked once after it commits. */
+    public static function vormerke(Model $m): void
+    {
+        if (! Buchhaltung::istEingerichtet()) {
+            return;
+        }
+        foreach (self::betroffene($m) as $q) {
+            self::$vorgemerkt[$q::class.':'.$q->getKey()] = $q;
+        }
+        // The first callback after the commit books everything queued; later ones find the queue empty.
+        DB::afterCommit(function () {
+            $liste = self::$vorgemerkt;
+            self::$vorgemerkt = [];
+            $v = app(self::class);
+            foreach ($liste as $q) {
+                // Re-read: the queue may hold an older copy, or a record a rollback removed.
+                $aktuell = $q->exists ? $q->fresh() : $q;
+                if ($aktuell) {
+                    $v->fuehreNach($aktuell);
+                }
+            }
+        });
+    }
+
+    /** @return list<Model> the records whose entries depend on $m */
+    private static function betroffene(Model $m): array
+    {
+        $liste = [];
+        if ($m instanceof Spende) {
+            $liste[] = $m->bankbuchung_id ? Bankbuchung::find($m->bankbuchung_id) : $m;
+            if ($m->bankbuchung_id && $m->wasChanged('bankbuchung_id')) {
+                $liste[] = $m; // no longer booked on its own
+            }
+        } elseif ($m instanceof Beitragszahlung) {
+            $liste[] = $m->bankbuchung_id ? Bankbuchung::find($m->bankbuchung_id) : $m;
+        } elseif ($m instanceof Guthaben) {
+            $liste[] = $m->bankbuchung_id ? Bankbuchung::find($m->bankbuchung_id) : null;
+        } elseif ($m instanceof OnlineSpende) {
+            $liste[] = $m;
+            $liste[] = $m->bankbuchung_id ? Bankbuchung::find($m->bankbuchung_id) : null;
+            if ($m->wasChanged('bankbuchung_id') && $m->getOriginal('bankbuchung_id')) {
+                $liste[] = Bankbuchung::find($m->getOriginal('bankbuchung_id'));
+            }
+        } elseif ($m instanceof Bankbuchung) {
+            $liste[] = $m;
+        }
+        foreach (['bankbuchung_id'] as $feld) {
+            if ($m->wasChanged($feld) && $m->getOriginal($feld) && ! $m instanceof OnlineSpende) {
+                $liste[] = Bankbuchung::find($m->getOriginal($feld));
+            }
+        }
+
+        return array_values(array_filter($liste));
+    }
+
+    /**
+     * Books every record of the current organisation; used for existing data and as a nightly check.
+     *
+     * @return array{gebucht: int, unveraendert: int, uebersprungen: int}
+     */
+    public function alles(): array
+    {
+        $z = ['gebucht' => 0, 'unveraendert' => 0, 'uebersprungen' => 0];
+        $quellen = [
+            Bankbuchung::query(),
+            Spende::whereNull('bankbuchung_id')->whereNull('online_spende_id'),
+            Beitragszahlung::whereNull('bankbuchung_id'),
+            OnlineSpende::query(),
+        ];
+        foreach ($quellen as $q) {
+            $q->orderBy('id')->chunkById(200, function ($liste) use (&$z) {
+                foreach ($liste as $m) {
+                    $z[$this->fuehreNach($m)]++;
+                }
+            });
+        }
+
+        return $z;
+    }
+
+    /** @return 'gebucht'|'unveraendert'|'uebersprungen' */
+    public function fuehreNach(Model $quelle): string
+    {
+        // A deleted record keeps no entry.
+        [$datum, $text, $zeilen] = ($quelle->exists ? $this->soll($quelle) : null) ?? [null, '', []];
+        $aktuell = Buchung::where('quelle_type', $quelle->getMorphClass())->where('quelle_id', $quelle->getKey())
+            ->whereNull('storno_von_id')->whereDoesntHave('storniertDurch')->with('zeilen')->latest('id')->first();
+
+        if ($aktuell && $datum && $aktuell->datum->toDateString() === $datum->toDateString() && $this->gleich($aktuell, $zeilen)) {
+            return 'unveraendert';
+        }
+        if (! $aktuell && $zeilen === []) {
+            return 'unveraendert';
+        }
+        // Never rewrite a closed year or one before the books start.
+        foreach (array_filter([$aktuell?->datum, $zeilen !== [] ? $datum : null]) as $d) {
+            $jahr = $this->buchhaltung->jahrFuer($d);
+            if (! $jahr || $jahr->istAbgeschlossen()) {
+                return 'uebersprungen';
+            }
+        }
+
+        DB::transaction(function () use ($aktuell, $quelle, $datum, $text, $zeilen) {
+            if ($aktuell) {
+                $this->journal->storniere($aktuell, 'Ursprung geändert');
+            }
+            if ($zeilen !== []) {
+                $this->journal->buche($datum, $text, $zeilen, $quelle);
+            }
+        });
+
+        return 'gebucht';
+    }
+
+    /** @return array{0: CarbonImmutable, 1: string, 2: list<array>}|null the entry a record should have */
+    private function soll(Model $m): ?array
+    {
+        return match (true) {
+            $m instanceof Bankbuchung => $this->bank($m),
+            $m instanceof Spende => $this->spende($m),
+            $m instanceof Beitragszahlung => $this->beitrag($m),
+            $m instanceof OnlineSpende => $this->online($m),
+            default => null,
+        };
+    }
+
+    private function bank(Bankbuchung $b): ?array
+    {
+        if (($b->waehrung ?? 'CHF') !== 'CHF' || $b->betrag_rappen <= 0) {
+            return null;
+        }
+        $datum = CarbonImmutable::parse($b->valuta ?? $b->buchungsdatum);
+        $bank = $this->konto('bank');
+        if (! $b->istGutschrift()) {
+            return [$datum, $b->ist_rueckbuchung ? 'Rückbuchung (Kontoauszug)' : 'Belastung (Kontoauszug), Zuordnung offen', [
+                ['konto' => $this->konto('ungeklaert'), 'soll' => $b->betrag_rappen],
+                ['konto' => $bank, 'haben' => $b->betrag_rappen],
+            ]];
+        }
+
+        $haben = [];
+        foreach (Spende::where('bankbuchung_id', $b->id)->whereNull('storniert_am')->get() as $s) {
+            $haben[] = ['konto' => $this->konto('spenden'), 'haben' => $s->betrag_rappen, 'kostenstelle' => $this->kostenstelleFuer($s->zweck, $datum)];
+        }
+        $beitraege = (int) Beitragszahlung::where('bankbuchung_id', $b->id)->whereNull('storniert_am')->sum('betrag_rappen');
+        if ($beitraege > 0) {
+            $haben[] = ['konto' => $this->konto('beitraege'), 'haben' => $beitraege];
+        }
+        $guthaben = (int) Guthaben::where('bankbuchung_id', $b->id)->whereNull('storniert_am')->sum('betrag_rappen');
+        if ($guthaben > 0) {
+            $haben[] = ['konto' => $this->konto('guthaben'), 'haben' => $guthaben];
+        }
+        $rest = $b->betrag_rappen - array_sum(array_column($haben, 'haben'));
+        $sammel = OnlineSpende::where('bankbuchung_id', $b->id)->exists();
+        $restKonto = $this->konto($sammel ? 'anbieter' : 'ungeklaert');
+        $zeilen = [['konto' => $bank, 'soll' => $b->betrag_rappen], ...$haben];
+        if ($rest > 0) {
+            $zeilen[] = ['konto' => $restKonto, 'haben' => $rest];
+        } elseif ($rest < 0) {
+            $zeilen[] = ['konto' => $this->konto('ungeklaert'), 'soll' => -$rest];
+        }
+        $text = match (true) {
+            $sammel => 'Auszahlung Zahlungsanbieter (Kontoauszug)',
+            $rest === $b->betrag_rappen => 'Gutschrift (Kontoauszug), Zuordnung offen',
+            default => 'Gutschrift (Kontoauszug)',
+        };
+
+        return [$datum, $text, $zeilen];
+    }
+
+    /** Donations not paid via a bank credit or a provider: cash to the cash box, the rest to the clearing account. */
+    private function spende(Spende $s): ?array
+    {
+        if ($s->storniert_am || $s->bankbuchung_id || $s->online_spende_id || $s->betrag_rappen <= 0) {
+            return null;
+        }
+        $datum = CarbonImmutable::parse($s->datum);
+        $geld = $this->konto($s->zahlungsart === 'bar' ? 'kasse' : 'ungeklaert');
+
+        return [$datum, $s->zahlungsart === 'bar' ? 'Barspende' : 'Spende', [
+            ['konto' => $geld, 'soll' => $s->betrag_rappen],
+            ['konto' => $this->konto('spenden'), 'haben' => $s->betrag_rappen, 'kostenstelle' => $this->kostenstelleFuer($s->zweck, $datum)],
+        ]];
+    }
+
+    /** Membership fees paid in cash or settled from a prepayment; bank payments come with their credit. */
+    private function beitrag(Beitragszahlung $z): ?array
+    {
+        if ($z->storniert_am || $z->bankbuchung_id || $z->betrag_rappen <= 0) {
+            return null;
+        }
+        $aus = $z->guthaben_id ? $this->konto('guthaben') : $this->konto('kasse');
+
+        return [CarbonImmutable::parse($z->datum), $z->guthaben_id ? 'Mitgliederbeitrag aus Guthaben' : 'Mitgliederbeitrag bar', [
+            ['konto' => $aus, 'soll' => $z->betrag_rappen],
+            ['konto' => $this->konto('beitraege'), 'haben' => $z->betrag_rappen],
+        ]];
+    }
+
+    /** A donation through a provider: the provider owes the net amount, its fee is an expense. */
+    private function online(OnlineSpende $o): ?array
+    {
+        if (! in_array($o->status, ['automatisch', 'bestaetigt', 'vorgeschlagen', 'ignoriert'], true) || ($o->waehrung ?? 'CHF') !== 'CHF' || $o->betrag_rappen <= 0) {
+            return null;
+        }
+        $datum = CarbonImmutable::parse($o->datum);
+        $gebuehr = max(0, (int) $o->gebuehr_rappen);
+        $istSpende = in_array($o->status, ['automatisch', 'bestaetigt'], true);
+        $zeilen = [['konto' => $this->konto('anbieter'), 'soll' => $o->betrag_rappen - $gebuehr]];
+        if ($gebuehr > 0) {
+            $zeilen[] = ['konto' => $this->konto('gebuehren'), 'soll' => $gebuehr];
+        }
+        $zeilen[] = $istSpende
+            ? ['konto' => $this->konto('spenden'), 'haben' => $o->betrag_rappen, 'kostenstelle' => $this->kostenstelleFuer($o->zweck, $datum)]
+            : ['konto' => $this->konto('ungeklaert'), 'haben' => $o->betrag_rappen];
+
+        return [$datum, 'Online-Spende '.(OnlineSpende::ANBIETER[$o->anbieter] ?? $o->anbieter).($istSpende ? '' : ', Zuordnung offen'), $zeilen];
+    }
+
+    private function gleich(Buchung $b, array $zeilen): bool
+    {
+        $ist = $b->zeilen->map(fn ($z) => [$z->konto_id, $z->kostenstelle_id, $z->soll_rappen, $z->haben_rappen]);
+        $soll = collect($zeilen)->map(fn ($z) => [$z['konto']->id, ($z['kostenstelle'] ?? null)?->id, $z['soll'] ?? 0, $z['haben'] ?? 0]);
+        $sortiert = fn (Collection $c) => $c->map(fn ($z) => implode('|', $z))->sort()->values()->all();
+
+        return $sortiert($ist) === $sortiert($soll);
+    }
+
+    private function konto(string $rolle): Konto
+    {
+        $this->konten ??= Konto::whereNotNull('rolle')->get()->keyBy('rolle');
+
+        return $this->konten[$rolle] ?? throw new BuchungAbgelehnt("Im Kontenplan fehlt das Konto für «{$rolle}».");
+    }
+
+    /** A purpose that names a cost centre (by name or number) books on it, if it is valid on that date. */
+    private function kostenstelleFuer(?string $zweck, \DateTimeInterface $datum): ?Kostenstelle
+    {
+        $zweck = mb_strtolower(trim((string) $zweck));
+        if ($zweck === '') {
+            return null;
+        }
+        $this->kostenstellen ??= Kostenstelle::all();
+        $k = $this->kostenstellen->first(fn (Kostenstelle $k) => mb_strtolower($k->name) === $zweck || ($k->nummer && mb_strtolower($k->nummer) === $zweck));
+
+        return $k && $k->gilt($datum) ? $k : null;
+    }
+
+    /** For the nightly run: every organisation with books. */
+    public static function fuerAlleOrganisationen(): void
+    {
+        $vorher = Organisation::aktuelle();
+        foreach (Organisation::all() as $o) {
+            Organisation::setzeAktuelle($o);
+            if (Buchhaltung::istEingerichtet($o)) {
+                app(self::class)->alles();
+            }
+        }
+        Organisation::setzeAktuelle($vorher);
+    }
+}

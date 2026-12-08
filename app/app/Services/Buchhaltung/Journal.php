@@ -34,7 +34,8 @@ class Journal
             if (($z['soll'] ?? 0) < 0 || ($z['haben'] ?? 0) < 0) {
                 throw new BuchungAbgelehnt('Beträge dürfen nicht negativ sein.');
             }
-            $this->pruefeKostenstelle($z['konto'], $z['kostenstelle'] ?? null, $datum, $stornoVon !== null);
+            // Reversals mirror the original and automatic entries follow their source, so neither is held to the form's rules.
+            $this->pruefeKostenstelle($z['konto'], $z['kostenstelle'] ?? null, $datum, $stornoVon !== null || $quelle !== null);
         }
 
         return DB::transaction(function () use ($datum, $text, $zeilen, $quelle, $stornoVon) {
@@ -83,7 +84,6 @@ class Journal
         return $this->buche($buchung->datum, $text, $zeilen, $buchung->quelle_type ? $buchung->quelle : null, $buchung);
     }
 
-    /** A reversal mirrors the original, so it skips rules that may have changed since. */
     private function pruefeKostenstelle(Konto $konto, ?Kostenstelle $k, \DateTimeInterface $datum, bool $storno): void
     {
         if ($k && ! $konto->istErfolgskonto()) {

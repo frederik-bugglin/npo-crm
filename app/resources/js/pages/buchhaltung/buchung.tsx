@@ -26,6 +26,7 @@ type Buchung = {
     betrag: string;
     jahr: string;
     automatisch: boolean;
+    ursprung: { text: string; url: string | null } | null;
     zeilen: Zeile[];
     storno_von: Verweis;
     storniert_durch: Verweis;
@@ -53,6 +54,19 @@ export default function BuchungAnsicht({ buchung }: { buchung: Buchung }) {
                     </p>
                 </div>
                 <Meldung />
+                {buchung.ursprung && (
+                    <p className="text-sm">
+                        Entsteht automatisch aus:{' '}
+                        {buchung.ursprung.url ? (
+                            <Link href={buchung.ursprung.url} className="underline">
+                                {buchung.ursprung.text}
+                            </Link>
+                        ) : (
+                            buchung.ursprung.text
+                        )}
+                        . Ändert sich dort etwas, führt die App diese Buchung mit einem Storno nach.
+                    </p>
+                )}
                 {buchung.storno_von && (
                     <p className="rounded-md border p-3 text-sm">
                         Hebt{' '}

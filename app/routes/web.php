@@ -174,6 +174,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('buchhaltung/eroeffnung', [BuchhaltungController::class, 'eroeffnung'])->name('buchhaltung.eroeffnung');
         Route::put('buchhaltung/eroeffnung', [BuchhaltungController::class, 'eroeffnungSpeichern'])->name('buchhaltung.eroeffnung.speichern');
         Route::get('buchhaltung/buchen', [BuchungController::class, 'create'])->name('buchhaltung.buchen');
+        Route::post('buchhaltung/nachfuehren', [BuchhaltungController::class, 'nachfuehren'])->name('buchhaltung.nachfuehren');
         Route::get('buchhaltung/kostenstellen/neu', [KostenstelleController::class, 'create'])->name('buchhaltung.kostenstellen.neu');
         Route::post('buchhaltung/kostenstellen', [KostenstelleController::class, 'store'])->name('buchhaltung.kostenstellen.speichern');
         Route::put('buchhaltung/kostenstellen/{kostenstelle}', [KostenstelleController::class, 'update'])->name('buchhaltung.kostenstellen.aktualisieren');

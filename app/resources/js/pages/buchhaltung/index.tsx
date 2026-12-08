@@ -1,6 +1,7 @@
 import { Ankreuzfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -71,6 +72,23 @@ export default function Buchhaltung({
                             </li>
                         ))}
                     </ul>
+                </section>
+
+                <section className="grid gap-2" aria-labelledby="automatisch">
+                    <h2 id="automatisch" className="font-medium">
+                        Automatische Buchungen
+                    </h2>
+                    <p className="text-muted-foreground text-sm">
+                        Spenden, Beiträge, Guthaben, Online-Spenden und der Kontoauszug buchen sich selbst. Was noch keinem Zweck zugeordnet ist,
+                        steht auf «Ungeklärte Zahlungen». Jede Nacht prüft die App, ob alles verbucht ist.
+                    </p>
+                    {darf && (
+                        <div>
+                            <Button variant="outline" onClick={() => router.post('/buchhaltung/nachfuehren', {}, { preserveScroll: true })}>
+                                Jetzt nachführen
+                            </Button>
+                        </div>
+                    )}
                 </section>
 
                 {darf && (

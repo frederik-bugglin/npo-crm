@@ -4,11 +4,16 @@ namespace App\Providers;
 
 use App\Models\Bankbuchung;
 use App\Models\Beitragsrechnung;
+use App\Models\Beitragszahlung;
 use App\Models\Buchung;
+use App\Models\Guthaben;
 use App\Models\Kontakt;
+use App\Models\OnlineSpende;
 use App\Models\Organisation;
 use App\Models\SelbstpflegeAnfrage;
+use App\Models\Spende;
 use App\Models\User;
+use App\Services\Buchhaltung\Verbuchung;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Gate;
@@ -32,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Lesen sees everything; Kasse and Administration change data; only Administration manages users and settings.
+        // Money records keep their journal entries in step.
+        foreach ([Spende::class, Beitragszahlung::class, Guthaben::class, Bankbuchung::class, OnlineSpende::class] as $modell) {
+            $modell::saved(fn ($m) => Verbuchung::vormerke($m));
+            $modell::deleted(fn ($m) => Verbuchung::vormerke($m));
+        }
         Gate::define('bearbeiten', fn (User $user) => $user->darfBearbeiten());
         Gate::define('verwalten', fn (User $user) => $user->istAdministration());
         Gate::define('sichern', fn (User $user) => $user->istAdministration() && Organisation::count() === 1);
