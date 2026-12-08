@@ -107,7 +107,7 @@ export default function VorlageBearbeiten({
                                         aria-current={aktiv ? 'page' : undefined}
                                         aria-label={`${name}, ${f === 'du' ? 'du' : 'Sie'}${angepasst ? ', angepasst' : ''}`}
                                         className={cn(
-                                            'rounded-full border px-3 py-1 text-sm',
+                                            'rounded-none border px-3 py-1 text-sm',
                                             aktiv ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted',
                                         )}
                                     >

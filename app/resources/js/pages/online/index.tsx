@@ -114,7 +114,7 @@ export default function OnlineSpenden({ spenden, filter, optionen, anzahlPruefen
                             href={`/online-spenden?status=${schluessel}`}
                             aria-current={filter.status === schluessel ? 'page' : undefined}
                             className={cn(
-                                'rounded-full border px-3 py-1 text-sm',
+                                'rounded-none border px-3 py-1 text-sm',
                                 filter.status === schluessel ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted',
                             )}
                         >

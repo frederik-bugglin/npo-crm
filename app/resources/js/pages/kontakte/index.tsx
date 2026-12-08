@@ -1,5 +1,4 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
-import { Strichcode, type Verlauf } from '@/components/bausteine/strichcode';
 import AppLayout from '@/layouts/app-layout';
 import { datum } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -15,7 +14,7 @@ type Kontakt = {
     land: string;
     mitgliedschaft: string | null;
     seit: string | null;
-    verlauf: Verlauf;
+    letzte_zahlung: { datum: string; betrag: string } | null;
 };
 
 type Props = {
@@ -56,7 +55,12 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
             inhalt: (k) => [[k.plz, k.ort].filter(Boolean).join(' '), k.land !== 'CH' ? optionen.laender[k.land] : null].filter(Boolean).join(', '),
         },
         { key: 'seit', titel: 'Mitglied seit', karte: 'detail', inhalt: (k) => datum(k.seit) },
-        { key: 'verlauf', titel: 'Zahlungen', karte: 'unten', inhalt: (k) => <Strichcode verlauf={k.verlauf} className="min-w-40" /> },
+        {
+            key: 'letzte_zahlung',
+            titel: 'Letzte Zahlung',
+            karte: 'detail',
+            inhalt: (k) => (k.letzte_zahlung ? `${datum(k.letzte_zahlung.datum)} · CHF ${k.letzte_zahlung.betrag}` : ''),
+        },
     ];
 
     return (
@@ -67,11 +71,10 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
                     href="/jahreskalender"
                     className="bg-foreground text-background focus-visible:outline-foreground grid gap-0.5 px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-4"
                 >
-                    <span className="text-xs tracking-wider uppercase">
-                        {naechster.faellig ? 'Jetzt im Vereinsjahr' : 'Als Nächstes im Vereinsjahr'} ·{' '}
-                        <span className="tabular-nums">{naechster.monat}</span>
-                    </span>
                     <span className="font-semibold underline-offset-4 hover:underline">{naechster.titel}</span>
+                    <span className="text-sm tabular-nums">
+                        {naechster.faellig ? 'Jetzt fällig' : 'Als Nächstes'} im Vereinsjahr, {naechster.monat}
+                    </span>
                 </Link>
             )}
             <Datenliste

@@ -66,7 +66,7 @@ export default function Sicherungen({ sicherungen, regelmaessig, behalten }: Pro
                             aria-valuemin={0}
                             aria-valuemax={100}
                             aria-valuenow={laufend.fortschritt}
-                            className="bg-muted h-2 overflow-hidden rounded-full"
+                            className="h-2 overflow-hidden rounded-none border"
                         >
                             <div className="bg-primary h-full transition-[width]" style={{ width: `${laufend.fortschritt}%` }} />
                         </div>

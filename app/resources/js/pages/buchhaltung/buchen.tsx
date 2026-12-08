@@ -72,7 +72,7 @@ export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute
                                 <label
                                     key={art}
                                     className={cn(
-                                        'focus-within:ring-ring cursor-pointer rounded-full border px-3 py-1 text-sm focus-within:ring-2',
+                                        'focus-within:ring-ring cursor-pointer rounded-none border px-3 py-1 text-sm focus-within:ring-2',
                                         data.art === art ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted',
                                     )}
                                 >

@@ -85,7 +85,7 @@ export default function Zahlungen({ buchungen, filter, optionen, anzahlPruefen }
                             href={`/zahlungen?status=${schluessel}`}
                             aria-current={filter.status === schluessel ? 'page' : undefined}
                             className={cn(
-                                'rounded-full border px-3 py-1 text-sm',
+                                'rounded-none border px-3 py-1 text-sm',
                                 filter.status === schluessel ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted',
                             )}
                         >
