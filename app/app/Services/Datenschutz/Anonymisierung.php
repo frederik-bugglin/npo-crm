@@ -7,6 +7,7 @@ use App\Models\Bankverbindung;
 use App\Models\Beitragsrechnung;
 use App\Models\Bescheinigung;
 use App\Models\Beziehung;
+use App\Models\Guthaben;
 use App\Models\Haushalt;
 use App\Models\Kontakt;
 use App\Models\Mitgliedschaft;
@@ -60,6 +61,7 @@ class Anonymisierung
             // No more invoices or thank-you letters to someone who asked to be forgotten.
             Mitgliedschaft::where('kontakt_id', $k->id)->where(fn ($q) => $q->whereNull('ende')->orWhere('ende', '>', today()))->update(['ende' => today()]);
             Spende::where('kontakt_id', $k->id)->where('dank_status', 'vorgeschlagen')->update(['dank_status' => 'nicht_noetig']);
+            Spende::where('kontakt_id', $k->id)->update(['vermerk' => null]);
             Verdankung::where('kontakt_id', $k->id)->update(['notiz' => null]);
             Bankbuchung::where('kontakt_id', $k->id)->update(['gegenpartei_name' => self::NAME, 'gegenpartei_adresse' => null, 'gegenpartei_iban' => null, 'mitteilung' => null, 'vorschlag' => null]);
             OnlineSpende::where('kontakt_id', $k->id)->update([
@@ -96,6 +98,8 @@ class Anonymisierung
             'Spende' => Spende::where('kontakt_id', $k->id)->pluck('id')->all(),
             'Beitragsrechnung' => Beitragsrechnung::where('kontakt_id', $k->id)->pluck('id')->all(),
             'Bescheinigung' => Bescheinigung::where('kontakt_id', $k->id)->pluck('id')->all(),
+            'Verdankung' => Verdankung::where('kontakt_id', $k->id)->pluck('id')->all(),
+            'Guthaben' => Guthaben::where('kontakt_id', $k->id)->pluck('id')->all(),
             'Haushalt' => $k->haushalt_id && Kontakt::where('haushalt_id', $k->haushalt_id)->count() === 1 ? [$k->haushalt_id] : [],
         ];
     }

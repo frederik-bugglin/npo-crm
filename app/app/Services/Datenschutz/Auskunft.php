@@ -74,6 +74,12 @@ class Auskunft
         return array_map(fn ($b) => ['titel' => $b[0], 'spalten' => $b[1], 'zeilen' => array_values($b[2])], $bereiche);
     }
 
+    /** Spreadsheets would run a value starting with =, +, -, @ as a formula. */
+    private static function zelle(?string $wert): ?string
+    {
+        return $wert !== null && $wert !== '' && in_array($wert[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$wert : $wert;
+    }
+
     public function csv(Kontakt $k): string
     {
         $puffer = fopen('php://temp', 'r+');
@@ -82,7 +88,7 @@ class Auskunft
             fputcsv($puffer, [$b['titel']], ';');
             fputcsv($puffer, $b['spalten'], ';');
             foreach ($b['zeilen'] as $z) {
-                fputcsv($puffer, $z, ';');
+                fputcsv($puffer, array_map(self::zelle(...), $z), ';');
             }
             fputcsv($puffer, [], ';');
         }

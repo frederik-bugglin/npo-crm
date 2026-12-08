@@ -14,6 +14,7 @@ use App\Models\SelbstpflegeRunde;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Models\User;
+use App\Models\Verdankung;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -47,11 +48,13 @@ class DatenschutzTest extends TestCase
     public function test_the_access_report_lists_all_data_as_csv_and_pdf_and_is_logged(): void
     {
         $k = $this->spender();
+        $k->update(['telefon' => '=HYPERLINK("http://example.org")']);
 
         $csv = $this->get("/kontakte/{$k->id}/auskunft.csv")->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->getContent();
         foreach (['Stammdaten', 'anna@example.org', 'mag Orgelmusik', 'CH93 0076 2011 6238 5295 7', 'Spenden', '120.00', 'Orgel', 'Familie Muster'] as $text) {
             $this->assertStringContainsString($text, $csv);
         }
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
         $this->assertStringStartsWith('%PDF', $this->get("/kontakte/{$k->id}/auskunft.pdf")->assertOk()->getContent());
         $this->assertSame(2, Protokoll::where('objekt_typ', 'Kontakt')->where('objekt_id', $k->id)->where('aktion', 'like', 'Auskunft%')->count());
     }
@@ -60,6 +63,7 @@ class DatenschutzTest extends TestCase
     {
         $k = $this->spender();
         $buchung = Bankbuchung::create(['bankreferenz' => 'R1', 'richtung' => 'gutschrift', 'betrag_rappen' => 12000, 'valuta' => '2026-05-01', 'gegenpartei_name' => 'Anna Muster', 'gegenpartei_iban' => 'CH9300762011623852957', 'mitteilung' => 'Für die Orgel, Anna', 'status' => 'bestaetigt', 'kontakt_id' => $k->id]);
+        Verdankung::create(['kontakt_id' => $k->id, 'art' => 'persoenlich', 'betrag_rappen' => 12000, 'notiz' => 'Anruf bei Muster']);
         Sendung::create(['kontakt_id' => $k->id, 'art' => 'dankesbrief', 'bezug_typ' => 'spende', 'bezug_id' => 1, 'kanal' => 'email', 'status' => 'wartend', 'email' => 'anna@example.org']);
 
         $this->post("/kontakte/{$k->id}/anonymisieren")->assertRedirect("/kontakte/{$k->id}/edit");
