@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\PdfTeile;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -51,6 +52,8 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             'status' => fn () => $request->session()->get('status'),
+            // Letters per collective PDF, derived from the host's memory limit.
+            'pdfTeil' => PdfTeile::groesse(),
             'fehler' => fn () => $request->session()->get('fehler'),
         ]);
     }

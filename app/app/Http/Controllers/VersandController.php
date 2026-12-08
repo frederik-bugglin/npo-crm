@@ -128,7 +128,7 @@ class VersandController extends Controller
 
     public function druckPdf(Request $request): HttpResponse
     {
-        $ids = $request->validate(['ids' => ['required', 'array', 'max:'.PdfTeile::GROESSE], 'ids.*' => ['integer']])['ids'];
+        $ids = $request->validate(['ids' => ['required', 'array', 'max:'.PdfTeile::groesse()], 'ids.*' => ['integer']])['ids'];
         $pdf = $this->versand->postPdf($this->druckReihenfolge()->whereIn('id', $ids)->values());
         if ($pdf === null) {
             return back()->with('fehler', 'Es gibt keine Briefe zum Drucken.');

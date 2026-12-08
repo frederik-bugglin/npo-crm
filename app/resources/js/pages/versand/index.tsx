@@ -79,7 +79,7 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_sta
                                 <p className="text-muted-foreground text-sm">
                                     Erst drucken, dann als gedruckt markieren. Briefe, die inzwischen nicht mehr nötig sind, z.B. weil bezahlt wurde,
                                     lässt das PDF weg.
-                                    {druck_stapel.length > 1 && ' Gedruckt wird in Stapeln zu 100 Briefen.'}
+                                    {druck_stapel.length > 1 && ` Gedruckt wird in Stapeln zu ${druck_stapel[0].length} Briefen.`}
                                 </p>
                                 <ul className="grid gap-2">
                                     {druck_stapel.map((ids, i) => (
