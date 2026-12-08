@@ -66,20 +66,20 @@ export default function Eroeffnung({ jahr, konten, kapital }: Props) {
                     <fieldset disabled={jahr.abgeschlossen} className="grid gap-6">
                         <section className="grid gap-3" aria-labelledby="vermoegen">
                             <h2 id="vermoegen" className="font-medium">
-                                Vermögen
+                                Aktiven
                             </h2>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{konten.filter((k) => k.art === 'aktiv').map(feld)}</div>
                         </section>
                         <section className="grid gap-3" aria-labelledby="schulden">
                             <h2 id="schulden" className="font-medium">
-                                Schulden und Fonds
+                                Passiven
                             </h2>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{konten.filter((k) => k.art === 'passiv').map(feld)}</div>
                         </section>
                     </fieldset>
                     <p className="rounded-md border p-3 tabular-nums" aria-live="polite">
                         {kapital.nummer} {kapital.name}: <strong className="font-semibold">CHF {chf(kapitalRappen)}</strong>
-                        {kapitalRappen < 0 && <span className="text-muted-foreground block text-sm">Die Schulden sind höher als das Vermögen.</span>}
+                        {kapitalRappen < 0 && <span className="text-muted-foreground block text-sm">Die Passiven sind höher als die Aktiven.</span>}
                     </p>
                     <div className="flex flex-wrap gap-2">
                         {!jahr.abgeschlossen && (

@@ -20,7 +20,7 @@ class Konto extends Model
         return in_array($this->art, ['ertrag', 'aufwand'], true);
     }
 
-    public const ARTEN = ['aktiv' => 'Vermögen', 'passiv' => 'Schulden und Kapital', 'ertrag' => 'Einnahmen', 'aufwand' => 'Ausgaben'];
+    public const ARTEN = ['aktiv' => 'Aktiven', 'passiv' => 'Passiven', 'ertrag' => 'Einnahmen', 'aufwand' => 'Ausgaben'];
 
     // Roles the automatic bookings rely on; the account holding a role cannot be deleted or deactivated.
     public const ROLLEN = [

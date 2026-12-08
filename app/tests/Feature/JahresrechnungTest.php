@@ -142,7 +142,7 @@ class JahresrechnungTest extends TestCase
         $this->assertStringContainsString(';25.00;', $journal);
 
         $salden = $this->get('/buchhaltung/berichte/salden.csv?jahr='.$jahr->id)->assertOk()->streamedContent();
-        $this->assertStringContainsString('1000;Kasse;Vermögen;25.00', $salden);
+        $this->assertStringContainsString('1000;Kasse;Aktiven;25.00', $salden);
         $this->assertStringContainsString('3100;Spenden;Einnahmen;-25.00', $salden);
     }
 

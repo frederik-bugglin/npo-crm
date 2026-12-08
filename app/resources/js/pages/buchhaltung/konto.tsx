@@ -78,7 +78,7 @@ export default function KontoFormular({ konto, arten, loeschbar }: Props) {
                                     wert={data.art}
                                     setze={(w) => setData('art', w)}
                                     fehler={errors.art}
-                                    hinweis="Vermögen und Schulden gehen ins nächste Jahr über, Einnahmen und Ausgaben beginnen jedes Jahr bei null."
+                                    hinweis="Aktiven und Passiven gehen ins nächste Jahr über, Einnahmen und Ausgaben beginnen jedes Jahr bei null."
                                 />
                                 <Ankreuzfeld
                                     id="aktiv"

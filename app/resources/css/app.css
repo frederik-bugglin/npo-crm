@@ -87,63 +87,63 @@
 }
 
 :root {
-    /* Data field: pure white ground, pure black ink, no greys; hierarchy comes from size, weight and width. */
+    /* Data field: pure white ground, near-black ink (#161616), no greys; hierarchy comes from size, weight and width. */
     --background: #ffffff;
-    --foreground: #000000;
+    --foreground: #161616;
     --card: #ffffff;
-    --card-foreground: #000000;
+    --card-foreground: #161616;
     --popover: #ffffff;
-    --popover-foreground: #000000;
-    --primary: #000000;
+    --popover-foreground: #161616;
+    --primary: #161616;
     --primary-foreground: #ffffff;
     --secondary: #ffffff;
-    --secondary-foreground: #000000;
+    --secondary-foreground: #161616;
     /* Muted surfaces stay white; secondary text stays black and steps down in size instead of colour. */
     --muted: #ffffff;
-    --muted-foreground: #000000;
+    --muted-foreground: #161616;
     /* Hover and focus in menus invert, the world's one state language. */
-    --accent: #000000;
+    --accent: #161616;
     --accent-foreground: #ffffff;
     /* Dark enough for white text and for red text on a light red surface (WCAG AA); colour only for errors. */
     --destructive: hsl(0, 72%, 42%);
     --destructive-foreground: #ffffff;
-    --border: #000000;
-    --input: #000000;
-    --ring: #000000;
-    --chart-1: #000000;
-    --chart-2: #000000;
-    --chart-3: #000000;
-    --chart-4: #000000;
-    --chart-5: #000000;
+    --border: #161616;
+    --input: #161616;
+    --ring: #161616;
+    --chart-1: #161616;
+    --chart-2: #161616;
+    --chart-3: #161616;
+    --chart-4: #161616;
+    --chart-5: #161616;
     --radius: 0px;
     --sidebar-background: #ffffff;
-    --sidebar-foreground: #000000;
-    --sidebar-primary: #000000;
+    --sidebar-foreground: #161616;
+    --sidebar-primary: #161616;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #000000;
+    --sidebar-accent: #161616;
     --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: #000000;
-    --sidebar-ring: #000000;
+    --sidebar-border: #161616;
+    --sidebar-ring: #161616;
 }
 
 /* Dark appearance is the same field inverted. */
 .dark {
-    --background: #000000;
+    --background: #161616;
     --foreground: #ffffff;
-    --card: #000000;
+    --card: #161616;
     --card-foreground: #ffffff;
-    --popover: #000000;
+    --popover: #161616;
     --popover-foreground: #ffffff;
     --primary: #ffffff;
-    --primary-foreground: #000000;
-    --secondary: #000000;
+    --primary-foreground: #161616;
+    --secondary: #161616;
     --secondary-foreground: #ffffff;
-    --muted: #000000;
+    --muted: #161616;
     --muted-foreground: #ffffff;
     --accent: #ffffff;
-    --accent-foreground: #000000;
+    --accent-foreground: #161616;
     --destructive: hsl(0, 84%, 64%);
-    --destructive-foreground: #000000;
+    --destructive-foreground: #161616;
     --border: #ffffff;
     --input: #ffffff;
     --ring: #ffffff;
@@ -152,12 +152,12 @@
     --chart-3: #ffffff;
     --chart-4: #ffffff;
     --chart-5: #ffffff;
-    --sidebar-background: #000000;
+    --sidebar-background: #161616;
     --sidebar-foreground: #ffffff;
     --sidebar-primary: #ffffff;
-    --sidebar-primary-foreground: #000000;
+    --sidebar-primary-foreground: #161616;
     --sidebar-accent: #ffffff;
-    --sidebar-accent-foreground: #000000;
+    --sidebar-accent-foreground: #161616;
     --sidebar-border: #ffffff;
     --sidebar-ring: #ffffff;
 }

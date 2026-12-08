@@ -228,7 +228,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                         ) : (
                             <>
                                 <p className="text-sm">
-                                    Der Abschluss sperrt das Jahr für Buchungen. Das Folgejahr beginnt mit den Beständen von Vermögen und Schulden,
+                                    Der Abschluss sperrt das Jahr für Buchungen. Das Folgejahr beginnt mit den Beständen der Aktiven und Passiven,
                                     das Ergebnis geht ins Organisationskapital. Solange das Folgejahr offen ist, lässt sich der Abschluss aufheben.
                                 </p>
                                 <div>
