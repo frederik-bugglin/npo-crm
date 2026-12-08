@@ -15,6 +15,7 @@ import {
     LayoutGrid,
     Receipt,
     Send,
+    Upload,
     UserCheck,
     Users,
 } from 'lucide-react';
@@ -53,6 +54,7 @@ export function AppSidebar() {
         ? [
               ...basis,
               { title: 'Mitgliedschaftsarten', url: '/mitgliedschaftstypen', icon: BadgeCheck },
+              { title: 'Daten importieren', url: '/umzug', icon: Upload },
               { title: 'Organisation', url: '/organisation', icon: Building2 },
               { title: 'Vorlagen', url: '/vorlagen', icon: FileText },
               { title: 'Protokoll', url: '/protokoll', icon: History },

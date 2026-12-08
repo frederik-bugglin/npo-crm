@@ -14,6 +14,7 @@ use App\Http\Controllers\ProtokollController;
 use App\Http\Controllers\SelbstpflegeController;
 use App\Http\Controllers\SelbstpflegeOeffentlichController;
 use App\Http\Controllers\SpendeController;
+use App\Http\Controllers\UmzugController;
 use App\Http\Controllers\UnterzeichnendeController;
 use App\Http\Controllers\VerdankungController;
 use App\Http\Controllers\VersandController;
@@ -106,6 +107,16 @@ Route::middleware(['auth'])->group(function () {
         Route::post('versand/{sendung}/erneut', [VersandController::class, 'erneut'])->name('versand.erneut');
         Route::post('versand/{sendung}/post', [VersandController::class, 'perPost'])->name('versand.post');
         Route::post('versand/{sendung}/ruecklaeufer', [VersandController::class, 'ruecklaeufer'])->name('versand.ruecklaeufer');
+
+        // Moving in creates many contacts at once, so it is for administrators.
+        Route::middleware('can:verwalten')->group(function () {
+            Route::get('umzug', [UmzugController::class, 'index'])->name('umzug.index');
+            Route::post('umzug', [UmzugController::class, 'hochladen'])->name('umzug.hochladen');
+            Route::get('umzug/vorlage/{art}', [UmzugController::class, 'vorlage'])->name('umzug.vorlage');
+            Route::get('umzug/{datei}', [UmzugController::class, 'pruefen'])->name('umzug.pruefen');
+            Route::post('umzug/{datei}', [UmzugController::class, 'importieren'])->name('umzug.importieren');
+            Route::delete('umzug/{datei}', [UmzugController::class, 'verwerfen'])->name('umzug.verwerfen');
+        });
 
         Route::get('dubletten', [DublettenController::class, 'index'])->name('dubletten.index');
         Route::get('kontakte/{kontakt}/zusammenfuehren/{dublette}', [DublettenController::class, 'vergleich'])->name('dubletten.vergleich');
