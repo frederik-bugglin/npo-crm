@@ -174,10 +174,13 @@ class VersandTest extends TestCase
 
     public function test_the_mail_adds_the_built_in_sentence_before_the_signature(): void
     {
+        $this->user->organisation->update(['name' => 'Musikverein Altstätten']);
         $this->sendeRechnung();
 
         Mail::assertSent(BriefMail::class, function (BriefMail $m) {
             $m->assertSeeInOrderInText(['Bitte überweise', 'Du kannst den QR-Code direkt in deiner Banking-App scannen.', $this->user->organisation->name]);
+            // Without signers the mail ends with the name only, never with the organisation's data.
+            $m->assertDontSeeInText('"iban"', false);
 
             return true;
         });

@@ -13,7 +13,8 @@ use Illuminate\Mail\Mailables\Envelope;
 /** A letter as e-mail: the text in the body, the letter with payment part as PDF attachment. */
 class BriefMail extends Mailable
 {
-    public function __construct(public Organisation $organisation, public array $brief, private string $pdf, private string $art) {}
+    // Private on purpose: public properties go into the view and would override the data passed there.
+    public function __construct(private Organisation $organisation, private array $brief, private string $pdf, private string $art) {}
 
     public function envelope(): Envelope
     {
