@@ -16,7 +16,7 @@ class Postleitzahl implements ValidationRule
     {
         $stellen = self::STELLEN[$this->land] ?? null;
         if ($stellen && ! preg_match('/^\d{'.$stellen.'}$/', (string) $value)) {
-            $fail("Die PLZ besteht in diesem Land aus {$stellen} Ziffern.");
+            $fail(__('validation.plz_stellen', ['stellen' => $stellen]));
         }
     }
 }

@@ -75,6 +75,8 @@ return [
     'uploaded' => ':attribute konnte nicht hochgeladen werden.',
     'url' => ':attribute muss eine gültige Adresse sein.',
 
+    'plz_stellen' => 'Die PLZ besteht in diesem Land aus :stellen Ziffern.',
+
     'attributes' => [
         'name' => 'Name',
         'email' => 'E-Mail-Adresse',

@@ -287,4 +287,33 @@ class SelbstpflegeTest extends TestCase
         $this->assertFalse($k->fresh()->email_ungueltig);
         $this->assertSame(['email', 'wartend', null], [$zurueck->fresh()->kanal, $zurueck->fresh()->status, $zurueck->fresh()->fehler]);
     }
+
+    public function test_public_pages_speak_the_language_and_form_of_the_member(): void
+    {
+        $fr = $this->mitglied(['sprache' => 'fr', 'anredeform' => 'sie', 'email' => 'fr@example.org']);
+        $it = $this->mitglied(['sprache' => 'it', 'anredeform' => 'du', 'email' => 'it@example.org']);
+        $de = $this->mitglied(['email' => 'de@example.org']);
+        $this->starten();
+
+        $this->get('/p/'.$this->anfrage($fr)->token)->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('texte.frage', 'Vos coordonnées sont-elles à jour ?')
+            ->where('texte.felder.plz', 'NPA')
+            ->where('texte.laender.CH', 'Suisse')
+            ->where('texte.danke_text', fn ($t) => str_contains($t, '21.12.2026') && str_contains($t, $this->user->organisation->name)));
+        $this->get('/p/'.$this->anfrage($it)->token)->assertInertia(fn (AssertableInertia $p) => $p->where('texte.frage', 'I tuoi dati sono ancora corretti?'));
+        $this->get('/p/'.$this->anfrage($de)->token)->assertInertia(fn (AssertableInertia $p) => $p->where('texte.frage', 'Stimmen deine Angaben noch?'));
+
+        // Validation messages follow the member's language.
+        $a = $this->anfrage($fr);
+        $this->post('/p/'.$a->token, [...$fr->only(Selbstpflege::felder($fr)), 'plz' => '12', 'email' => 'kaputt'])
+            ->assertSessionHasErrors(['plz' => 'Dans ce pays, le NPA compte 4 chiffres.', 'email' => 'Veuillez saisir une adresse e-mail valide, p. ex. nom@exemple.ch.']);
+    }
+
+    public function test_pages_without_a_known_member_follow_the_browser(): void
+    {
+        $this->get('/pruefen', ['Accept-Language' => 'it-CH,it;q=0.9'])->assertInertia(fn (AssertableInertia $p) => $p->where('texte.code_text', 'Inserisca il codice indicato nella lettera. È composto da otto caratteri.'));
+        $this->get('/p/falsch', ['Accept-Language' => 'fr-CH'])->assertInertia(fn (AssertableInertia $p) => $p->where('texte.unbekannt_titel', 'Nous ne connaissons pas ce lien'));
+        $this->post('/pruefen', ['code' => 'ZZZZ9999'], ['Accept-Language' => 'fr'])->assertSessionHasErrors(['code' => 'Nous ne connaissons pas ce code. Vérifiez l’orthographe dans la lettre.']);
+        $this->get('/pruefen', ['Accept-Language' => 'en-US'])->assertInertia(fn (AssertableInertia $p) => $p->where('texte.titel', 'Angaben prüfen'));
+    }
 }

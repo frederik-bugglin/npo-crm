@@ -1,23 +1,32 @@
 import OeffentlichLayout, { type OeffentlicheOrganisation } from '@/layouts/oeffentlich-layout';
+import { type SelbstpflegeTexte } from '@/lib/selbstpflege-texte';
 import { Link } from '@inertiajs/react';
 
-const TEXTE = {
-    unbekannt: ['Diesen Link kennen wir nicht', 'Prüf, ob der Link vollständig ist. Mit einem Brief kannst du auch den Code eingeben.'],
-    abgelaufen: ['Dieser Link ist abgelaufen', 'Die Frist ist vorbei. Melde dich direkt, wenn sich etwas geändert hat.'],
-    erledigt: ['Deine Angaben sind schon übernommen', 'Danke! Wenn sich wieder etwas ändert, melde dich direkt.'],
-} as const;
+type Grund = 'unbekannt' | 'abgelaufen' | 'erledigt';
 
-export default function Ungueltig({ grund, organisation }: { grund: keyof typeof TEXTE; organisation: OeffentlicheOrganisation | null }) {
-    const [titel, text] = TEXTE[grund];
+export default function Ungueltig({
+    grund,
+    organisation,
+    texte: t,
+}: {
+    grund: Grund;
+    organisation: OeffentlicheOrganisation | null;
+    texte: SelbstpflegeTexte;
+}) {
+    const [titel, text] = {
+        unbekannt: [t.unbekannt_titel, t.unbekannt_text],
+        abgelaufen: [t.abgelaufen_titel, t.abgelaufen_text],
+        erledigt: [t.erledigt_titel, t.erledigt_text],
+    }[grund];
 
     return (
-        <OeffentlichLayout titel={titel} organisation={organisation}>
+        <OeffentlichLayout titel={titel} organisation={organisation} fragen={t.fragen}>
             <h1 className="text-xl font-semibold">{titel}</h1>
             <p>{text}</p>
             {grund === 'unbekannt' && (
                 <p>
                     <Link href="/pruefen" className="underline">
-                        Code aus dem Brief eingeben
+                        {t.code_eingeben}
                     </Link>
                 </p>
             )}

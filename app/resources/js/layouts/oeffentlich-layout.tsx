@@ -7,10 +7,13 @@ export type OeffentlicheOrganisation = { name: string; email: string | null; tel
 export default function OeffentlichLayout({
     titel,
     organisation,
+    fragen = 'Fragen?',
     children,
 }: {
     titel: string;
     organisation?: OeffentlicheOrganisation | null;
+    // Wording of the footer in the member's language.
+    fragen?: string;
     children: ReactNode;
 }) {
     return (
@@ -21,13 +24,13 @@ export default function OeffentlichLayout({
             </Head>
             <header className="border-b">
                 <div className="mx-auto max-w-xl px-4 py-4">
-                    <p className="font-semibold">{organisation?.name ?? 'Angaben prüfen'}</p>
+                    <p className="font-semibold">{organisation?.name ?? titel}</p>
                 </div>
             </header>
             <main className="mx-auto grid max-w-xl grid-cols-1 gap-6 px-4 py-6">{children}</main>
             {organisation && (organisation.email || organisation.telefon) && (
                 <footer className="text-muted-foreground mx-auto max-w-xl px-4 pb-8 text-sm">
-                    Fragen?{' '}
+                    {fragen}{' '}
                     {organisation.email && (
                         <a href={`mailto:${organisation.email}`} className="underline">
                             {organisation.email}

@@ -81,7 +81,8 @@ return [
     // Prototype: fixed to German, independent of .env.
     'locale' => 'de',
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    // Missing French or Italian strings fall back to German, the language of the interface.
+    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'de'),
 
     'faker_locale' => 'de_CH',
 
