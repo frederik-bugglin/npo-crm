@@ -78,7 +78,7 @@
     <div class="fusszeile">{{ $design->fusszeile }}</div>
 @endif
 @foreach ($briefe as $brief)
-    <div class="brief{{ $loop->first ? ' erster' : '' }}{{ ! empty($brief['zahlteil_html']) ? ' mit-zahlteil' : '' }}">
+    <div class="brief{{ $loop->first ? ' erster' : '' }}{{ ! empty($brief['zahlteil_html']) ? ' mit-zahlteil' : '' }}" data-brief="{{ $loop->index }}" data-kopfzeile="{{ implode(' · ', array_filter([$brief['empfaenger'][0] ?? null, $brief['betreff'] ?? null])) }}">
         <div class="kopf">
         @if ($logo)
             <img class="logo" src="{{ $logo }}" alt="">

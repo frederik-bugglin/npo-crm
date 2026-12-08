@@ -4,7 +4,12 @@ namespace App\Services;
 
 use App\Models\Organisation;
 use App\Models\Unterzeichnende;
+use App\Support\Folgeseiten;
+use DOMElement;
+use Dompdf\Canvas;
 use Dompdf\Dompdf;
+use Dompdf\FontMetrics;
+use Dompdf\Frame;
 use Dompdf\Options;
 use Illuminate\Support\Facades\File;
 use Sprain\SwissQrBill\QrBill;
@@ -121,6 +126,25 @@ class Dokument
         $dompdf->addInfo('Title', $titel);
         $dompdf->addInfo('Author', $organisation->name);
         $dompdf->addInfo('Creator', 'npo-crm');
+        // Remember where each letter starts, then head its continuation pages.
+        $anfaenge = [];
+        $links = ((int) $organisation->design()->rand + 5) * 72 / 25.4;
+        $dompdf->setCallbacks([
+            ['event' => 'begin_frame', 'f' => function (Frame $frame, Canvas $canvas) use (&$anfaenge) {
+                $node = $frame->get_node();
+                // Continuation pages carry a copy of the element, so letters are told apart by their number.
+                if ($node instanceof DOMElement && $node->hasAttribute('data-brief')) {
+                    $anfaenge[(int) $node->getAttribute('data-brief')] ??= ['seite' => $canvas->get_page_number(), 'text' => $node->getAttribute('data-kopfzeile')];
+                }
+            }],
+            ['event' => 'end_document', 'f' => function (int $seite, int $total, Canvas $canvas, FontMetrics $metriken) use (&$anfaenge, $links) {
+                $text = Folgeseiten::kopfzeile(array_column($anfaenge, 'text', 'seite'), $seite, $total);
+                if ($text !== null) {
+                    // Aligned with the letter text, 9 mm from the top, inside the top margin of continuation pages.
+                    $canvas->text($links, 25.5, $text, $metriken->getFont('Liberation Sans'), 8, [0.33, 0.33, 0.33]);
+                }
+            }],
+        ]);
         $dompdf->loadHtml($html, 'UTF-8');
         $dompdf->render();
 
