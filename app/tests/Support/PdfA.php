@@ -2,7 +2,10 @@
 
 namespace Tests\Support;
 
-/** Checks the parts of PDF/A-3B that our renderer controls; a full validation needs veraPDF. */
+/**
+ * Checks the parts of PDF/A-3B that our renderer controls. For the full validation with veraPDF
+ * in CI, PDF_MUSTER_ORDNER names a folder that receives every PDF checked here.
+ */
 trait PdfA
 {
     protected function assertArchivtauglich(string $pdf): void
@@ -22,5 +25,11 @@ trait PdfA
         $beschreibungen = preg_match_all('#/Type\s*/FontDescriptor#', $pdf);
         $this->assertGreaterThan(0, $beschreibungen);
         $this->assertSame($beschreibungen, preg_match_all('#/FontFile2\s#', $pdf), 'Nicht jede Schrift ist eingebettet');
+
+        $ordner = getenv('PDF_MUSTER_ORDNER');
+        if ($ordner) {
+            @mkdir($ordner, 0777, true);
+            file_put_contents(rtrim($ordner, '/').'/'.class_basename($this).'-'.$this->name().'.pdf', $pdf);
+        }
     }
 }

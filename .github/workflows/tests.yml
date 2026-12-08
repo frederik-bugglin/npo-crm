@@ -35,3 +35,36 @@ jobs:
       - run: npx eslint .
       - run: vendor/bin/pint --test
       - run: vendor/bin/phpunit
+        env:
+          # Every PDF the tests check for PDF/A is also written here for veraPDF.
+          PDF_MUSTER_ORDNER: ${{ runner.temp }}/pdf-muster
+
+      # Full PDF/A-3B validation; Java is preinstalled on the runner. Fixed version with checksum.
+      - name: PDF/A mit veraPDF prüfen
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL -o verapdf.zip https://software.verapdf.org/releases/1.30/verapdf-greenfield-1.30.4-installer.zip
+          echo "04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23  verapdf.zip" | sha256sum -c -
+          unzip -q verapdf.zip
+          cat > antworten.xml <<XML
+          <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+          <AutomatedInstallation langpack="eng">
+            <com.izforge.izpack.panels.htmlhello.HTMLHelloPanel id="welcome"/>
+            <com.izforge.izpack.panels.target.TargetPanel id="install_dir"><installpath>$RUNNER_TEMP/verapdf</installpath></com.izforge.izpack.panels.target.TargetPanel>
+            <com.izforge.izpack.panels.packs.PacksPanel id="sdk_pack_select">
+              <pack index="0" name="veraPDF GUI" selected="true"/>
+              <pack index="1" name="veraPDF Mac and *nix Scripts" selected="true"/>
+              <pack index="2" name="veraPDF Validation model" selected="false"/>
+              <pack index="3" name="veraPDF Documentation" selected="false"/>
+              <pack index="4" name="veraPDF Sample Plugins" selected="false"/>
+            </com.izforge.izpack.panels.packs.PacksPanel>
+            <com.izforge.izpack.panels.install.InstallPanel id="install"/>
+            <com.izforge.izpack.panels.finish.FinishPanel id="finish"/>
+          </AutomatedInstallation>
+          XML
+          java -jar verapdf-greenfield-1.30.4/verapdf-izpack-installer-1.30.4.jar antworten.xml > /dev/null
+          anzahl=$(find pdf-muster -name '*.pdf' | wc -l)
+          echo "Muster: $anzahl"
+          test "$anzahl" -ge 5
+          verapdf/verapdf --flavour 3b --format text pdf-muster | tee ergebnis.txt
+          test "$(grep -c '^PASS ' ergebnis.txt)" -eq "$anzahl"
