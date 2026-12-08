@@ -22,7 +22,7 @@ npo-crm führt durch das Vereinsjahr und übernimmt diese Arbeiten:
 ## Geplante Versionen
 
 - **v1 Jahresablauf:** Selbstpflege der Mitglieder, Zahlungsimport inklusive Online-Spenden von RaiseNow, TWINT und Co., Spendenbescheinigungen, Beitragslauf mit Mahnungen, Umzug aus Webling, ClubDesk oder Excel. Alle Belege im eigenen Erscheinungsbild (Logo, Schriften, Texte).
-- **v2 Vereinsjahr komplett:** Mitgliederversammlung, Buchhaltung mit Rechnungsbelegen und Spesen (Scannen, Kontieren), Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe, Spendenaufrufe, Dokumente, optionale Nextcloud-Anbindung (Dokumente, Anmeldung, Kalender, Kontakte).
+- **v2 Vereinsjahr komplett:** Sitzungen und Mitgliederversammlung (Einladung mit Anhängen, Präsenz und Stimmrecht, Protokoll mit Beschlüssen, Wahlen und Pendenzen), Buchhaltung mit Rechnungsbelegen und Spesen (Scannen, Kontieren), Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe, Spendenaufrufe, Dokumente, optionale Nextcloud-Anbindung (Dokumente, Anmeldung, Kalender, Kontakte).
 - **v3 Grössere Organisationen:** Budget und Controlling, Stiftungsfundraising mit Reporting, Personal, Räume und Ressourcen.
 
 ## Leitplanken

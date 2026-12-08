@@ -153,12 +153,22 @@ Jede Version ist für sich nutzbar. Eine spätere Version baut auf den Daten der
 | Version | Ziel | Inhalt |
 |---|---|---|
 | **v1** Jahresablauf | Spendenbescheinigungen, Beiträge und Adresspflege laufen ohne Excel | Selbstpflege-Runde, Zahlungsimport mit QR-Einzahlungsscheinen, Import von Zahlungsanbietern (RaiseNow, TWINT über Anbieter u.a.), Spendenbescheinigungen, Beitragslauf mit Mahnungen, Dankesbrief, Umzug-Import, Kontakte zusammenführen, eigenes Erscheinungsbild für alle Belege, Jahreskalender, Datenschutz-Funktionen |
-| **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Mitgliederversammlung (Einladung, Anmeldung über Link, Präsenzliste), Buchhaltung mit Rechnungsbelegen und Spesenabrechnungen (Scannen, Kontieren), Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, eigenes Spendenformular für die Vereinswebsite (Zahlung über die angebundenen Anbieter), Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite, Nextcloud-Anbindung (optional) |
+| **v2** Vereinsjahr komplett | Ein Verein führt sein ganzes Jahr im CRM | Sitzungen und Mitgliederversammlung (Einladung mit Traktanden und Anhängen, Anmeldung über Link, Präsenz und Stimmrecht, Protokoll mit Beschlüssen, Wahlen und Pendenzen), Buchhaltung mit Rechnungsbelegen und Spesenabrechnungen (Scannen, Kontieren), Jahresrechnung nach Swiss GAAP FER 21, Jahresbericht, Newsletter und Serienbriefe (Mail und Post), Spendenaufrufe, eigenes Spendenformular für die Vereinswebsite (Zahlung über die angebundenen Anbieter), Dokumentenablage, Ein- und Austritte, Funktionen und Gremien, Jubiläen, Zugang für die Revision, Jahresvergleich auf der Startseite, Nextcloud-Anbindung (optional) |
 | **v3** Grössere NPO | Stiftungen und NPO mit Personal und Projekten | Budget und Controlling mit Projekten, Stiftungsfundraising (Anträge, Projektbeschriebe, Reporting an Geldgeberinnen), Personalverwaltung, Raum- und Ressourcenverwaltung, Honorare mit Schnittstelle zur Lohnsoftware, Anbindung an DocuSeal zum Signieren von PDFs |
 
 **Später, noch ohne Version:** Deutschland und Österreich (EUR, SEPA, Zuwendungs- und Spendenbestätigung), Mehrmandanten-Oberfläche, Mitglieder-Login.
 
 **Nicht geplant:** Pipeline und Deals, Ehrenamt-Einsätze, direkte Bankanbindung (EBICS), Aufteilen von Sammelgutschriften ohne Anbieterdaten, eigene Lohnbuchhaltung.
+
+### Sitzungen und Mitgliederversammlung (v2)
+
+Für Vorstandssitzungen, Kommissionen und die Mitgliederversammlung, mit demselben Ablauf: vorbereiten, einladen, durchführen, protokollieren.
+
+- **Traktandenliste:** Traktanden werden vor der Sitzung erfasst und fliessen unverändert in Einladung und Protokoll. Vorlagen für wiederkehrende Sitzungen (z.B. die ordentliche Mitgliederversammlung mit Jahresbericht, Jahresrechnung, Revisionsbericht, Décharge, Budget, Wahlen).
+- **Einladung:** Über den Versand aus v1, per E-Mail oder Post, mit Anhängen wie Jahresrechnung, Jahresbericht, Budget oder Anträgen. Bei der Post werden die Anhänge mitgedruckt. Die Einladefrist aus den Statuten wird geprüft. Mitglieder melden sich über einen persönlichen Link an oder ab, ohne Konto.
+- **Präsenz und Stimmrecht:** Präsenzliste aus den Anmeldungen, an der Versammlung ergänzt. Stimmberechtigt sind Mitglieder mit aktiver Mitgliedschaft am Sitzungstag, ergänzt um Regeln aus den Statuten (z.B. nur Aktivmitglieder). Das System zeigt Anwesende, Entschuldigte, Stimmberechtigte und ob das Quorum erreicht ist.
+- **Protokoll:** Pro Traktandum Diskussion, Beschluss und Abstimmungsresultat (Ja, Nein, Enthaltungen). Wahlen mit gewählter Person, Funktion und Amtsdauer; Gewählte erscheinen danach unter «Funktionen und Gremien». Das Protokoll wird als PDF im Erscheinungsbild des Vereins erstellt, freigegeben und in der Dokumentenablage abgelegt.
+- **Beschlüsse und Pendenzen:** Alle Beschlüsse sind über Sitzungen hinweg durchsuchbar. Pendenzen aus dem Protokoll haben eine verantwortliche Person und einen Termin und erscheinen bis zur Erledigung in der nächsten Sitzung.
 
 ### Buchhaltung (v2)
 
