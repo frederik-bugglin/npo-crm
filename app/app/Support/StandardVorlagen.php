@@ -59,27 +59,27 @@ final class StandardVorlagen
     private const TEXTE = [
         'beitragsrechnung' => [
             'betreff' => 'Mitgliederbeitrag {jahr}',
-            'text' => "{anrede}\n\nHerzlichen Dank, dass du {organisation} als {mitgliedschaft} unterstützt. Für das Jahr {jahr} beträgt dein Beitrag CHF {betrag}.\n\nBitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten. Hast du bereits bezahlt, ist dieses Schreiben erledigt.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nHerzlichen Dank, dass du {organisation} als {mitgliedschaft} unterstützt. Für das Jahr {jahr} beträgt dein Beitrag CHF {betrag}.\n\nBitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten. Hast du bereits bezahlt, ist dieses Schreiben erledigt.\n\nFreundliche Grüsse\n{unterschrift}",
         ],
         'mahnung' => [
             'betreff' => 'Erinnerung: Mitgliederbeitrag {jahr}',
-            'text' => "{anrede}\n\nVielleicht ist es untergegangen: Dein Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nHat sich deine Zahlung mit diesem Schreiben gekreuzt, betrachte es als erledigt. Bei Fragen melde dich gern.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nVielleicht ist es untergegangen: Dein Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.\n\nHat sich deine Zahlung mit diesem Schreiben gekreuzt, betrachte es als erledigt. Bei Fragen melde dich gern.\n\nFreundliche Grüsse\n{unterschrift}",
         ],
         'spendenbescheinigung' => [
             'betreff' => 'Spendenbescheinigung {jahr}',
-            'text' => "{anrede}\n\nHerzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.\n\nFreundliche Grüsse\n{unterschrift}",
         ],
         'dankesbrief' => [
             'betreff' => 'Herzlichen Dank für deine Spende',
-            'text' => "{anrede}\n\nHerzlichen Dank für deine Spende von CHF {betrag} vom {spendendatum}. Sie hilft uns sehr.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nHerzlichen Dank für deine Spende von CHF {betrag} vom {spendendatum}. Sie hilft uns sehr.\n\nFreundliche Grüsse\n{unterschrift}",
         ],
         'selbstpflege' => [
             'betreff' => 'Stimmen deine Angaben noch?',
-            'text' => "{anrede}\n\nDamit Rechnungen und Bescheinigungen richtig ankommen, bitten wir dich, deine Adresse und E-Mail kurz zu prüfen. Das dauert eine Minute:\n\n{link}\n\nOhne Internet? Ruf uns an oder schreib uns, dann übernehmen wir das. Bitte bis {frist}.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nDamit Rechnungen und Bescheinigungen richtig ankommen, bitten wir dich, deine Adresse und E-Mail kurz zu prüfen. Das dauert eine Minute:\n\n{link}\n\nOhne Internet? Ruf uns an oder schreib uns, dann übernehmen wir das. Bitte bis {frist}.\n\nFreundliche Grüsse\n{unterschrift}",
         ],
         'brief' => [
             'betreff' => 'Einzahlungsschein',
-            'text' => "{anrede}\n\nUnten findest du einen Einzahlungsschein für deine Zahlung an {organisation}. Herzlichen Dank.\n\nFreundliche Grüsse\n{unterschrift}",
+            'text' => "{anrede_du}\n\nUnten findest du einen Einzahlungsschein für deine Zahlung an {organisation}. Herzlichen Dank.\n\nFreundliche Grüsse\n{unterschrift}",
         ],
     ];
 
@@ -115,10 +115,11 @@ final class StandardVorlagen
                 'herr' => "Sehr geehrter Herr {$k->nachname}",
                 default => trim("Guten Tag {$k->vorname} {$k->nachname}"),
             };
-            $du = match ($k->anrede) {
+            // Without a first name "Liebe" alone would read oddly, so the formal greeting stays.
+            $du = blank($k->vorname) ? $anrede : match ($k->anrede) {
                 'frau' => "Liebe {$k->vorname}",
                 'herr' => "Lieber {$k->vorname}",
-                default => trim("Hallo {$k->vorname}"),
+                default => "Hallo {$k->vorname}",
             };
         }
 

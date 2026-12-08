@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Mitgliedschaft extends Model
 {
@@ -38,6 +39,11 @@ class Mitgliedschaft extends Model
     public function typ(): BelongsTo
     {
         return $this->belongsTo(Mitgliedschaftstyp::class, 'mitgliedschaftstyp_id');
+    }
+
+    public function beitragsrechnungen(): HasMany
+    {
+        return $this->hasMany(Beitragsrechnung::class);
     }
 
     public function beitragRappen(): int

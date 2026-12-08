@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BankverbindungController;
+use App\Http\Controllers\BeitragController;
 use App\Http\Controllers\BeziehungController;
 use App\Http\Controllers\DublettenController;
 use App\Http\Controllers\EinzahlungsscheinController;
@@ -51,6 +52,18 @@ Route::middleware(['auth'])->group(function () {
         Route::post('zahlungen/{buchung}/rueckbuchen', [ZahlungController::class, 'rueckbuchen'])->name('zahlungen.rueckbuchen');
         Route::post('zahlungen/{buchung}/kontakt', [ZahlungController::class, 'kontaktAnlegen'])->name('zahlungen.kontakt');
         Route::get('kontakte/{kontakt}/offene-beitraege', [ZahlungController::class, 'offeneBeitraege'])->name('kontakte.offene-beitraege');
+
+        Route::get('beitraege', [BeitragController::class, 'index'])->name('beitraege.index');
+        Route::get('beitraege/lauf', [BeitragController::class, 'lauf'])->name('beitraege.lauf');
+        Route::post('beitraege/lauf', [BeitragController::class, 'erstellen'])->name('beitraege.erstellen');
+        Route::get('beitraege/pdf', [BeitragController::class, 'pdf'])->name('beitraege.pdf');
+        Route::post('beitraege/mahnen', [BeitragController::class, 'mahnen'])->name('beitraege.mahnen');
+        Route::get('beitraege/mahnungen-pdf', [BeitragController::class, 'mahnungenPdf'])->name('beitraege.mahnungen-pdf');
+        Route::get('beitraege/{rechnung}', [BeitragController::class, 'show'])->name('beitraege.show');
+        Route::get('beitraege/{rechnung}/pdf', [BeitragController::class, 'einzelPdf'])->name('beitraege.einzel-pdf');
+        Route::post('beitraege/{rechnung}/erlassen', [BeitragController::class, 'erlassen'])->name('beitraege.erlassen');
+        Route::post('beitraege/{rechnung}/oeffnen', [BeitragController::class, 'wiederOeffnen'])->name('beitraege.oeffnen');
+        Route::post('beitraege/{rechnung}/barzahlung', [BeitragController::class, 'barzahlung'])->name('beitraege.barzahlung');
 
         Route::get('dubletten', [DublettenController::class, 'index'])->name('dubletten.index');
         Route::get('kontakte/{kontakt}/zusammenfuehren/{dublette}', [DublettenController::class, 'vergleich'])->name('dubletten.vergleich');

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Bankbuchung;
+use App\Models\Beitragsrechnung;
 use App\Models\Kontakt;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -32,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('verwalten', fn (User $user) => $user->istAdministration());
         Route::model('dublette', Kontakt::class);
         Route::model('buchung', Bankbuchung::class);
+        Route::model('rechnung', Beitragsrechnung::class);
 
         // Links sent by mail are built from APP_URL, never from the request's Host header,
         // so a forged Host cannot redirect a password reset token to a foreign server.
