@@ -1,13 +1,13 @@
 #!/bin/sh
 # Builds the release package: a zip that runs on shared hosting without Composer, Node or a shell.
 # Usage: scripts/release.sh [version]   (default: content of app/VERSION)
-# Needs php, composer, npm and zip. Builds from the committed state (git HEAD), not the working tree.
+# Needs composer (COMPOSER_BIN), npm and zip. Builds from the committed state (git HEAD), not the working tree.
 set -e
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VERSION=${1:-$(cat "$ROOT/app/VERSION")}
-PHP=${PHP:-php}
-COMPOSER=${COMPOSER:-composer}
+# COMPOSER would be read by Composer itself as the name of composer.json, hence COMPOSER_BIN.
+COMPOSER_BIN=${COMPOSER_BIN:-composer}
 BUILD="$ROOT/build/npo-crm"
 ZIP="$ROOT/build/npo-crm-$VERSION.zip"
 
@@ -19,7 +19,7 @@ rmdir "$ROOT/build/app"
 printf '%s\n' "$VERSION" > "$BUILD/VERSION"
 
 cd "$BUILD"
-"$PHP" "$(command -v "$COMPOSER" || echo "$COMPOSER")" install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+"$COMPOSER_BIN" install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 npm ci --no-audit --no-fund
 npm run build
 
