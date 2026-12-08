@@ -44,6 +44,7 @@ export default function Buchhaltung({
                 <Meldung />
                 <ul className="grid gap-2">
                     <Eintrag href="/buchhaltung/journal" titel="Journal" text="Alle Buchungen eines Geschäftsjahrs, neue Buchung erfassen." />
+                    <Eintrag href="/buchhaltung/berichte" titel="Jahresrechnung" text="Bilanz, Erfolgsrechnung, Fonds, Abschluss und Export." />
                     <Eintrag href="/buchhaltung/konten" titel="Kontenplan" text={`${konten} Konten`} />
                     <Eintrag href="/buchhaltung/kostenstellen" titel="Kostenstellen" text="Projekte, Bereiche, Anlässe und zweckgebundene Fonds." />
                     {darf && (

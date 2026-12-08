@@ -3,6 +3,7 @@
 use App\Http\Controllers\AufbewahrungController;
 use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeitragController;
+use App\Http\Controllers\BerichtController;
 use App\Http\Controllers\BescheinigungController;
 use App\Http\Controllers\Betrieb\AktualisierungController;
 use App\Http\Controllers\Betrieb\SicherungController;
@@ -164,6 +165,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('buchhaltung/journal', [BuchungController::class, 'index'])->name('buchhaltung.journal');
     Route::get('buchhaltung/kostenstellen', [KostenstelleController::class, 'index'])->name('buchhaltung.kostenstellen');
     Route::get('buchhaltung/konten/{konto}/blatt', [BuchungController::class, 'kontoblatt'])->name('buchhaltung.kontoblatt');
+    Route::get('buchhaltung/berichte', [BerichtController::class, 'index'])->name('buchhaltung.berichte');
+    Route::get('buchhaltung/berichte/pdf', [BerichtController::class, 'pdf'])->name('buchhaltung.berichte.pdf');
+    Route::get('buchhaltung/berichte/salden.csv', [BerichtController::class, 'saldenCsv'])->name('buchhaltung.berichte.salden');
+    Route::get('buchhaltung/berichte/journal.csv', [BerichtController::class, 'journalCsv'])->name('buchhaltung.berichte.journal');
     Route::middleware('can:bearbeiten')->group(function () {
         Route::post('buchhaltung/einrichten', [BuchhaltungController::class, 'einrichten'])->name('buchhaltung.einrichten');
         Route::put('buchhaltung/einstellungen', [BuchhaltungController::class, 'einstellungen'])->name('buchhaltung.einstellungen');
@@ -175,6 +180,8 @@ Route::middleware(['auth'])->group(function () {
         Route::put('buchhaltung/eroeffnung', [BuchhaltungController::class, 'eroeffnungSpeichern'])->name('buchhaltung.eroeffnung.speichern');
         Route::get('buchhaltung/buchen', [BuchungController::class, 'create'])->name('buchhaltung.buchen');
         Route::post('buchhaltung/nachfuehren', [BuchhaltungController::class, 'nachfuehren'])->name('buchhaltung.nachfuehren');
+        Route::post('buchhaltung/jahre/{geschaeftsjahr}/abschluss', [BerichtController::class, 'abschliessen'])->name('buchhaltung.abschliessen');
+        Route::delete('buchhaltung/jahre/{geschaeftsjahr}/abschluss', [BerichtController::class, 'aufheben'])->name('buchhaltung.aufheben');
         Route::get('buchhaltung/kostenstellen/neu', [KostenstelleController::class, 'create'])->name('buchhaltung.kostenstellen.neu');
         Route::post('buchhaltung/kostenstellen', [KostenstelleController::class, 'store'])->name('buchhaltung.kostenstellen.speichern');
         Route::put('buchhaltung/kostenstellen/{kostenstelle}', [KostenstelleController::class, 'update'])->name('buchhaltung.kostenstellen.aktualisieren');

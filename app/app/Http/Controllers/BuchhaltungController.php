@@ -59,9 +59,16 @@ class BuchhaltungController extends Controller
     public function einstellungen(Request $request): RedirectResponse
     {
         $d = $request->validate(['debitoren' => ['boolean']]);
-        Organisation::aktuelle()->update(['debitoren_fuehren' => (bool) ($d['debitoren'] ?? false)]);
+        $o = Organisation::aktuelle();
+        $neu = (bool) ($d['debitoren'] ?? false);
+        if ($o->debitoren_fuehren === $neu) {
+            return back();
+        }
+        $o->update(['debitoren_fuehren' => $neu]);
+        // Membership fees in open years are booked again the new way; closed years stay as they are.
+        $z = app(Verbuchung::class)->alles();
 
-        return back()->with('status', 'Einstellung gespeichert.');
+        return back()->with('status', "Einstellung gespeichert. {$z['gebucht']} Buchungen nachgeführt.");
     }
 
     public function konten(): Response

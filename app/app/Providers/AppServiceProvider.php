@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Lesen sees everything; Kasse and Administration change data; only Administration manages users and settings.
         // Money records keep their journal entries in step.
-        foreach ([Spende::class, Beitragszahlung::class, Guthaben::class, Bankbuchung::class, OnlineSpende::class] as $modell) {
+        foreach ([Spende::class, Beitragszahlung::class, Guthaben::class, Bankbuchung::class, OnlineSpende::class, Beitragsrechnung::class] as $modell) {
             $modell::saved(fn ($m) => Verbuchung::vormerke($m));
             $modell::deleted(fn ($m) => Verbuchung::vormerke($m));
         }

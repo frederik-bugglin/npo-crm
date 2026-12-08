@@ -3,6 +3,7 @@
 namespace App\Services\Buchhaltung;
 
 use App\Models\Bankbuchung;
+use App\Models\Beitragsrechnung;
 use App\Models\Beitragszahlung;
 use App\Models\Buchung;
 use App\Models\Guthaben;
@@ -26,6 +27,9 @@ use Illuminate\Support\Facades\DB;
  * Money flows: a bank credit books Bank against what it paid (donations, fees, prepayments,
  * a provider payout) and the unexplained rest on "Ungeklärte Zahlungen". Donations entered by hand
  * book that clearing account against donations, so a matching bank credit evens it out.
+ *
+ * With receivables («Offene Beiträge als Debitoren führen») a membership invoice books receivables against
+ * membership fees on its date, and every payment of a fee clears the receivables instead.
  */
 class Verbuchung
 {
@@ -83,6 +87,8 @@ class Verbuchung
             }
         } elseif ($m instanceof Bankbuchung) {
             $liste[] = $m;
+        } elseif ($m instanceof Beitragsrechnung) {
+            $liste[] = $m;
         }
         foreach (['bankbuchung_id'] as $feld) {
             if ($m->wasChanged($feld) && $m->getOriginal($feld) && ! $m instanceof OnlineSpende) {
@@ -106,6 +112,7 @@ class Verbuchung
             Spende::whereNull('bankbuchung_id')->whereNull('online_spende_id'),
             Beitragszahlung::whereNull('bankbuchung_id'),
             OnlineSpende::query(),
+            Beitragsrechnung::query(),
         ];
         foreach ($quellen as $q) {
             $q->orderBy('id')->chunkById(200, function ($liste) use (&$z) {
@@ -160,6 +167,7 @@ class Verbuchung
             $m instanceof Spende => $this->spende($m),
             $m instanceof Beitragszahlung => $this->beitrag($m),
             $m instanceof OnlineSpende => $this->online($m),
+            $m instanceof Beitragsrechnung => $this->rechnung($m),
             default => null,
         };
     }
@@ -184,7 +192,7 @@ class Verbuchung
         }
         $beitraege = (int) Beitragszahlung::where('bankbuchung_id', $b->id)->whereNull('storniert_am')->sum('betrag_rappen');
         if ($beitraege > 0) {
-            $haben[] = ['konto' => $this->konto('beitraege'), 'haben' => $beitraege];
+            $haben[] = ['konto' => $this->beitragsKonto(), 'haben' => $beitraege];
         }
         $guthaben = (int) Guthaben::where('bankbuchung_id', $b->id)->whereNull('storniert_am')->sum('betrag_rappen');
         if ($guthaben > 0) {
@@ -233,8 +241,38 @@ class Verbuchung
 
         return [CarbonImmutable::parse($z->datum), $z->guthaben_id ? 'Mitgliederbeitrag aus Guthaben' : 'Mitgliederbeitrag bar', [
             ['konto' => $aus, 'soll' => $z->betrag_rappen],
-            ['konto' => $this->konto('beitraege'), 'haben' => $z->betrag_rappen],
+            ['konto' => $this->beitragsKonto(), 'haben' => $z->betrag_rappen],
         ]];
+    }
+
+    /** With receivables: the invoice books the fee; a waived invoice keeps only what was paid. */
+    private function rechnung(Beitragsrechnung $r): ?array
+    {
+        if (! $this->mitDebitoren()) {
+            return null;
+        }
+        $betrag = $r->status === 'erlassen' ? max(0, $r->bezahltRappen()) : (int) $r->betrag_rappen;
+        if ($betrag <= 0) {
+            return null;
+        }
+
+        return [CarbonImmutable::parse($r->rechnungsdatum), "Beitragsrechnung {$r->jahr}", [
+            ['konto' => $this->konto('debitoren'), 'soll' => $betrag],
+            ['konto' => $this->konto('beitraege'), 'haben' => $betrag],
+        ]];
+    }
+
+    private ?bool $debitoren = null;
+
+    private function mitDebitoren(): bool
+    {
+        return $this->debitoren ??= (bool) Organisation::aktuelle()?->debitoren_fuehren;
+    }
+
+    /** Where a paid membership fee goes: straight to income, or against the open receivable. */
+    private function beitragsKonto(): Konto
+    {
+        return $this->konto($this->mitDebitoren() ? 'debitoren' : 'beitraege');
     }
 
     /** A donation through a provider: the provider owes the net amount, its fee is an expense. */

@@ -29,6 +29,11 @@ class Geschaeftsjahr extends Model
         return $this->abgeschlossen_am !== null;
     }
 
+    public function protokollBezeichnung(): string
+    {
+        return 'Geschäftsjahr '.$this->bezeichnung();
+    }
+
     /** "2026" for a calendar year, "2026/27" otherwise. */
     public function bezeichnung(): string
     {
