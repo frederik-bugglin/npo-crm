@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 /** People who sign letters, each with an optional scanned signature (PNG). */
 class UnterzeichnendeController extends Controller
@@ -75,6 +76,10 @@ class UnterzeichnendeController extends Controller
 
     private function validiere(Request $request): array
     {
+        if (($foto = $request->file('foto')) && $foto->isValid() && Foto::zuGross($foto->getRealPath())) {
+            throw ValidationException::withMessages(['foto' => 'Das Foto hat zu viele Pixel. Verkleinere es auf höchstens 16 Megapixel, z.B. 4000 × 4000.']);
+        }
+
         return $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'funktion' => ['nullable', 'string', 'max:100'],

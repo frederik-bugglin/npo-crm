@@ -182,4 +182,11 @@ class UnterzeichnendeTest extends TestCase
         $this->put('/vorlagen/brief', ['betreff' => $standard->betreff, 'text' => $standard->text, 'foto_platz' => 'oben'])
             ->assertSessionHasErrors('foto_platz');
     }
+
+    public function test_photo_with_too_many_pixels_is_rejected_before_decoding(): void
+    {
+        $this->post('/unterzeichnende', ['name' => 'Petra', 'foto' => UploadedFile::fake()->image('riesig.png', 5000, 4000)])
+            ->assertSessionHasErrors('foto');
+        $this->assertSame(0, Unterzeichnende::count());
+    }
 }

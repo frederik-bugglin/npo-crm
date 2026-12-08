@@ -10,14 +10,29 @@ final class Foto
 {
     public const KANTE = 400;
 
+    // A decoded image needs about 5 bytes per pixel; shared hosting often allows only 128 MB per request.
+    public const MAX_PIXEL = 16_000_000;
+
+    /** True if the file is too large to decode safely; checked from the header, without decoding. */
+    public static function zuGross(string $pfad): bool
+    {
+        $groesse = @getimagesize($pfad);
+
+        return ! $groesse || $groesse[0] * $groesse[1] > self::MAX_PIXEL;
+    }
+
     /** Square JPEG of the uploaded photo, upright and centred; null if it is no readable image. */
     public static function quadrat(string $pfad): ?string
     {
+        if (self::zuGross($pfad)) {
+            return null;
+        }
         $bild = @imagecreatefromstring((string) file_get_contents($pfad));
         if (! $bild) {
             return null;
         }
-        $bild = self::aufrecht($bild, $pfad);
+        // Shrink before rotating, so the rotation never copies the full-size image.
+        $bild = self::aufrecht(self::verkleinert($bild, 1200), $pfad);
         $w = imagesx($bild);
         $h = imagesy($bild);
         $seite = min($w, $h);
@@ -53,6 +68,18 @@ final class Foto
         imagepng($ziel);
 
         return (string) ob_get_clean();
+    }
+
+    private static function verkleinert(\GdImage $bild, int $laengsteSeite): \GdImage
+    {
+        $w = imagesx($bild);
+        $h = imagesy($bild);
+        if (max($w, $h) <= $laengsteSeite) {
+            return $bild;
+        }
+        $faktor = $laengsteSeite / max($w, $h);
+
+        return imagescale($bild, (int) round($w * $faktor), (int) round($h * $faktor)) ?: $bild;
     }
 
     /** Phone photos store their rotation in EXIF; apply it so the face is upright. */
