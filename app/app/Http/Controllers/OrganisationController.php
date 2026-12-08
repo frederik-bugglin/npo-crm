@@ -28,6 +28,7 @@ class OrganisationController extends Controller
                 ...$o->only(['name', 'adresszusatz', 'strasse', 'plz', 'ort', 'land', 'email', 'telefon', 'website', 'uid', 'unterschrift_name', 'unterschrift_funktion']),
                 'iban' => $o->iban ? Iban::formatiere($o->iban) : '',
                 'qr_iban' => $o->qr_iban ? Iban::formatiere($o->qr_iban) : '',
+                'auto_spende' => $o->auto_spende,
             ],
             'design' => [
                 ...collect($d->alle())->except(['logo', 'schrift_titel', 'schrift_text'])->all(),
@@ -68,7 +69,7 @@ class OrganisationController extends Controller
             return back()->withErrors(['qr_iban' => 'Das ist keine QR-IBAN. Eine normale IBAN gehört ins Feld «IBAN».']);
         }
 
-        $o->update($daten);
+        $o->update([...$daten, 'auto_spende' => $request->boolean('auto_spende')]);
 
         return back()->with('status', 'Angaben gespeichert.');
     }

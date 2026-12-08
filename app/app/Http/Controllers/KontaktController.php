@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Beitragsrechnung;
 use App\Models\Beziehung;
 use App\Models\Haushalt;
 use App\Models\Kontakt;
 use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
+use App\Models\Spende;
 use App\Rules\Postleitzahl;
+use App\Support\Betrag;
 use App\Support\Iban;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -107,6 +110,9 @@ class KontaktController extends Controller
 
     public function destroy(Kontakt $kontakt): RedirectResponse
     {
+        if ($kontakt->hatFinanzdaten()) {
+            return back()->with('fehler', 'Dieser Kontakt hat Spenden oder Beiträge. Sie müssen für die Buchhaltung erhalten bleiben, deshalb lässt er sich nicht löschen. Doppelt erfasst? Dann zusammenführen.');
+        }
         $kontakt->delete();
 
         return to_route('kontakte.index')->with('status', 'Kontakt gelöscht.');
@@ -139,6 +145,25 @@ class KontaktController extends Controller
                 ...$kontakt->beziehungen->map(fn ($b) => ['id' => $b->id, 'art' => Beziehung::ARTEN[$b->art] ?? $b->art, 'kontakt_id' => $b->bezogener_kontakt_id, 'name' => $b->bezogenerKontakt?->anzeigename(), 'richtung' => 'von']),
                 ...$kontakt->beziehungenZuMir->map(fn ($b) => ['id' => $b->id, 'art' => Beziehung::ARTEN[$b->art] ?? $b->art, 'kontakt_id' => $b->kontakt_id, 'name' => $b->kontakt?->anzeigename(), 'richtung' => 'zu']),
             ],
+            'spenden' => $kontakt->exists ? $kontakt->spenden()->orderByDesc('datum')->orderByDesc('id')->limit(100)->get()->map(fn (Spende $sp) => [
+                'id' => $sp->id,
+                'datum' => $sp->datum->format('Y-m-d'),
+                'betrag' => Betrag::formatiere($sp->betrag_rappen),
+                'art' => Spende::ZAHLUNGSARTEN[$sp->zahlungsart] ?? $sp->zahlungsart,
+                'zweck' => $sp->zweck,
+                'vermerk' => $sp->vermerk,
+                'manuell' => $sp->herkunft !== 'bank',
+                'bankbuchung_id' => $sp->bankbuchung_id,
+                'storniert' => $sp->storniert_am !== null,
+            ]) : [],
+            'beitraege' => $kontakt->exists ? $kontakt->beitragsrechnungen()->orderByDesc('jahr')->limit(20)->get()->map(fn (Beitragsrechnung $r) => [
+                'id' => $r->id,
+                'jahr' => $r->jahr,
+                'betrag' => Betrag::formatiere($r->betrag_rappen),
+                'status' => Beitragsrechnung::STATUS[$r->status],
+                'offen' => Betrag::formatiere($r->offenRappen()),
+            ]) : [],
+            'guthaben' => $kontakt->exists ? Betrag::formatiere((int) $kontakt->guthaben()->verfuegbar()->sum('betrag_rappen')) : '0.00',
             'haushalt' => $kontakt->haushalt ? [
                 'id' => $kontakt->haushalt->id,
                 'name' => $kontakt->haushalt->name,
@@ -151,6 +176,7 @@ class KontaktController extends Controller
                 'sprachen' => Kontakt::SPRACHEN,
                 'mitgliedschaftstypen' => Mitgliedschaftstyp::optionen(),
                 'beziehungsarten' => Beziehung::ARTEN,
+                'zahlungsarten' => collect(Spende::ZAHLUNGSARTEN)->except('bank')->all(),
                 'haushalte' => Haushalt::orderBy('name')->pluck('name', 'id'),
             ],
         ]);

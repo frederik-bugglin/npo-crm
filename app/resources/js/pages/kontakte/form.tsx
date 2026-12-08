@@ -55,6 +55,9 @@ type Props = {
     bankverbindungen: { id: number; iban: string; inhaber: string | null }[];
     beziehungen: { id: number; art: string; kontakt_id: number; name: string | null; richtung: 'von' | 'zu' }[];
     haushalt: { id: number; name: string; mitglieder: { id: number; name: string }[] } | null;
+    spenden: SpendeZeile[];
+    beitraege: { id: number; jahr: number; betrag: string; status: string; offen: string }[];
+    guthaben: string;
     optionen: {
         typen: Record<string, string>;
         anreden: Record<string, string>;
@@ -62,13 +65,36 @@ type Props = {
         sprachen: Record<string, string>;
         mitgliedschaftstypen: Record<string, string>;
         beziehungsarten: Record<string, string>;
+        zahlungsarten: Record<string, string>;
         haushalte: Record<string, string>;
     };
 };
 
 const text = (wert: unknown) => (wert === null || wert === undefined ? '' : String(wert));
 
-export default function KontaktFormular({ kontakt, mitgliedschaften, bankverbindungen, beziehungen, haushalt, optionen }: Props) {
+type SpendeZeile = {
+    id: number;
+    datum: string;
+    betrag: string;
+    art: string;
+    zweck: string | null;
+    vermerk: string | null;
+    manuell: boolean;
+    bankbuchung_id: number | null;
+    storniert: boolean;
+};
+
+export default function KontaktFormular({
+    kontakt,
+    mitgliedschaften,
+    bankverbindungen,
+    beziehungen,
+    haushalt,
+    spenden,
+    beitraege,
+    guthaben,
+    optionen,
+}: Props) {
     const neu = !kontakt.id;
     const darfBearbeiten = Boolean(usePage<SharedData>().props.auth.darf?.bearbeiten);
 
@@ -259,6 +285,14 @@ export default function KontaktFormular({ kontakt, mitgliedschaften, bankverbind
                             arten={optionen.beziehungsarten}
                             darfBearbeiten={darfBearbeiten}
                         />
+                        <SpendenBereich
+                            kontaktId={kontakt.id}
+                            eintraege={spenden}
+                            beitraege={beitraege}
+                            guthaben={guthaben}
+                            zahlungsarten={optionen.zahlungsarten}
+                            darfBearbeiten={darfBearbeiten}
+                        />
                         <section className="grid gap-2 border-t pt-6" aria-labelledby="dokumente">
                             <h2 id="dokumente" className="text-lg font-semibold">
                                 Dokumente
@@ -282,7 +316,7 @@ export default function KontaktFormular({ kontakt, mitgliedschaften, bankverbind
                         art="Kontakt"
                         bezeichnung={kontakt.name ?? 'Der Kontakt'}
                         url={`/kontakte/${kontakt.id}`}
-                        hinweis={`${kontakt.name} wird mit Mitgliedschaften, Bankverbindungen und Beziehungen endgültig gelöscht. Doppelt erfasst? Dann besser zusammenführen.`}
+                        hinweis={`${kontakt.name} wird mit Mitgliedschaften, Bankverbindungen und Beziehungen endgültig gelöscht. Kontakte mit Spenden oder Beiträgen bleiben erhalten. Doppelt erfasst? Dann besser zusammenführen.`}
                     />
                 )}
             </div>
@@ -604,6 +638,141 @@ function BeziehungenBereich({
                                 </Link>
                             </span>
                             {darfBearbeiten && <EntfernenKnopf was={`Beziehung zu ${b.name}`} url={`/beziehungen/${b.id}`} />}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Bereich>
+    );
+}
+
+function SpendenBereich({
+    kontaktId,
+    eintraege,
+    beitraege,
+    guthaben,
+    zahlungsarten,
+    darfBearbeiten,
+}: {
+    kontaktId: number;
+    eintraege: SpendeZeile[];
+    beitraege: Props['beitraege'];
+    guthaben: string;
+    zahlungsarten: Record<string, string>;
+    darfBearbeiten: boolean;
+}) {
+    const [offen, setOffen] = useState(false);
+    const heute = new Date().toISOString().slice(0, 10);
+    const { data, setData, post, processing, errors, reset } = useForm({ betrag: '', datum: heute, zahlungsart: 'bar', zweck: '', vermerk: '' });
+    const absenden = (e: FormEvent) => {
+        e.preventDefault();
+        post(`/kontakte/${kontaktId}/spenden`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                setOffen(false);
+            },
+        });
+    };
+
+    return (
+        <Bereich
+            titel="Spenden und Beiträge"
+            aktion={
+                darfBearbeiten &&
+                !offen && (
+                    <Button variant="outline" size="sm" onClick={() => setOffen(true)}>
+                        Spende erfassen
+                    </Button>
+                )
+            }
+        >
+            <p className="text-muted-foreground text-sm">
+                Überweisungen kommen über den Kontoauszug. Von Hand nur Barspenden und Spenden früherer Jahre erfassen.
+            </p>
+            {offen && (
+                <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3 sm:grid-cols-2">
+                    <Textfeld
+                        id="spende_betrag"
+                        label="Betrag (CHF)"
+                        inputMode="decimal"
+                        wert={data.betrag}
+                        setze={(w) => setData('betrag', w)}
+                        fehler={errors.betrag}
+                        pflicht
+                    />
+                    <Textfeld
+                        id="spende_datum"
+                        label="Datum"
+                        typ="date"
+                        wert={data.datum}
+                        setze={(w) => setData('datum', w)}
+                        fehler={errors.datum}
+                        pflicht
+                    />
+                    <Auswahl
+                        id="spende_art"
+                        label="Zahlungsart"
+                        optionen={zahlungsarten}
+                        wert={data.zahlungsart}
+                        setze={(w) => setData('zahlungsart', w)}
+                        fehler={errors.zahlungsart}
+                    />
+                    <Textfeld id="spende_zweck" label="Zweck (optional)" wert={data.zweck} setze={(w) => setData('zweck', w)} fehler={errors.zweck} />
+                    <Textfeld
+                        id="spende_vermerk"
+                        label="Vermerk (optional)"
+                        wert={data.vermerk}
+                        setze={(w) => setData('vermerk', w)}
+                        fehler={errors.vermerk}
+                        className="sm:col-span-2"
+                    />
+                    <div className="flex gap-2 sm:col-span-2">
+                        <Button type="submit" disabled={processing}>
+                            Speichern
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => setOffen(false)}>
+                            Abbrechen
+                        </Button>
+                    </div>
+                </form>
+            )}
+            {guthaben !== '0.00' && <p className="text-sm">Guthaben: CHF {guthaben}, wird mit dem nächsten Beitrag verrechnet.</p>}
+            {beitraege.length > 0 && (
+                <ul className="grid gap-2" aria-label="Beitragsrechnungen">
+                    {beitraege.map((b) => (
+                        <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+                            <span>
+                                Beitrag {b.jahr}, CHF <span className="tabular-nums">{b.betrag}</span>
+                            </span>
+                            <span className="text-muted-foreground text-sm">
+                                {b.status}
+                                {b.status !== 'Bezahlt' && b.status !== 'Erlassen' ? `, offen CHF ${b.offen}` : ''}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {eintraege.length > 0 && (
+                <ul className="grid gap-2" aria-label="Spenden">
+                    {eintraege.map((s) => (
+                        <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+                            <span className="grid">
+                                <span className={s.storniert ? 'line-through' : undefined}>
+                                    {datum(s.datum)}, CHF <span className="tabular-nums">{s.betrag}</span>
+                                    {s.storniert && <span className="sr-only"> (rückgebucht)</span>}
+                                </span>
+                                <span className="text-muted-foreground text-sm">
+                                    {[s.art, s.zweck, s.storniert ? 'rückgebucht' : null].filter(Boolean).join(' · ')}
+                                </span>
+                            </span>
+                            {s.bankbuchung_id ? (
+                                <Link href={`/zahlungen/${s.bankbuchung_id}`} className="text-sm underline">
+                                    Zahlung ansehen
+                                </Link>
+                            ) : (
+                                darfBearbeiten && s.manuell && <EntfernenKnopf was={`Spende vom ${datum(s.datum)}`} url={`/spenden/${s.id}`} />
+                            )}
                         </li>
                     ))}
                 </ul>

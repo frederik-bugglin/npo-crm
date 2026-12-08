@@ -49,6 +49,8 @@ type Props<T> = {
     schluessel: (eintrag: T) => string | number;
     // Every row and card opens this target; it is the main action of the list. Without it the list is read-only.
     href?: (eintrag: T) => string;
+    // 2 when the page already has its own h1 above the list.
+    titelEbene?: 1 | 2;
 };
 
 // Radix Select cannot hold an empty value, so "all" stands for "no filter".
@@ -112,6 +114,7 @@ export function Datenliste<T>({
     zustand,
     schluessel,
     href,
+    titelEbene = 1,
 }: Props<T>) {
     const [q, setQ] = useState(zustand.q);
     const [filterOffen, setFilterOffen] = useState(false);
@@ -141,7 +144,7 @@ export function Datenliste<T>({
     return (
         <div className="flex min-w-0 flex-col gap-4 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h1 className="text-xl font-semibold">{titel}</h1>
+                {titelEbene === 1 ? <h1 className="text-xl font-semibold">{titel}</h1> : <h2 className="text-lg font-semibold">{titel}</h2>}
                 {neuHref && (
                     <Button asChild>
                         <Link href={neuHref}>{neuText}</Link>

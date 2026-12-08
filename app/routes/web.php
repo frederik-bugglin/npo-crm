@@ -9,7 +9,9 @@ use App\Http\Controllers\MitgliedschaftController;
 use App\Http\Controllers\MitgliedschaftstypController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProtokollController;
+use App\Http\Controllers\SpendeController;
 use App\Http\Controllers\VorlageController;
+use App\Http\Controllers\ZahlungController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -35,6 +37,20 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('bankverbindungen/{bankverbindung}', [BankverbindungController::class, 'destroy'])->name('bankverbindungen.destroy');
         Route::post('kontakte/{kontakt}/beziehungen', [BeziehungController::class, 'store'])->name('beziehungen.store');
         Route::delete('beziehungen/{beziehung}', [BeziehungController::class, 'destroy'])->name('beziehungen.destroy');
+
+        Route::post('kontakte/{kontakt}/spenden', [SpendeController::class, 'store'])->name('spenden.store');
+        Route::put('spenden/{spende}', [SpendeController::class, 'update'])->name('spenden.update');
+        Route::delete('spenden/{spende}', [SpendeController::class, 'destroy'])->name('spenden.destroy');
+
+        Route::get('zahlungen', [ZahlungController::class, 'index'])->name('zahlungen.index');
+        Route::post('zahlungen/import', [ZahlungController::class, 'import'])->name('zahlungen.import');
+        Route::get('zahlungen/{buchung}', [ZahlungController::class, 'show'])->name('zahlungen.show');
+        Route::post('zahlungen/{buchung}/bestaetigen', [ZahlungController::class, 'bestaetigen'])->name('zahlungen.bestaetigen');
+        Route::post('zahlungen/{buchung}/ignorieren', [ZahlungController::class, 'ignorieren'])->name('zahlungen.ignorieren');
+        Route::post('zahlungen/{buchung}/aufheben', [ZahlungController::class, 'aufheben'])->name('zahlungen.aufheben');
+        Route::post('zahlungen/{buchung}/rueckbuchen', [ZahlungController::class, 'rueckbuchen'])->name('zahlungen.rueckbuchen');
+        Route::post('zahlungen/{buchung}/kontakt', [ZahlungController::class, 'kontaktAnlegen'])->name('zahlungen.kontakt');
+        Route::get('kontakte/{kontakt}/offene-beitraege', [ZahlungController::class, 'offeneBeitraege'])->name('kontakte.offene-beitraege');
 
         Route::get('dubletten', [DublettenController::class, 'index'])->name('dubletten.index');
         Route::get('kontakte/{kontakt}/zusammenfuehren/{dublette}', [DublettenController::class, 'vergleich'])->name('dubletten.vergleich');

@@ -19,6 +19,10 @@ class KontaktZusammenfuehrung
         'mitgliedschaften' => ['kontakt_id'],
         'bankverbindungen' => ['kontakt_id'],
         'beziehungen' => ['kontakt_id', 'bezogener_kontakt_id'],
+        'spenden' => ['kontakt_id'],
+        'beitragsrechnungen' => ['kontakt_id'],
+        'guthaben' => ['kontakt_id'],
+        'bankbuchungen' => ['kontakt_id'],
     ];
 
     /** Pairs that are probably the same person: same e-mail, or same name and postal code. */

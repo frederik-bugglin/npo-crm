@@ -140,6 +140,27 @@ class Kontakt extends Model
         return $this->hasMany(Bankverbindung::class);
     }
 
+    public function spenden(): HasMany
+    {
+        return $this->hasMany(Spende::class);
+    }
+
+    public function beitragsrechnungen(): HasMany
+    {
+        return $this->hasMany(Beitragsrechnung::class);
+    }
+
+    public function guthaben(): HasMany
+    {
+        return $this->hasMany(Guthaben::class);
+    }
+
+    /** Donations and invoices are financial records that must be kept (and appear on receipts). */
+    public function hatFinanzdaten(): bool
+    {
+        return $this->spenden()->exists() || $this->beitragsrechnungen()->exists() || $this->guthaben()->exists();
+    }
+
     public function beziehungen(): HasMany
     {
         return $this->hasMany(Beziehung::class);

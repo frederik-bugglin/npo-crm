@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BadgeCheck, Building2, FileText, History, LayoutGrid, Users } from 'lucide-react';
+import { BadgeCheck, Banknote, Building2, FileText, History, LayoutGrid, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -20,20 +20,24 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
+// Payments are for the treasurer and administration, not for read-only users.
+const kasseNavItems: NavItem[] = [{ title: 'Zahlungen', url: '/zahlungen', icon: Banknote }];
+
 const footerNavItems: NavItem[] = [];
 
 export function AppSidebar() {
     const { auth } = usePage<SharedData>().props;
     // Settings and the audit log are for administrators only.
+    const basis = auth.darf?.bearbeiten ? [...mainNavItems, ...kasseNavItems] : mainNavItems;
     const eintraege = auth.darf?.verwalten
         ? [
-              ...mainNavItems,
+              ...basis,
               { title: 'Mitgliedschaftsarten', url: '/mitgliedschaftstypen', icon: BadgeCheck },
               { title: 'Organisation', url: '/organisation', icon: Building2 },
               { title: 'Vorlagen', url: '/vorlagen', icon: FileText },
               { title: 'Protokoll', url: '/protokoll', icon: History },
           ]
-        : mainNavItems;
+        : basis;
 
     return (
         <Sidebar collapsible="icon" variant="inset">

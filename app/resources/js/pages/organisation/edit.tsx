@@ -22,6 +22,7 @@ type Angaben = {
     qr_iban: string;
     unterschrift_name: string | null;
     unterschrift_funktion: string | null;
+    auto_spende: boolean;
 };
 
 type Design = {
@@ -42,7 +43,11 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Organisation', href: '/organisa
 const seiten = { links: 'Links', rechts: 'Rechts' };
 
 export default function Organisation({ organisation, design, bereit, laender }: Props) {
-    const angaben = useForm(Object.fromEntries(Object.entries(organisation).map(([k, v]) => [k, v ?? ''])) as Record<keyof Angaben, string>);
+    const { auto_spende, ...texte } = organisation;
+    const angaben = useForm({
+        ...(Object.fromEntries(Object.entries(texte).map(([k, v]) => [k, v ?? ''])) as Record<Exclude<keyof Angaben, 'auto_spende'>, string>),
+        auto_spende,
+    });
     const bild = useForm({
         logo_position: design.logo_position,
         logo_breite: String(design.logo_breite),
@@ -70,7 +75,12 @@ export default function Organisation({ organisation, design, bereit, laender }: 
     };
     const entfernen = (schluessel: string, an: boolean) =>
         bild.setData('entferne', an ? [...bild.data.entferne, schluessel] : bild.data.entferne.filter((s) => s !== schluessel));
-    const feld = (k: keyof Angaben) => ({ id: k, wert: angaben.data[k], setze: (w: string) => angaben.setData(k, w), fehler: angaben.errors[k] });
+    const feld = (k: Exclude<keyof Angaben, 'auto_spende'>) => ({
+        id: k,
+        wert: angaben.data[k],
+        setze: (w: string) => angaben.setData(k, w),
+        fehler: angaben.errors[k],
+    });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -116,6 +126,15 @@ export default function Organisation({ organisation, design, bereit, laender }: 
                             className="sm:col-span-2"
                             hinweis="Gibt euch die Bank eine QR-IBAN, wird sie bevorzugt. Die Referenz ist dann 27-stellig."
                         />
+                        <div className="sm:col-span-2">
+                            <Ankreuzfeld
+                                id="auto_spende"
+                                label="Zahlungen bekannter Personen ohne offenen Beitrag als Spende verbuchen"
+                                wert={angaben.data.auto_spende}
+                                setze={(w) => angaben.setData('auto_spende', w)}
+                                hinweis="Nur einschalten, wenn ihr fast ausschliesslich Spenden erhaltet. Sonst landen solche Zahlungen in der Prüfliste, damit z.B. Anlassgebühren nicht auf der Spendenbescheinigung erscheinen."
+                            />
+                        </div>
                     </Gruppe>
                     <Gruppe titel="Unterschrift auf Briefen">
                         <Textfeld {...feld('unterschrift_name')} label="Name" hinweis="Leer lassen, um nur mit dem Vereinsnamen zu unterschreiben." />
