@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Kontakt;
+use App\Models\Organisation;
+use App\Models\Vorlage;
+use App\Services\Dokument;
+use App\Services\QrRechnung;
+use App\Support\Referenz;
+use App\Support\StandardVorlagen;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+
+/** Texts of letters and e-mails, editable per document type, with a PDF preview on sample data. */
+class VorlageController extends Controller
+{
+    public function index(): Response
+    {
+        $eigene = Vorlage::where('sprache', 'de')->pluck('updated_at', 'art');
+
+        return Inertia::render('vorlagen/index', [
+            'arten' => collect(StandardVorlagen::ARTEN)->map(fn ($a, $art) => [
+                'art' => $art,
+                'titel' => $a['titel'],
+                'beschreibung' => $a['beschreibung'],
+                'angepasst' => $eigene->has($art),
+            ])->values(),
+        ]);
+    }
+
+    public function edit(string $art): Response
+    {
+        abort_unless(isset(StandardVorlagen::ARTEN[$art]), 404);
+        $v = Vorlage::fuer($art);
+
+        return Inertia::render('vorlagen/edit', [
+            'art' => $art,
+            'titel' => StandardVorlagen::ARTEN[$art]['titel'],
+            'beschreibung' => StandardVorlagen::ARTEN[$art]['beschreibung'],
+            'vorlage' => ['betreff' => $v->betreff, 'text' => $v->text],
+            'angepasst' => $v->exists,
+            'platzhalter' => array_merge(StandardVorlagen::PLATZHALTER_ALLGEMEIN, StandardVorlagen::ARTEN[$art]['platzhalter']),
+        ]);
+    }
+
+    public function update(Request $request, string $art): RedirectResponse
+    {
+        abort_unless(isset(StandardVorlagen::ARTEN[$art]), 404);
+        $daten = $request->validate([
+            'betreff' => ['required', 'string', 'max:200'],
+            'text' => ['required', 'string', 'max:5000'],
+        ]);
+        Vorlage::updateOrCreate(['organisation_id' => Organisation::aktuelleId(), 'art' => $art, 'sprache' => 'de'], $daten);
+
+        return back()->with('status', 'Vorlage gespeichert.');
+    }
+
+    /** Back to the built-in text. */
+    public function destroy(string $art): RedirectResponse
+    {
+        Vorlage::where('art', $art)->where('sprache', 'de')->first()?->delete();
+
+        return back()->with('status', 'Standardtext wiederhergestellt.');
+    }
+
+    /** PDF of the unsaved text with sample values, so changes can be checked before saving. */
+    public function vorschau(Request $request, string $art, Dokument $dokument, QrRechnung $qr): HttpResponse
+    {
+        abort_unless(isset(StandardVorlagen::ARTEN[$art]), 404);
+        $o = Organisation::aktuelle();
+        $beispiel = new Kontakt(['typ' => 'person', 'anrede' => 'frau', 'vorname' => 'Anna', 'nachname' => 'Muster', 'strasse' => 'Musterweg 1', 'plz' => '3000', 'ort' => 'Bern', 'land' => 'CH']);
+        $werte = [
+            ...StandardVorlagen::kontaktWerte($beispiel),
+            ...StandardVorlagen::organisationWerte($o),
+            'betrag' => '80.00', 'jahr' => now()->year, 'faellig' => now()->addDays(30)->format('d.m.Y'),
+            'mitgliedschaft' => 'Aktivmitglied', 'stufe' => 1, 'spendendatum' => now()->format('d.m.Y'),
+            'link' => config('app.url').'/angaben/ABCD-EFGH', 'code' => 'ABCD-EFGH', 'frist' => now()->addDays(21)->format('d.m.Y'),
+        ];
+        $betreff = Vorlage::fuelle((string) $request->input('betreff', ''), $werte);
+        $text = Vorlage::fuelle((string) $request->input('text', ''), $werte);
+
+        $zahlteil = null;
+        if (in_array($art, ['beitragsrechnung', 'mahnung', 'brief'], true) && $o->kannZahlteilErstellen()) {
+            try {
+                $zahlteil = $qr->erstelle($o, $beispiel, $art === 'brief' ? null : 8000, Referenz::ZWECK_BEITRAG, 0, $betreff);
+            } catch (\Throwable $e) {
+                Log::warning('Vorschau ohne Zahlteil: '.$e->getMessage());
+            }
+        }
+
+        $pdf = $dokument->brief($o, [
+            'empfaenger' => $beispiel->adresszeilen($o->land),
+            'betreff' => $betreff,
+            'absaetze' => Vorlage::absaetze($text),
+            'zahlteil' => $zahlteil,
+        ]);
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="vorschau.pdf"']);
+    }
+}

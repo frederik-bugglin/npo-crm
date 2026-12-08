@@ -29,7 +29,7 @@ class Protokoll extends Model
     public static function schreibe(string $aktion, Model $objekt, ?array $aenderungen = null): self
     {
         return self::create([
-            'organisation_id' => $objekt->getAttribute('organisation_id') ?? Organisation::aktuelleId(),
+            'organisation_id' => $objekt instanceof Organisation ? $objekt->getKey() : ($objekt->getAttribute('organisation_id') ?? Organisation::aktuelleId()),
             'user_id' => auth()->id(),
             'aktion' => $aktion,
             'objekt_typ' => class_basename($objekt),

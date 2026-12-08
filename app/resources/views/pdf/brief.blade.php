@@ -1,0 +1,81 @@
+@php
+    $rand = (int) $design->rand;
+    $titelSchrift = $design->datei('schrift_titel');
+    $textSchrift = $design->datei('schrift_text');
+    // Swiss envelope windows (C5/C6): address field 50 mm from the top, left or right.
+    $adresseLinks = $design->adressfeld === 'links' ? 22 : 118;
+    $logo = $design->logoDataUri();
+@endphp
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+    @page { margin: 0; size: A4 portrait; }
+    {{-- One uploaded file serves every weight; without the bold face the renderer would fall back to Helvetica. --}}
+    @foreach (['Titel' => $titelSchrift, 'Text' => $textSchrift] as $familie => $datei)
+        @if ($datei)
+            @font-face { font-family: '{{ $familie }}'; font-weight: normal; src: url('{{ $datei }}') format('truetype'); }
+            @font-face { font-family: '{{ $familie }}'; font-weight: bold; src: url('{{ $datei }}') format('truetype'); }
+        @endif
+    @endforeach
+    body { margin: 0; font-family: {!! $textSchrift ? "'Text', " : '' !!}Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.4; color: #111; }
+    .seite { position: relative; width: 210mm; height: 296.5mm; page-break-after: always; overflow: hidden; }
+    .seite:last-child { page-break-after: auto; }
+    .logo { position: absolute; top: {{ $rand }}mm; {{ $design->logo_position === 'rechts' ? 'right' : 'left' }}: {{ $rand }}mm; width: {{ (int) $design->logo_breite }}mm; }
+    .absender-kopf { position: absolute; top: {{ $rand }}mm; {{ $design->logo_position === 'rechts' ? 'left' : 'right' }}: {{ $rand }}mm; text-align: {{ $design->logo_position === 'rechts' ? 'left' : 'right' }}; font-size: 8.5pt; color: #444; }
+    .adresse { position: absolute; top: 50mm; left: {{ $adresseLinks }}mm; width: 80mm; }
+    .absenderzeile { font-size: 7pt; color: #555; border-bottom: 0.2mm solid #999; margin-bottom: 2mm; padding-bottom: 0.5mm; }
+    .inhalt { position: absolute; top: 98mm; left: {{ $rand + 5 }}mm; right: {{ $rand }}mm; }
+    .datum { margin-bottom: 8mm; }
+    h1 { font-family: {!! $titelSchrift ? "'Titel', " : '' !!}Helvetica, Arial, sans-serif; font-size: 13pt; font-weight: bold; color: {{ $design->farbe }}; margin: 0 0 6mm; }
+    p { margin: 0 0 3.5mm; }
+    .fusszeile { position: absolute; bottom: 8mm; left: {{ $rand + 5 }}mm; right: {{ $rand }}mm; font-size: 7.5pt; color: #666; border-top: 0.2mm solid #ccc; padding-top: 1.5mm; }
+    .zahlteil { position: absolute; bottom: 0; left: 0; width: 210mm; height: 105mm; }
+    table.liste { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; }
+    table.liste th, table.liste td { text-align: left; padding: 1mm 0; border-bottom: 0.2mm solid #ddd; }
+    table.liste td.betrag, table.liste th.betrag { text-align: right; }
+    .klein { font-size: 8.5pt; color: #444; }
+</style>
+</head>
+<body>
+@foreach ($briefe as $brief)
+    <div class="seite">
+        @if ($logo)
+            <img class="logo" src="{{ $logo }}" alt="">
+        @endif
+        <div class="absender-kopf">
+            @foreach ($organisation->adresszeilen() as $zeile)
+                {{ $zeile }}<br>
+            @endforeach
+            @if ($organisation->email) {{ $organisation->email }}<br> @endif
+            @if ($organisation->website) {{ $organisation->website }} @endif
+        </div>
+
+        <div class="adresse">
+            <div class="absenderzeile">{{ implode(', ', $organisation->adresszeilen()) }}</div>
+            @foreach ($brief['empfaenger'] as $zeile)
+                {{ $zeile }}<br>
+            @endforeach
+        </div>
+
+        <div class="inhalt">
+            <div class="datum">{{ $organisation->ort ? $organisation->ort.', ' : '' }}{{ $brief['datum'] }}</div>
+            <h1>{{ $brief['betreff'] }}</h1>
+            @foreach ($brief['absaetze'] as $absatz)
+                <p>{!! nl2br(e($absatz)) !!}</p>
+            @endforeach
+            @if (! empty($brief['zusatz']))
+                {!! $brief['zusatz'] !!}
+            @endif
+        </div>
+
+        @if ($brief['zahlteil_html'])
+            <div class="zahlteil">{!! $brief['zahlteil_html'] !!}</div>
+        @elseif ($design->fusszeile)
+            <div class="fusszeile">{{ $design->fusszeile }}</div>
+        @endif
+    </div>
+@endforeach
+</body>
+</html>

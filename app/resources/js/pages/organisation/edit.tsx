@@ -1,0 +1,248 @@
+import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
+import { Ankreuzfeld, Auswahl, Dateifeld, Gruppe, Textfeld } from '@/components/bausteine/felder';
+import { Meldung } from '@/components/bausteine/meldung';
+import { Button } from '@/components/ui/button';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { FormEvent } from 'react';
+
+type Angaben = {
+    name: string;
+    adresszusatz: string | null;
+    strasse: string | null;
+    plz: string | null;
+    ort: string | null;
+    land: string;
+    email: string | null;
+    telefon: string | null;
+    website: string | null;
+    uid: string | null;
+    iban: string;
+    qr_iban: string;
+    unterschrift_name: string | null;
+    unterschrift_funktion: string | null;
+};
+
+type Design = {
+    logo_position: string;
+    logo_breite: number;
+    farbe: string;
+    adressfeld: string;
+    rand: number;
+    fusszeile: string;
+    hat_logo: boolean;
+    schrift_titel: string | null;
+    schrift_text: string | null;
+};
+
+type Props = { organisation: Angaben; design: Design; bereit: boolean; laender: Record<string, string> };
+
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Organisation', href: '/organisation' }];
+const seiten = { links: 'Links', rechts: 'Rechts' };
+
+export default function Organisation({ organisation, design, bereit, laender }: Props) {
+    const angaben = useForm(Object.fromEntries(Object.entries(organisation).map(([k, v]) => [k, v ?? ''])) as Record<keyof Angaben, string>);
+    const bild = useForm({
+        logo_position: design.logo_position,
+        logo_breite: String(design.logo_breite),
+        farbe: design.farbe,
+        adressfeld: design.adressfeld,
+        rand: String(design.rand),
+        fusszeile: design.fusszeile ?? '',
+        logo: null as File | null,
+        schrift_titel: null as File | null,
+        schrift_text: null as File | null,
+        entferne: [] as string[],
+    });
+
+    const speichereAngaben = (e: FormEvent) => {
+        e.preventDefault();
+        angaben.put('/organisation', { preserveScroll: true });
+    };
+    const speichereBild = (e: FormEvent) => {
+        e.preventDefault();
+        bild.post('/organisation/erscheinungsbild', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => bild.reset('logo', 'schrift_titel', 'schrift_text', 'entferne'),
+        });
+    };
+    const entfernen = (schluessel: string, an: boolean) =>
+        bild.setData('entferne', an ? [...bild.data.entferne, schluessel] : bild.data.entferne.filter((s) => s !== schluessel));
+    const feld = (k: keyof Angaben) => ({ id: k, wert: angaben.data[k], setze: (w: string) => angaben.setData(k, w), fehler: angaben.errors[k] });
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Organisation" />
+            <div className="flex max-w-3xl flex-col gap-8 p-4">
+                <div className="grid gap-2">
+                    <h1 className="text-xl font-semibold">Organisation</h1>
+                    <Meldung />
+                    {!bereit && (
+                        <p className="text-sm">
+                            Für Einzahlungsscheine fehlen noch Konto oder Adresse. Ergänze IBAN, Postleitzahl und Ort, dann erscheint der Zahlteil auf
+                            Rechnungen und Briefen.
+                        </p>
+                    )}
+                </div>
+
+                <form onSubmit={speichereAngaben} noValidate className="grid gap-6">
+                    <FehlerUebersicht fehler={angaben.errors} />
+                    <Gruppe titel="Name und Adresse">
+                        <Textfeld {...feld('name')} label="Name" pflicht className="sm:col-span-2" autoComplete="organization" />
+                        <Textfeld {...feld('adresszusatz')} label="Adresszusatz" className="sm:col-span-2" hinweis="z.B. c/o Kassierin" />
+                        <Textfeld {...feld('strasse')} label="Strasse und Nummer" className="sm:col-span-2" />
+                        <Textfeld {...feld('plz')} label="Postleitzahl" inputMode="numeric" />
+                        <Textfeld {...feld('ort')} label="Ort" />
+                        <Auswahl {...feld('land')} label="Land" optionen={laender} />
+                    </Gruppe>
+                    <Gruppe titel="Kontakt">
+                        <Textfeld {...feld('email')} label="E-Mail" typ="email" inputMode="email" />
+                        <Textfeld {...feld('telefon')} label="Telefon" typ="tel" inputMode="tel" />
+                        <Textfeld {...feld('website')} label="Website" />
+                        <Textfeld {...feld('uid')} label="UID" hinweis="Unternehmens-Identifikationsnummer, falls vorhanden, z.B. CHE-123.456.789" />
+                    </Gruppe>
+                    <Gruppe titel="Konto für Zahlungen">
+                        <Textfeld
+                            {...feld('iban')}
+                            label="IBAN"
+                            className="sm:col-span-2"
+                            hinweis="Einzahlungsscheine erhalten dann eine Referenz, die mit RF beginnt."
+                        />
+                        <Textfeld
+                            {...feld('qr_iban')}
+                            label="QR-IBAN (optional)"
+                            className="sm:col-span-2"
+                            hinweis="Gibt euch die Bank eine QR-IBAN, wird sie bevorzugt. Die Referenz ist dann 27-stellig."
+                        />
+                    </Gruppe>
+                    <Gruppe titel="Unterschrift auf Briefen">
+                        <Textfeld {...feld('unterschrift_name')} label="Name" hinweis="Leer lassen, um nur mit dem Vereinsnamen zu unterschreiben." />
+                        <Textfeld {...feld('unterschrift_funktion')} label="Funktion" hinweis="z.B. Kassierin" />
+                    </Gruppe>
+                    <div>
+                        <Button type="submit" disabled={angaben.processing}>
+                            Angaben speichern
+                        </Button>
+                    </div>
+                </form>
+
+                <form onSubmit={speichereBild} noValidate className="grid gap-6 border-t pt-8">
+                    <div className="grid gap-1">
+                        <h2 className="text-lg font-semibold">Erscheinungsbild</h2>
+                        <p className="text-muted-foreground text-sm">
+                            Gilt für alle Briefe, Rechnungen und Bescheinigungen. Den Zahlteil schreibt die Bank vor, er bleibt unverändert.{' '}
+                            <Link href="/vorlagen" className="underline">
+                                Texte bearbeiten
+                            </Link>
+                        </p>
+                    </div>
+                    <FehlerUebersicht fehler={bild.errors} />
+                    <Gruppe titel="Logo">
+                        <Dateifeld
+                            id="logo"
+                            label={design.hat_logo ? 'Neues Logo' : 'Logo'}
+                            accept="image/png,image/jpeg"
+                            setze={(d) => bild.setData('logo', d)}
+                            fehler={bild.errors.logo}
+                            hinweis="PNG oder JPG, höchstens 2 MB."
+                            className="sm:col-span-2"
+                        />
+                        {design.hat_logo && (
+                            <div className="sm:col-span-2">
+                                <Ankreuzfeld
+                                    id="logo_weg"
+                                    label="Logo entfernen"
+                                    wert={bild.data.entferne.includes('logo')}
+                                    setze={(a) => entfernen('logo', a)}
+                                />
+                            </div>
+                        )}
+                        <Auswahl
+                            id="logo_position"
+                            label="Position"
+                            optionen={seiten}
+                            wert={bild.data.logo_position}
+                            setze={(w) => bild.setData('logo_position', w)}
+                        />
+                        <Textfeld
+                            id="logo_breite"
+                            label="Breite in mm"
+                            inputMode="numeric"
+                            wert={bild.data.logo_breite}
+                            setze={(w) => bild.setData('logo_breite', w)}
+                            fehler={bild.errors.logo_breite}
+                            hinweis="15 bis 80"
+                        />
+                    </Gruppe>
+                    <Gruppe titel="Schriften">
+                        {(['schrift_titel', 'schrift_text'] as const).map((k) => (
+                            <div key={k} className="grid gap-2">
+                                <Dateifeld
+                                    id={k}
+                                    label={k === 'schrift_titel' ? 'Schrift für Titel' : 'Schrift für Text'}
+                                    accept=".ttf"
+                                    setze={(d) => bild.setData(k, d)}
+                                    fehler={bild.errors[k]}
+                                    hinweis={design[k] ? `Aktuell: ${design[k]}` : 'TrueType (.ttf). Ohne Datei: Helvetica.'}
+                                />
+                                {design[k] && (
+                                    <Ankreuzfeld
+                                        id={`${k}_weg`}
+                                        label="Schrift entfernen"
+                                        wert={bild.data.entferne.includes(k)}
+                                        setze={(a) => entfernen(k, a)}
+                                    />
+                                )}
+                            </div>
+                        ))}
+                        <p className="text-muted-foreground text-sm sm:col-span-2">
+                            Prüft vorher, ob die Lizenz der Schrift das Einbetten in PDF-Dokumente erlaubt.
+                        </p>
+                    </Gruppe>
+                    <Gruppe titel="Farbe und Aufbau">
+                        <Textfeld
+                            id="farbe"
+                            label="Farbe für Titel"
+                            wert={bild.data.farbe}
+                            setze={(w) => bild.setData('farbe', w)}
+                            fehler={bild.errors.farbe}
+                            hinweis="Hex-Wert, z.B. #1f2937"
+                        />
+                        <Auswahl
+                            id="adressfeld"
+                            label="Adressfeld"
+                            optionen={seiten}
+                            wert={bild.data.adressfeld}
+                            setze={(w) => bild.setData('adressfeld', w)}
+                            hinweis="Passend zum Fenster eurer Couverts."
+                        />
+                        <Textfeld
+                            id="rand"
+                            label="Seitenrand in mm"
+                            inputMode="numeric"
+                            wert={bild.data.rand}
+                            setze={(w) => bild.setData('rand', w)}
+                            fehler={bild.errors.rand}
+                            hinweis="10 bis 30"
+                        />
+                        <Textfeld
+                            id="fusszeile"
+                            label="Fusszeile"
+                            wert={bild.data.fusszeile}
+                            setze={(w) => bild.setData('fusszeile', w)}
+                            fehler={bild.errors.fusszeile}
+                            hinweis="Erscheint auf Seiten ohne Zahlteil."
+                        />
+                    </Gruppe>
+                    <div>
+                        <Button type="submit" disabled={bild.processing}>
+                            Erscheinungsbild speichern
+                        </Button>
+                    </div>
+                </form>
+            </div>
+        </AppLayout>
+    );
+}

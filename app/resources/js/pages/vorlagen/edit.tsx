@@ -1,0 +1,124 @@
+import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
+import { Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Meldung } from '@/components/bausteine/meldung';
+import { Button } from '@/components/ui/button';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { FormEvent, useState } from 'react';
+
+type Props = {
+    art: string;
+    titel: string;
+    beschreibung: string;
+    vorlage: { betreff: string; text: string };
+    angepasst: boolean;
+    platzhalter: Record<string, string>;
+};
+
+function csrf(): string {
+    const m = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+}
+
+export default function VorlageBearbeiten({ art, titel, beschreibung, vorlage, angepasst, platzhalter }: Props) {
+    const { data, setData, put, processing, errors } = useForm(vorlage);
+    const [vorschauFehler, setVorschauFehler] = useState('');
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Vorlagen', href: '/vorlagen' },
+        { title: titel, href: `/vorlagen/${art}` },
+    ];
+
+    const absenden = (e: FormEvent) => {
+        e.preventDefault();
+        put(`/vorlagen/${art}`, { preserveScroll: true });
+    };
+
+    // Opens the PDF of the unsaved text in a new tab; the tab is opened first so pop-up blockers allow it.
+    const vorschau = async () => {
+        setVorschauFehler('');
+        const fenster = window.open('', '_blank');
+        const antwort = await fetch(`/vorlagen/${art}/vorschau`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/pdf', 'X-XSRF-TOKEN': csrf() },
+            body: JSON.stringify(data),
+        });
+        if (!antwort.ok) {
+            fenster?.close();
+            setVorschauFehler('Die Vorschau konnte nicht erstellt werden.');
+            return;
+        }
+        const url = URL.createObjectURL(await antwort.blob());
+        if (fenster) fenster.location.href = url;
+        else window.location.href = url;
+    };
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={titel} />
+            <div className="flex max-w-3xl flex-col gap-4 p-4">
+                <div className="grid gap-1">
+                    <h1 className="text-xl font-semibold">{titel}</h1>
+                    <p className="text-muted-foreground text-sm">{beschreibung}</p>
+                </div>
+                <Meldung />
+                <FehlerUebersicht fehler={errors} />
+                <form onSubmit={absenden} noValidate className="grid gap-4">
+                    <Textfeld id="betreff" label="Betreff" wert={data.betreff} setze={(w) => setData('betreff', w)} fehler={errors.betreff} pflicht />
+                    <Textbereich
+                        id="text"
+                        label="Text"
+                        zeilen={14}
+                        wert={data.text}
+                        setze={(w) => setData('text', w)}
+                        fehler={errors.text}
+                        pflicht
+                        hinweis="Eine Leerzeile beginnt einen neuen Absatz."
+                    />
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="submit" disabled={processing}>
+                            Speichern
+                        </Button>
+                        <Button type="button" variant="outline" onClick={vorschau}>
+                            Vorschau als PDF
+                        </Button>
+                        <Button asChild variant="ghost">
+                            <Link href="/vorlagen">Zurück</Link>
+                        </Button>
+                    </div>
+                    {vorschauFehler && (
+                        <p role="alert" className="text-destructive text-sm">
+                            {vorschauFehler}
+                        </p>
+                    )}
+                </form>
+
+                <section className="grid gap-2 border-t pt-4" aria-labelledby="platzhalter">
+                    <h2 id="platzhalter" className="font-medium">
+                        Platzhalter
+                    </h2>
+                    <p className="text-muted-foreground text-sm">Werden beim Erstellen durch die Angaben ersetzt.</p>
+                    <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                        {Object.entries(platzhalter).map(([name, text]) => (
+                            <div key={name} className="contents">
+                                <dt className="font-mono">{`{${name}}`}</dt>
+                                <dd className="text-muted-foreground mb-1 sm:mb-0">{text}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+
+                {angepasst && (
+                    <section className="grid gap-2 border-t pt-4">
+                        <p className="text-muted-foreground text-sm">Du hast diesen Text angepasst.</p>
+                        <div>
+                            <Button variant="outline" onClick={() => router.delete(`/vorlagen/${art}`, { preserveScroll: true })}>
+                                Standardtext wiederherstellen
+                            </Button>
+                        </div>
+                    </section>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

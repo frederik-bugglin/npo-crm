@@ -259,6 +259,21 @@ export default function KontaktFormular({ kontakt, mitgliedschaften, bankverbind
                             arten={optionen.beziehungsarten}
                             darfBearbeiten={darfBearbeiten}
                         />
+                        <section className="grid gap-2 border-t pt-6" aria-labelledby="dokumente">
+                            <h2 id="dokumente" className="text-lg font-semibold">
+                                Dokumente
+                            </h2>
+                            <p>
+                                <a
+                                    href={`/kontakte/${kontakt.id}/einzahlungsschein?zweck=spende`}
+                                    target="_blank"
+                                    rel="noopener"
+                                    className="underline"
+                                >
+                                    Einzahlungsschein für eine Spende (PDF)
+                                </a>
+                            </p>
+                        </section>
                     </>
                 )}
 

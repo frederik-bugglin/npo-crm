@@ -15,7 +15,11 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $organisation = Organisation::firstOrCreate(['name' => 'Musikverein Harmonie'], ['land' => 'CH', 'waehrung' => 'CHF']);
+        // Sample data only; the IBAN is the public example account from the SIX implementation guidelines.
+        $organisation = Organisation::firstOrCreate(['name' => 'Musikverein Harmonie'], [
+            'land' => 'CH', 'waehrung' => 'CHF', 'strasse' => 'Dorfstrasse 12', 'plz' => '3000', 'ort' => 'Bern',
+            'email' => 'kasse@example.org', 'iban' => 'CH9300762011623852957', 'unterschrift_name' => 'Petra Muster', 'unterschrift_funktion' => 'Kassierin',
+        ]);
         Organisation::setzeAktuelle($organisation);
 
         $benutzer = [

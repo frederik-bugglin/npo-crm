@@ -75,7 +75,7 @@ class GrundgeruestTest extends TestCase
         $this->put("/kontakte/{$kontakt->id}", ['vorname' => 'Anna', 'nachname' => 'Muster', 'ort' => 'Thun', 'land' => 'CH', 'typ' => 'person', 'sprache' => 'de']);
         $this->delete("/kontakte/{$kontakt->id}");
 
-        $eintraege = Protokoll::orderBy('id')->get();
+        $eintraege = Protokoll::where('objekt_typ', 'Kontakt')->orderBy('id')->get();
         $this->assertSame(['erstellt', 'geändert', 'gelöscht'], $eintraege->pluck('aktion')->all());
         $this->assertSame(['ort' => ['alt' => 'Bern', 'neu' => 'Thun']], $eintraege[1]->aenderungen);
         $this->assertSame($admin->id, $eintraege[1]->user_id);
@@ -84,7 +84,8 @@ class GrundgeruestTest extends TestCase
 
         $this->get('/protokoll')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('protokoll/index')
-            ->where('eintraege.total', 3)
+            // Three contact entries plus the creation of the organisation itself.
+            ->where('eintraege.total', 4)
             ->where('eintraege.data.0.aktion', 'gelöscht')
             ->where('eintraege.data.0.benutzer', 'Kassierin'));
     }

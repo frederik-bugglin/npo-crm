@@ -3,10 +3,13 @@
 use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeziehungController;
 use App\Http\Controllers\DublettenController;
+use App\Http\Controllers\EinzahlungsscheinController;
 use App\Http\Controllers\KontaktController;
 use App\Http\Controllers\MitgliedschaftController;
 use App\Http\Controllers\MitgliedschaftstypController;
+use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProtokollController;
+use App\Http\Controllers\VorlageController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -39,11 +42,22 @@ Route::middleware(['auth'])->group(function () {
     });
     // Read-only roles open the same form without saving.
     Route::get('kontakte/{kontakt}/edit', [KontaktController::class, 'edit'])->name('kontakte.edit');
+    Route::get('kontakte/{kontakt}/einzahlungsschein', EinzahlungsscheinController::class)->name('kontakte.einzahlungsschein');
 
     Route::middleware('can:verwalten')->group(function () {
         Route::resource('mitgliedschaftstypen', MitgliedschaftstypController::class)
             ->except('show')->parameters(['mitgliedschaftstypen' => 'mitgliedschaftstyp']);
         Route::get('protokoll', [ProtokollController::class, 'index'])->name('protokoll.index');
+
+        Route::get('organisation', [OrganisationController::class, 'edit'])->name('organisation.edit');
+        Route::put('organisation', [OrganisationController::class, 'update'])->name('organisation.update');
+        Route::post('organisation/erscheinungsbild', [OrganisationController::class, 'design'])->name('organisation.design');
+
+        Route::get('vorlagen', [VorlageController::class, 'index'])->name('vorlagen.index');
+        Route::get('vorlagen/{art}', [VorlageController::class, 'edit'])->name('vorlagen.edit');
+        Route::put('vorlagen/{art}', [VorlageController::class, 'update'])->name('vorlagen.update');
+        Route::delete('vorlagen/{art}', [VorlageController::class, 'destroy'])->name('vorlagen.destroy');
+        Route::post('vorlagen/{art}/vorschau', [VorlageController::class, 'vorschau'])->name('vorlagen.vorschau');
     });
 });
 

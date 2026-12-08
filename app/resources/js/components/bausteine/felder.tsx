@@ -23,7 +23,7 @@ function beschreibung(id: string, fehler?: string, hinweis?: ReactNode) {
 
 function Rahmen({ id, label, fehler, pflicht, hinweis, className, children }: Basis & { children: ReactNode }) {
     return (
-        <div className={cn('grid content-start gap-1', className)}>
+        <div className={cn('grid min-w-0 content-start gap-1', className)}>
             <Label htmlFor={id}>
                 {label}
                 {pflicht && <span aria-hidden="true"> *</span>}
@@ -158,5 +158,21 @@ export function Gruppe({ titel, children, className }: { titel: string; children
             <legend className="mb-2 text-base font-medium">{titel}</legend>
             {children}
         </fieldset>
+    );
+}
+
+export function Dateifeld({ setze, accept, ...basis }: Basis & { setze: (datei: File | null) => void; accept?: string }) {
+    return (
+        <Rahmen {...basis}>
+            <input
+                id={basis.id}
+                name={basis.id}
+                type="file"
+                accept={accept}
+                onChange={(e) => setze(e.target.files?.[0] ?? null)}
+                className="file:bg-secondary file:text-secondary-foreground w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-2 file:text-sm file:font-medium"
+                {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
+            />
+        </Rahmen>
     );
 }
