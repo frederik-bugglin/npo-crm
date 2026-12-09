@@ -223,6 +223,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('buchhaltung/kassen', [KasseController::class, 'store'])->name('buchhaltung.kassen.store');
         Route::put('buchhaltung/kassen/{kasse}', [KasseController::class, 'update'])->name('buchhaltung.kassen.update');
         Route::post('buchhaltung/kassen/{kasse}/buchungen', [KasseController::class, 'buchen'])->name('buchhaltung.kassen.buchen');
+        Route::post('buchhaltung/kassen/{kasse}/kassensturz', [KasseController::class, 'kassensturz'])->name('buchhaltung.kassen.sturz');
+        Route::post('buchhaltung/kassen/{kasse}/abschluss', [KasseController::class, 'abschliessen'])->name('buchhaltung.kassen.abschluss');
+        Route::delete('buchhaltung/kassen/{kasse}/abschluss', [KasseController::class, 'abschlussAufheben'])->name('buchhaltung.kassen.abschluss.aufheben');
         Route::post('buchhaltung/spesen', [SpesenController::class, 'store'])->name('buchhaltung.spesen.store');
         Route::post('buchhaltung/spesen/{spesenzugang}/link', [SpesenController::class, 'linkNeu'])->name('buchhaltung.spesen.link');
         Route::post('buchhaltung/spesen/{spesenzugang}/beenden', [SpesenController::class, 'beenden'])->name('buchhaltung.spesen.beenden');

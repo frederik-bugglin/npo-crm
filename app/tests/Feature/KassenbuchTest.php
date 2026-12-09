@@ -4,11 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\Rolle;
 use App\Models\Beitragsrechnung;
+use App\Models\Buchung;
 use App\Models\Geschaeftsjahr;
 use App\Models\Kasse;
+use App\Models\Kassenabschluss;
 use App\Models\Kontakt;
 use App\Models\Konto;
 use App\Models\Organisation;
+use App\Models\Spende;
 use App\Models\User;
 use App\Services\Buchhaltung\Journal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,5 +103,50 @@ class KassenbuchTest extends TestCase
         $kontakt = Kontakt::factory()->create();
         $this->actingAs($fremd)->post("/kontakte/{$kontakt->id}/spenden", ['betrag' => '40', 'datum' => '2026-06-01', 'zahlungsart' => 'bar', 'kasse' => $kasse->id])
             ->assertSessionHasErrors('kasse');
+    }
+
+    public function test_a_cash_count_books_the_difference_with_its_reason(): void
+    {
+        $this->travelTo('2026-06-10');
+        $kasse = Kasse::sole();
+        $this->post("/buchhaltung/kassen/{$kasse->id}/buchungen", ['art' => 'bezug', 'datum' => '2026-06-01', 'text' => 'Wechselgeld', 'betrag' => '100']);
+
+        // 2 x 50 = 100.00, matches.
+        $this->post("/buchhaltung/kassen/{$kasse->id}/kassensturz", ['stueck' => ['5000' => '2']])->assertSessionHasNoErrors();
+        // 1 x 50 + 4 x 10 + 3 x 2 + 1 x 0.50 = 96.50: short by 3.50, a reason is required.
+        $zaehlung = ['stueck' => ['5000' => '1', '1000' => '4', '200' => '3', '50' => '1']];
+        $this->post("/buchhaltung/kassen/{$kasse->id}/kassensturz", $zaehlung)->assertSessionHasErrors('begruendung');
+        $this->post("/buchhaltung/kassen/{$kasse->id}/kassensturz", $zaehlung + ['begruendung' => 'Wechselgeld falsch'])->assertSessionHasNoErrors();
+
+        $this->assertSame(9650, $this->saldo($kasse->konto));
+        $this->assertSame(350, $this->saldo(Konto::mitRolle('kassendifferenzen')));
+        $this->get("/buchhaltung/kassen/{$kasse->id}")->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('sollHeute', 9650)->has('stuerze', 2)->where('stuerze.0.differenz', '−3.50')->where('stuerze.1.differenz', null));
+    }
+
+    public function test_a_closed_cash_period_refuses_entries_reversals_and_rebookings_until_reopened(): void
+    {
+        $this->travelTo('2026-07-15');
+        $kasse = Kasse::sole();
+        $kontakt = Kontakt::factory()->create();
+        $this->post("/kontakte/{$kontakt->id}/spenden", ['betrag' => '40', 'datum' => '2026-06-20', 'zahlungsart' => 'bar'])->assertSessionHasNoErrors();
+
+        $this->post("/buchhaltung/kassen/{$kasse->id}/abschluss", ['bis' => '2026-06-30'])->assertSessionHasNoErrors();
+        $this->assertSame(4000, Kassenabschluss::sole()->bestand_rappen);
+        $this->post("/buchhaltung/kassen/{$kasse->id}/abschluss", ['bis' => '2026-06-15'])->assertSessionHasErrors('bis');
+
+        $this->post("/buchhaltung/kassen/{$kasse->id}/buchungen", ['art' => 'bezug', 'datum' => '2026-06-30', 'text' => 'Zu spät', 'betrag' => '10'])
+            ->assertSessionHasErrors('datum');
+        $this->post("/buchhaltung/kassen/{$kasse->id}/buchungen", ['art' => 'bezug', 'datum' => '2026-07-01', 'text' => 'Juli', 'betrag' => '10'])
+            ->assertSessionHasNoErrors();
+        $buchung = Buchung::where('quelle_type', (new Spende)->getMorphClass())->sole();
+        $this->post("/buchhaltung/buchungen/{$buchung->id}/storno")->assertSessionHas('fehler');
+        // Changing the donation does not rewrite the closed period.
+        $spende = Spende::sole();
+        $spende->update(['betrag_rappen' => 5000]);
+        $this->assertSame(1, Buchung::where('quelle_type', $spende->getMorphClass())->count());
+
+        $this->delete("/buchhaltung/kassen/{$kasse->id}/abschluss")->assertSessionHasNoErrors();
+        $this->post("/buchhaltung/buchungen/{$buchung->id}/storno")->assertSessionMissing('fehler');
     }
 }

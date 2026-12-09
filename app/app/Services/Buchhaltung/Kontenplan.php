@@ -37,6 +37,7 @@ final class Kontenplan
             ['6570', 'Informatik', 'aufwand', null],
             ['6600', 'Aufwand für Anlässe', 'aufwand', null],
             ['6800', 'Bank- und Zahlungsgebühren', 'aufwand', 'gebuehren'],
+            ['6890', 'Kassendifferenzen', 'aufwand', 'kassendifferenzen'],
         ];
     }
 }

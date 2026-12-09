@@ -35,6 +35,7 @@ class Konto extends Model
         'beitraege' => 'Mitgliederbeiträge',
         'spenden' => 'Spenden',
         'gebuehren' => 'Bank- und Zahlungsgebühren',
+        'kassendifferenzen' => 'Kassendifferenzen',
     ];
 
     protected function casts(): array

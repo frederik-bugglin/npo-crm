@@ -3,7 +3,7 @@ import { Auswahl, Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { betrag, datum } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -36,7 +36,169 @@ type Props = {
     kostenstellen: Record<string, string>;
     pflichtKonten: string[];
     heute: string;
+    sollHeute: number;
+    abgeschlossenBis: string | null;
+    stueckelung: number[];
+    stuerze: { id: number; datum: string; ist: string; differenz: string | null; begruendung: string | null }[];
+    abschluesse: { id: number; bis: string; bestand: string }[];
+    vorschlagBis: string;
 };
+
+// 2000 => «200», 50 => «0.50»: notes and francs without decimals, coins below a franc with.
+const wertText = (rappen: number) => (rappen >= 100 ? String(rappen / 100) : (rappen / 100).toFixed(2));
+
+function Kassensturz({ kasse, sollHeute, stueckelung, schliessen }: Props & { schliessen: () => void }) {
+    const { data, setData, post, processing, errors } = useForm({
+        stueck: Object.fromEntries(stueckelung.map((w) => [String(w), ''])) as Record<string, string>,
+        begruendung: '',
+    });
+    const ist = stueckelung.reduce((summe, w) => summe + w * (parseInt(data.stueck[String(w)] || '0', 10) || 0), 0);
+    const differenz = ist - sollHeute;
+    const feld = (w: number) => (
+        <Textfeld
+            key={w}
+            id={`stueck-${w}`}
+            label={`CHF ${wertText(w)}`}
+            inputMode="numeric"
+            wert={data.stueck[String(w)]}
+            setze={(v) => setData('stueck', { ...data.stueck, [String(w)]: v.replace(/[^0-9]/g, '') })}
+            fehler={errors[`stueck.${w}` as keyof typeof errors]}
+        />
+    );
+    const absenden = (e: FormEvent) => {
+        e.preventDefault();
+        post(`/buchhaltung/kassen/${kasse.id}/kassensturz`, { preserveScroll: true, onSuccess: schliessen });
+    };
+
+    return (
+        <section aria-labelledby="sturz" className="bg-card grid gap-4 border p-3">
+            <div className="grid gap-1">
+                <h2 id="sturz" className="titel-abschnitt">
+                    Kassensturz
+                </h2>
+                <p className="text-muted-foreground text-sm">Bargeld zählen und pro Note und Münze die Anzahl eintragen. Gezählt wird für heute.</p>
+            </div>
+            <FehlerUebersicht fehler={errors} />
+            <form onSubmit={absenden} noValidate className="grid gap-4">
+                <fieldset className="grid gap-2">
+                    <legend className="mb-1.5 text-sm font-medium">Noten</legend>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{stueckelung.filter((w) => w >= 1000).map(feld)}</div>
+                </fieldset>
+                <fieldset className="grid gap-2">
+                    <legend className="mb-1.5 text-sm font-medium">Münzen</legend>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{stueckelung.filter((w) => w < 1000).map(feld)}</div>
+                </fieldset>
+                <dl className="grid max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t pt-3 text-sm" aria-live="polite">
+                    <dt>Gezählt</dt>
+                    <dd className="text-right tabular-nums">{betrag(ist / 100)}</dd>
+                    <dt>Laut Kassenbuch</dt>
+                    <dd className="text-right tabular-nums">{betrag(sollHeute / 100)}</dd>
+                    <dt className="font-medium">Differenz</dt>
+                    <dd className="text-right font-medium tabular-nums">
+                        {differenz === 0 ? 'keine' : `${differenz > 0 ? '+' : '−'}${betrag(Math.abs(differenz) / 100)}`}
+                    </dd>
+                </dl>
+                {differenz !== 0 && (
+                    <Textfeld
+                        id="begruendung"
+                        label="Begründung der Differenz"
+                        pflicht
+                        hinweis="Die Differenz wird auf das Konto Kassendifferenzen gebucht."
+                        wert={data.begruendung}
+                        setze={(w) => setData('begruendung', w)}
+                        fehler={errors.begruendung}
+                    />
+                )}
+                <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={processing}>
+                        Kassensturz speichern
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={schliessen}>
+                        Abbrechen
+                    </Button>
+                </div>
+            </form>
+        </section>
+    );
+}
+
+function Abschluesse({ kasse, abschluesse, stuerze, vorschlagBis, darf }: Props & { darf: boolean }) {
+    const { data, setData, post, processing, errors } = useForm({ bis: vorschlagBis });
+
+    const abschliessen = (e: FormEvent) => {
+        e.preventDefault();
+        post(`/buchhaltung/kassen/${kasse.id}/abschluss`, { preserveScroll: true });
+    };
+
+    return (
+        <section aria-labelledby="abschluss" className="grid gap-4 border-t pt-4">
+            <h2 id="abschluss" className="titel-abschnitt">
+                Kassensturz und Abschluss
+            </h2>
+            <div className="grid gap-6 sm:grid-cols-2">
+                <div className="grid content-start gap-2">
+                    <h3 className="text-sm font-medium">Letzte Kassenstürze</h3>
+                    {stuerze.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">Noch keiner.</p>
+                    ) : (
+                        <ul className="grid gap-1 text-sm">
+                            {stuerze.map((s) => (
+                                <li key={s.id}>
+                                    {datum(s.datum)}: CHF <span className="tabular-nums">{s.ist}</span>,{' '}
+                                    {s.differenz ? `Differenz ${s.differenz} (${s.begruendung})` : 'stimmt'}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+                <div className="grid content-start gap-2">
+                    <h3 className="text-sm font-medium">Abgeschlossene Perioden</h3>
+                    {abschluesse.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">
+                            Noch keine. Nach dem Abschluss lässt sich bis zu diesem Datum nichts mehr ändern.
+                        </p>
+                    ) : (
+                        <ul className="grid gap-1 text-sm">
+                            {abschluesse.map((a) => (
+                                <li key={a.id}>
+                                    bis {datum(a.bis)}: Bestand CHF <span className="tabular-nums">{a.bestand}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            </div>
+            {darf && (
+                <form onSubmit={abschliessen} noValidate className="grid max-w-md gap-3">
+                    <Textfeld
+                        id="bis"
+                        label="Abschliessen per"
+                        typ="date"
+                        pflicht
+                        hinweis="Monatsende oder Ende des Geschäftsjahres. Am besten nach einem Kassensturz."
+                        wert={data.bis}
+                        setze={(w) => setData('bis', w)}
+                        fehler={errors.bis}
+                    />
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <Button type="submit" variant="outline" disabled={processing}>
+                            Periode abschliessen
+                        </Button>
+                        {abschluesse.length > 0 && (
+                            <button
+                                type="button"
+                                className="text-muted-foreground text-sm underline-offset-4 hover:underline"
+                                onClick={() => router.delete(`/buchhaltung/kassen/${kasse.id}/abschluss`, { preserveScroll: true })}
+                            >
+                                Letzten Abschluss aufheben
+                            </button>
+                        )}
+                    </div>
+                </form>
+            )}
+        </section>
+    );
+}
 
 function Erfassen({ kasse, arten, ertrag, aufwand, kostenstellen, pflichtKonten, heute, schliessen }: Props & { schliessen: () => void }) {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -177,7 +339,8 @@ function Erfassen({ kasse, arten, ertrag, aufwand, kostenstellen, pflichtKonten,
 export default function Kasse(props: Props) {
     const { kasse, jahr, jahre, offen, eroeffnung, bestand, bewegungen } = props;
     const { auth } = usePage<SharedData>().props;
-    const [erfassen, setErfassen] = useState(false);
+    const [offenesFormular, setOffenesFormular] = useState<'erfassen' | 'sturz' | null>(null);
+    const darf = !!auth.darf?.bearbeiten;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Buchhaltung', href: '/buchhaltung' },
         { title: 'Kassenbuch', href: '/buchhaltung/kassen' },
@@ -217,12 +380,17 @@ export default function Kasse(props: Props) {
                     Bestand CHF <span className="font-semibold tabular-nums">{bestand}</span>
                     <span className="text-muted-foreground text-sm"> (Anfang des Jahres CHF {eroeffnung})</span>
                 </p>
-                {auth.darf?.bearbeiten && offen && !erfassen && (
-                    <div>
-                        <Button onClick={() => setErfassen(true)}>Einnahme, Ausgabe oder Bank erfassen</Button>
+                {props.abgeschlossenBis && <p className="text-muted-foreground -mt-3 text-sm">Abgeschlossen bis {datum(props.abgeschlossenBis)}.</p>}
+                {darf && offen && offenesFormular === null && (
+                    <div className="flex flex-wrap gap-2">
+                        <Button onClick={() => setOffenesFormular('erfassen')}>Buchung erfassen</Button>
+                        <Button variant="outline" onClick={() => setOffenesFormular('sturz')}>
+                            Kassensturz
+                        </Button>
                     </div>
                 )}
-                {erfassen && <Erfassen {...props} schliessen={() => setErfassen(false)} />}
+                {offenesFormular === 'erfassen' && <Erfassen {...props} schliessen={() => setOffenesFormular(null)} />}
+                {offenesFormular === 'sturz' && <Kassensturz {...props} schliessen={() => setOffenesFormular(null)} />}
                 <div className="w-full max-w-full min-w-0 overflow-x-auto border" role="region" aria-label={`Bewegungen ${kasse.name}`} tabIndex={0}>
                     <table className="w-full min-w-[38rem] text-sm">
                         <thead className="border-b text-xs tracking-wider uppercase">
@@ -279,6 +447,7 @@ export default function Kasse(props: Props) {
                         </tbody>
                     </table>
                 </div>
+                <Abschluesse {...props} darf={darf} />
             </div>
         </AppLayout>
     );

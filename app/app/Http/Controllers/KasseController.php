@@ -6,6 +6,8 @@ use App\Models\Beleg;
 use App\Models\Buchungszeile;
 use App\Models\Geschaeftsjahr;
 use App\Models\Kasse;
+use App\Models\Kassenabschluss;
+use App\Models\Kassensturz;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
 use App\Services\Buchhaltung\Buchhaltung;
@@ -15,6 +17,7 @@ use App\Support\Betrag;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -113,6 +116,112 @@ class KasseController extends Controller
                 ->mapWithKeys(fn (Kostenstelle $k) => [(string) $k->id => $k->bezeichnung()]),
             'pflichtKonten' => $konten->where('kostenstelle_pflicht', true)->pluck('id')->map(fn ($id) => (string) $id)->values(),
             'heute' => today()->toDateString(),
+            'sollHeute' => $this->bestandAm($kasse, today()),
+            'abgeschlossenBis' => Kassenabschluss::where('kasse_id', $kasse->id)->max('bis'),
+            'stueckelung' => Kassensturz::STUECKELUNG,
+            'stuerze' => Kassensturz::where('kasse_id', $kasse->id)->orderByDesc('datum')->orderByDesc('id')->limit(5)->get()->map(fn (Kassensturz $s) => [
+                'id' => $s->id,
+                'datum' => $s->datum->toDateString(),
+                'ist' => Betrag::formatiere($s->ist_rappen),
+                'differenz' => $s->differenzRappen() === 0 ? null : ($s->differenzRappen() > 0 ? '+' : '−').Betrag::formatiere(abs($s->differenzRappen())),
+                'begruendung' => $s->begruendung,
+            ]),
+            'abschluesse' => Kassenabschluss::where('kasse_id', $kasse->id)->orderByDesc('bis')->limit(12)->get()->map(fn (Kassenabschluss $a) => [
+                'id' => $a->id,
+                'bis' => $a->bis->toDateString(),
+                'bestand' => Betrag::formatiere($a->bestand_rappen),
+            ]),
+            'vorschlagBis' => today()->startOfMonth()->subDay()->toDateString(),
+        ]);
+    }
+
+    /** Count the cash: the counted amount is compared with the booked balance, a difference is booked with its reason. */
+    public function kassensturz(Request $request, Kasse $kasse): RedirectResponse
+    {
+        abort_unless(Buchhaltung::istEingerichtet() && $kasse->aktiv, 404);
+        $d = $request->validate([
+            'stueck' => ['required', 'array'],
+            'stueck.*' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'begruendung' => ['nullable', 'string', 'max:200'],
+        ], ['stueck.*.integer' => 'Bitte nur ganze Stückzahlen eingeben.', 'stueck.*.min' => 'Bitte nur ganze Stückzahlen eingeben.']);
+        $zaehlung = [];
+        foreach (Kassensturz::STUECKELUNG as $wert) {
+            if ($n = (int) ($d['stueck'][$wert] ?? 0)) {
+                $zaehlung[(string) $wert] = $n;
+            }
+        }
+        $ist = array_sum(array_map(fn ($wert, $n) => (int) $wert * $n, array_keys($zaehlung), $zaehlung));
+        $soll = $this->bestandAm($kasse, today());
+        $differenz = $ist - $soll;
+        if ($differenz !== 0 && trim($d['begruendung'] ?? '') === '') {
+            throw ValidationException::withMessages(['begruendung' => 'Bei einer Differenz bitte kurz begründen, z.B. «Wechselgeld falsch herausgegeben».']);
+        }
+
+        DB::transaction(function () use ($kasse, $zaehlung, $ist, $soll, $differenz, $d, $request) {
+            $buchung = null;
+            if ($differenz !== 0) {
+                $konto = $this->kassendifferenzen();
+                $betrag = abs($differenz);
+                $zeilen = $differenz > 0
+                    ? [['konto' => $kasse->konto, 'soll' => $betrag], ['konto' => $konto, 'haben' => $betrag]]
+                    : [['konto' => $konto, 'soll' => $betrag], ['konto' => $kasse->konto, 'haben' => $betrag]];
+                try {
+                    $buchung = $this->journal->buche(today(), "Kassendifferenz {$kasse->name}: ".trim($d['begruendung']), $zeilen);
+                } catch (BuchungAbgelehnt $e) {
+                    throw ValidationException::withMessages(['begruendung' => $e->getMessage()]);
+                }
+            }
+            Kassensturz::create([
+                'kasse_id' => $kasse->id, 'datum' => today(), 'zaehlung' => $zaehlung, 'ist_rappen' => $ist, 'soll_rappen' => $soll,
+                'begruendung' => $differenz !== 0 ? trim($d['begruendung']) : null, 'buchung_id' => $buchung?->id, 'erfasst_von' => $request->user()->id,
+            ]);
+        });
+
+        return back()->with('status', $differenz === 0
+            ? 'Kassensturz gespeichert: Die Kasse stimmt.'
+            : 'Kassensturz gespeichert, Differenz von CHF '.Betrag::formatiere(abs($differenz)).' gebucht.');
+    }
+
+    /** Close the cash box up to a date: the balance is fixed and entries on or before it are refused. */
+    public function abschliessen(Request $request, Kasse $kasse): RedirectResponse
+    {
+        abort_unless(Buchhaltung::istEingerichtet(), 404);
+        $letzter = Kassenabschluss::where('kasse_id', $kasse->id)->max('bis');
+        $d = $request->validate(['bis' => array_filter(['required', 'date', 'before_or_equal:today', $letzter ? 'after:'.$letzter : null])], [
+            'bis.before_or_equal' => 'Abschliessen lässt sich nur, was schon vorbei ist.',
+            'bis.after' => 'Die Kasse ist bis zu diesem Datum schon abgeschlossen.',
+        ], ['bis' => 'Abschluss per']);
+        $bis = CarbonImmutable::parse($d['bis']);
+        if (! $this->buchhaltung->jahrFuer($bis)) {
+            throw ValidationException::withMessages(['bis' => 'Das Datum liegt vor dem ersten Geschäftsjahr der Buchhaltung.']);
+        }
+        $a = Kassenabschluss::create(['kasse_id' => $kasse->id, 'bis' => $bis, 'bestand_rappen' => $this->bestandAm($kasse, $bis), 'erfasst_von' => $request->user()->id]);
+
+        return back()->with('status', "{$kasse->name} abgeschlossen per {$bis->format('d.m.Y')}, Bestand CHF ".Betrag::formatiere($a->bestand_rappen).'.');
+    }
+
+    /** Reopen the latest closing, e.g. to correct a forgotten receipt. Earlier closings stay. */
+    public function abschlussAufheben(Kasse $kasse): RedirectResponse
+    {
+        $a = Kassenabschluss::where('kasse_id', $kasse->id)->orderByDesc('bis')->firstOrFail();
+        $a->delete();
+
+        return back()->with('status', 'Abschluss per '.$a->bis->format('d.m.Y').' aufgehoben.');
+    }
+
+    private function bestandAm(Kasse $kasse, \DateTimeInterface $datum): int
+    {
+        $jahr = $this->buchhaltung->jahrFuer($datum);
+
+        return $jahr ? $this->journal->saldo($kasse->konto, $jahr, $datum) : 0;
+    }
+
+    /** The account for cash differences; books set up before it existed get it on first use. */
+    private function kassendifferenzen(): Konto
+    {
+        return Konto::mitRolle('kassendifferenzen') ?? Konto::create([
+            'nummer' => Konto::where('nummer', '6890')->exists() ? '6891' : '6890',
+            'name' => 'Kassendifferenzen', 'art' => 'aufwand', 'rolle' => 'kassendifferenzen',
         ]);
     }
 

@@ -6,6 +6,7 @@ use App\Models\Buchung;
 use App\Models\Buchungszeile;
 use App\Models\Eroeffnungssaldo;
 use App\Models\Geschaeftsjahr;
+use App\Models\Kassenabschluss;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
 use Carbon\CarbonImmutable;
@@ -47,6 +48,9 @@ class Journal
             $jahr = Geschaeftsjahr::whereKey($jahr->id)->lockForUpdate()->first();
             if ($jahr->istAbgeschlossen()) {
                 throw new BuchungAbgelehnt("Das Geschäftsjahr {$jahr->bezeichnung()} ist abgeschlossen.");
+            }
+            if ($grund = Kassenabschluss::sperre(array_map(fn ($z) => $z['konto']->id, $zeilen), $datum)) {
+                throw new BuchungAbgelehnt($grund);
             }
             $buchung = Buchung::create([
                 'geschaeftsjahr_id' => $jahr->id,

@@ -9,6 +9,7 @@ use App\Models\Buchung;
 use App\Models\Eingangsrechnung;
 use App\Models\Guthaben;
 use App\Models\Kasse;
+use App\Models\Kassenabschluss;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
 use App\Models\OnlineSpende;
@@ -153,6 +154,13 @@ class Verbuchung
             if (! $jahr || $jahr->istAbgeschlossen()) {
                 return 'uebersprungen';
             }
+        }
+        // Nor a closed cash period.
+        if ($aktuell && Kassenabschluss::sperre($aktuell->zeilen->pluck('konto_id')->all(), $aktuell->datum)) {
+            return 'uebersprungen';
+        }
+        if ($zeilen !== [] && Kassenabschluss::sperre(array_map(fn ($z) => $z['konto']->id, $zeilen), $datum)) {
+            return 'uebersprungen';
         }
 
         DB::transaction(function () use ($aktuell, $quelle, $datum, $text, $zeilen) {
