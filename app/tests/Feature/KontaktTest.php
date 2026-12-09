@@ -63,6 +63,10 @@ class KontaktTest extends TestCase
         $this->get('/kontakte?mitgliedschaft=keine')->assertInertia(fn (AssertableInertia $page) => $page->where('kontakte.total', 1)->where('kontakte.data.0.name', 'Bergstiftung'));
         $this->get('/kontakte?typ=organisation')->assertInertia(fn (AssertableInertia $page) => $page->where('kontakte.total', 1));
         $this->get('/kontakte?q=berg')->assertInertia(fn (AssertableInertia $page) => $page->where('kontakte.total', 1));
+        // The contact number from the contact page finds exactly that contact.
+        $berg = Kontakt::where('firma', 'Bergstiftung')->sole();
+        $this->get("/kontakte?q={$berg->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('kontakte.total', 1)->where('kontakte.data.0.name', 'Bergstiftung'));
+        $this->get("/kontakte/{$berg->id}/edit")->assertInertia(fn (AssertableInertia $page) => $page->where('kontakt.id', $berg->id));
     }
 
     public function test_list_shows_the_latest_payment(): void

@@ -167,10 +167,15 @@ export default function KontaktFormular({
             <div className="seite gap-abstand-m flex flex-col">
                 <div className="grid gap-3">
                     <h1 className="titel-seite">{titel}</h1>
-                    {!neu && kontakt.erfasst && (
+                    {!neu && (
                         <p className="text-muted-foreground text-sm tabular-nums">
-                            Erfasst am {String(kontakt.erfasst)}
-                            {kontakt.erfasstVon ? ` von ${kontakt.erfasstVon}` : ''}
+                            Kontakt-Nr. {String(kontakt.id)}
+                            {kontakt.erfasst && (
+                                <>
+                                    {' · '}Erfasst am {String(kontakt.erfasst)}
+                                    {kontakt.erfasstVon ? ` von ${kontakt.erfasstVon}` : ''}
+                                </>
+                            )}
                             {kontakt.geaendert && (
                                 <>
                                     {' · '}Geändert am {String(kontakt.geaendert)}

@@ -136,7 +136,9 @@ class Kontakt extends Model
             ->orWhere('nachname', 'like', "%{$suche}%")
             ->orWhere('firma', 'like', "%{$suche}%")
             ->orWhere('email', 'like', "%{$suche}%")
-            ->orWhere('ort', 'like', "%{$suche}%"));
+            ->orWhere('ort', 'like', "%{$suche}%")
+            // The contact number shown on the contact page.
+            ->when(ctype_digit(trim($suche)), fn ($w) => $w->orWhere('id', (int) trim($suche))));
     }
 
     public function haushalt(): BelongsTo
