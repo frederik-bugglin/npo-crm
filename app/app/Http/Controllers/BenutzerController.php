@@ -56,6 +56,7 @@ class BenutzerController extends Controller
             'password' => Hash::make(Str::random(40)),
             'organisation_id' => $request->user()->organisation_id,
         ]);
+        $user->neueEinladungsMarke();
         $user->forceFill(['email_verified_at' => now()])->save();
         Protokoll::schreibe('erstellt', $user, ['rolle' => [null, $user->rolle->bezeichnung()]]);
 
@@ -84,6 +85,7 @@ class BenutzerController extends Controller
         if ($user->istAdministration()) {
             $this->nichtLetzteAdministration($user);
         }
+        $user->neueEinladungsMarke();
         $user->forceFill(['gesperrt_am' => now(), 'remember_token' => Str::random(60)])->save();
         Protokoll::schreibe('gesperrt', $user, []);
 
@@ -99,14 +101,21 @@ class BenutzerController extends Controller
         return back()->with('status', "Zugang für {$user->name} wieder offen.");
     }
 
-    /** Also the way back for someone who forgot the password and has no working e-mail. */
+    /**
+     * Only for people who have not set a password yet. For everyone else a link would let the
+     * administration take over the account, e.g. to give both releases of a payment alone.
+     */
     public function linkNeu(Request $request, User $user): RedirectResponse
     {
         $this->pruefe($request, $user);
         abort_if($user->gesperrt_am !== null, 422, 'Entsperre den Zugang zuerst.');
+        abort_if($user->einladung_angenommen_am !== null, 422, 'Wer schon ein Passwort hat, setzt es über «Passwort vergessen» auf der Anmeldeseite neu.');
+        $user->neueEinladungsMarke();
+        $user->save();
+        Protokoll::schreibe('Link ausgestellt', $user, []);
 
         return back()->with(['einladung' => $this->link($user), 'einladung_fuer' => $user->name])
-            ->with('status', "Neuer Link für {$user->name}. Er gilt sieben Tage und nur einmal.");
+            ->with('status', "Neuer Link für {$user->name}. Er gilt sieben Tage und nur einmal, frühere Links gelten nicht mehr.");
     }
 
     public function einladung(Request $request, User $user): Response
@@ -128,6 +137,7 @@ class BenutzerController extends Controller
         $request->validate(['password' => ['required', 'confirmed', Password::defaults()]]);
 
         $user->forceFill(['password' => Hash::make($request->string('password')), 'einladung_angenommen_am' => $user->einladung_angenommen_am ?? now()])->save();
+        Protokoll::schreibe('Einladung angenommen', $user, []);
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
 

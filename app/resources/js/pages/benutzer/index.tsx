@@ -68,9 +68,9 @@ function Zeile({ b, rollen }: { b: Benutzer; rollen: Record<string, string> }) {
                         optionen={rollen}
                         className="w-48"
                     />
-                    {b.stand !== 'gesperrt' && (
+                    {b.stand === 'eingeladen' && (
                         <button type="button" className={leise} onClick={() => router.post(`/benutzer/${b.id}/link`, {}, { preserveScroll: true })}>
-                            {b.stand === 'eingeladen' ? 'Neuer Einladungslink' : 'Link zum Passwort setzen'}
+                            Neuer Einladungslink
                         </button>
                     )}
                     <button

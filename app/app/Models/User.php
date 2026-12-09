@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -83,10 +84,15 @@ class User extends Authenticatable
         return $this->istRevision() && ($this->gueltig_bis === null || today()->gt($this->gueltig_bis));
     }
 
-    /** Changes with every new password, so an invitation link works only once. */
+    /** Changes with every new password and every new link or lock, so a link works only once and can be revoked. */
     public function einladungsMarke(): string
     {
-        return substr(hash('sha256', (string) $this->password), 0, 16);
+        return substr(hash('sha256', $this->password.'|'.$this->einladung_nonce), 0, 16);
+    }
+
+    public function neueEinladungsMarke(): void
+    {
+        $this->forceFill(['einladung_nonce' => Str::random(32)]);
     }
 
     public function protokollBezeichnung(): string

@@ -74,6 +74,22 @@ class BenutzerTest extends TestCase
         $this->assertSame(Rolle::Administration, $this->admin->fresh()->rolle);
     }
 
+    public function test_links_are_only_for_invited_people_and_a_lock_or_new_link_revokes_older_ones(): void
+    {
+        [$kim, $alt] = $this->neu();
+        $this->post("/benutzer/{$kim->id}/link")->assertSessionHasNoErrors();
+        $neu = session('einladung');
+        $this->post("/benutzer/{$kim->id}/sperren");
+        $this->post("/benutzer/{$kim->id}/entsperren");
+
+        auth()->logout();
+        $this->get($alt)->assertForbidden();
+        $this->get($neu)->assertForbidden();
+
+        $aktiv = User::factory()->create(['organisation_id' => $this->admin->organisation_id, 'rolle' => Rolle::Kasse, 'einladung_angenommen_am' => now()]);
+        $this->actingAs($this->admin)->post("/benutzer/{$aktiv->id}/link")->assertStatus(422);
+    }
+
     public function test_a_locked_person_is_signed_out_and_cannot_log_in(): void
     {
         $kim = User::factory()->create(['organisation_id' => $this->admin->organisation_id, 'rolle' => Rolle::Kasse, 'password' => 'ein-langes-passwort']);
