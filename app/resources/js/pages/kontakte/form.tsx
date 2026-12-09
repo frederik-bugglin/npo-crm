@@ -163,7 +163,7 @@ export default function KontaktFormular({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={titel} />
-            <div className="seite flex flex-col gap-6">
+            <div className="seite gap-abstand-m flex flex-col">
                 <div className="grid gap-3">
                     <h1 className="titel-seite">{titel}</h1>
                     {!neu && kontakt.erfasst && (
@@ -183,15 +183,14 @@ export default function KontaktFormular({
                             Anonymisiert am {datum(String(kontakt.anonymisiert))}. Beträge bleiben für die Buchhaltung erhalten.
                         </p>
                     )}
+                    <p className="text-muted-foreground text-sm">Mit * markierte Felder sind Pflichtfelder.</p>
                     <Meldung />
                     <FehlerUebersicht fehler={errors} />
                 </div>
 
-                <form onSubmit={absenden} noValidate className="grid gap-8">
+                <form onSubmit={absenden} noValidate className="gap-abstand-l grid">
                     {/* Read-only role: same form, fields locked. */}
-                    <fieldset disabled={!darfBearbeiten} className="grid gap-8">
-                        <p className="text-muted-foreground text-sm">Mit * markierte Felder sind Pflichtfelder.</p>
-
+                    <fieldset disabled={!darfBearbeiten} className="gap-abstand-l grid">
                         <Gruppe titel="Name">
                             <div className="col-span-full">
                                 <Auswahl label="Art" {...feld('typ')} optionen={optionen.typen} pflicht className="sm:max-w-xs" />
@@ -348,7 +347,7 @@ export default function KontaktFormular({
                             kassen={optionen.kassen}
                             darfBearbeiten={darfBearbeiten}
                         />
-                        <section className="grid gap-2 border-t pt-6" aria-labelledby="dokumente">
+                        <section className="pt-abstand-m grid gap-2 border-t" aria-labelledby="dokumente">
                             <h2 id="dokumente" className="titel-abschnitt">
                                 Dokumente
                             </h2>
@@ -374,7 +373,7 @@ export default function KontaktFormular({
                 )}
 
                 {!neu && darfBearbeiten && (
-                    <section aria-labelledby="datenschutz-titel" className="grid gap-2 border-t pt-6">
+                    <section aria-labelledby="datenschutz-titel" className="pt-abstand-m grid gap-2 border-t">
                         <h2 id="datenschutz-titel" className="titel-abschnitt">
                             Auskunft
                         </h2>
@@ -417,7 +416,7 @@ export default function KontaktFormular({
 function Bereich({ titel, children, aktion }: { titel: string; children: ReactNode; aktion?: ReactNode }) {
     const id = titel.toLowerCase().replace(/\W+/g, '-');
     return (
-        <section aria-labelledby={id} className="grid gap-3 border-t pt-6">
+        <section aria-labelledby={id} className="pt-abstand-m grid gap-3 border-t">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id={id} className="titel-abschnitt">
                     {titel}

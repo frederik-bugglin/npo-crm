@@ -17,7 +17,7 @@ const SelectTrigger = React.forwardRef<
     <SelectPrimitive.Trigger
         ref={ref}
         className={cn(
-            'flex h-10 w-full min-w-0 items-center justify-between gap-2 border-0 border-b border-input bg-transparent px-0 py-1 text-left text-base transition-[border-color,background-color,box-shadow] placeholder:text-muted-foreground focus:outline-hidden focus-visible:border-card focus-visible:bg-card focus-visible:shadow-[-0.5rem_0_0_0_var(--card),0.5rem_0_0_0_var(--card),0_2px_0_0_var(--foreground),-0.5rem_2px_0_0_var(--foreground),0.5rem_2px_0_0_var(--foreground)] data-[state=open]:bg-card data-[state=open]:shadow-[-0.5rem_0_0_0_var(--card),0.5rem_0_0_0_var(--card)] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm [&>span]:line-clamp-1',
+            'flex h-10 w-full min-w-0 items-center justify-between gap-2 border-0 border-b border-input bg-transparent px-0 py-1 text-left text-base transition-[border-color,background-color,box-shadow] placeholder:text-muted-foreground focus:outline-hidden focus-visible:border-card focus-visible:bg-card focus-visible:shadow-[-0.5rem_0_0_0_var(--card),0.5rem_0_0_0_var(--card),0_2px_0_0_var(--foreground),-0.5rem_2px_0_0_var(--foreground),0.5rem_2px_0_0_var(--foreground)] data-[state=open]:bg-card data-[state=open]:shadow-[-0.5rem_0_0_0_var(--card),0.5rem_0_0_0_var(--card)] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
             className,
         )}
         {...props}

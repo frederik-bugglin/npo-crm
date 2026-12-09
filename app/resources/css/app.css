@@ -49,24 +49,20 @@
     &[aria-invalid='true'] {
         border-bottom-color: var(--destructive);
     }
-    @media (width >= 48rem) {
-        font-size: 0.875rem;
-    }
 }
 
+/* Titles grow fluidly from a 320px to a 1440px window (Utopia method); the preset sizes are the floor.
+   Body text, fields and tables stay fixed so data keeps its density and iOS does not zoom into fields. */
 @utility titel-seite {
-    font-size: 1.5rem;
+    font-size: clamp(1.5rem, 1.3571rem + 0.7143vw, 2rem); /* 24 → 32 */
     line-height: 1.2;
     font-weight: 600;
     letter-spacing: -0.02em;
     text-wrap: balance;
-    @media (width >= 40rem) {
-        font-size: 1.875rem;
-    }
 }
 
 @utility titel-abschnitt {
-    font-size: 1rem;
+    font-size: clamp(1rem, 0.9643rem + 0.1786vw, 1.125rem); /* 16 → 18 */
     line-height: 1.3;
     font-weight: 600;
     letter-spacing: 0.08em;
@@ -114,8 +110,14 @@
     --font-sans:
         'Figtree Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Page margin: 1rem on phones, growing with the window to 2rem. */
-    --spacing-rand: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+    /*
+     * Fluid layout spacing (Utopia method): linear from a 320px to a 1440px window, clamped at both ends.
+     * Viewport units on purpose: the same window gives the same spacing on every page, whatever its frame.
+     * Spacing inside controls, fields and cards stays on the fixed 4px scale.
+     */
+    --spacing-rand: clamp(1rem, 0.7143rem + 1.4286vw, 2rem); /* 16 → 32: page margin */
+    --spacing-abstand-m: clamp(1.5rem, 1.3571rem + 0.7143vw, 2rem); /* 24 → 32: between blocks of a page */
+    --spacing-abstand-l: clamp(2rem, 1.7143rem + 1.4286vw, 3rem); /* 32 → 48: between groups and sections */
 
     --radius-lg: var(--radius);
     --radius-md: max(0px, calc(var(--radius) - 2px));

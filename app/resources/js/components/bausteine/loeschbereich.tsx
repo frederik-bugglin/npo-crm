@@ -30,7 +30,7 @@ export function Loeschbereich({ bezeichnung, art, url, hinweis, anonymisieren = 
     const [laeuft, setLaeuft] = useState(false);
 
     return (
-        <section aria-labelledby="loeschen-titel" className="mt-10 border-t pt-6">
+        <section aria-labelledby="loeschen-titel" className="pt-abstand-m mt-10 border-t">
             <h2 id="loeschen-titel" className="titel-gruppe">
                 {art} {verb}
             </h2>

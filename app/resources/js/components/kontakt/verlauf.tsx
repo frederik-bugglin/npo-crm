@@ -57,7 +57,7 @@ export function VerlaufBereich({
     };
 
     return (
-        <section aria-labelledby="verlauf-titel" className="grid gap-3 border-t pt-6">
+        <section aria-labelledby="verlauf-titel" className="pt-abstand-m grid gap-3 border-t">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="verlauf-titel" className="titel-abschnitt">
                     Verlauf
