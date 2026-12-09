@@ -158,6 +158,18 @@ export default function KontaktFormular({
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-3">
                     <h1 className="titel-seite">{titel}</h1>
+                    {!neu && kontakt.erfasst && (
+                        <p className="text-muted-foreground text-sm tabular-nums">
+                            Erfasst am {String(kontakt.erfasst)}
+                            {kontakt.erfasstVon ? ` von ${kontakt.erfasstVon}` : ''}
+                            {kontakt.geaendert && (
+                                <>
+                                    {' · '}Geändert am {String(kontakt.geaendert)}
+                                    {kontakt.geaendertVon ? ` von ${kontakt.geaendertVon}` : ''}
+                                </>
+                            )}
+                        </p>
+                    )}
                     {kontakt.anonymisiert && (
                         <p className="text-muted-foreground text-sm">
                             Anonymisiert am {datum(String(kontakt.anonymisiert))}. Beträge bleiben für die Buchhaltung erhalten.

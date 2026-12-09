@@ -17,6 +17,8 @@ type Kontakt = {
     seit: string | null;
     letzte_zahlung: { datum: string; betrag: string } | null;
     kategorien: string[];
+    erfasst: string | null;
+    geaendert: string | null;
 };
 
 type Props = {
@@ -83,6 +85,8 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
             inhalt: (k) => [[k.plz, k.ort].filter(Boolean).join(' '), k.land !== 'CH' ? optionen.laender[k.land] : null].filter(Boolean).join(', '),
         },
         { key: 'seit', titel: 'Mitglied seit', karte: 'detail', inhalt: (k) => datum(k.seit) },
+        { key: 'erfasst', titel: 'Erfasst', sortierung: 'datum', karte: 'aus', inhalt: (k) => datum(k.erfasst) },
+        { key: 'geaendert', titel: 'Geändert', sortierung: 'datum', karte: 'aus', inhalt: (k) => datum(k.geaendert) },
         {
             key: 'letzte_zahlung',
             titel: 'Letzte Zahlung',

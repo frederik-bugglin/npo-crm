@@ -285,4 +285,24 @@ class KontaktTest extends TestCase
         $this->assertSame([$a->id, $ra->id], [$rb->fresh()->kontakt_id, $rb->fresh()->ersetzt_durch_id]);
         $this->assertSame(1, Bescheinigung::gueltig()->where('kontakt_id', $a->id)->count());
     }
+
+    public function test_contact_shows_when_and_by_whom_it_was_created_and_changed_and_the_list_sorts_by_it(): void
+    {
+        $this->travelTo('2026-03-01 10:00');
+        $this->post('/kontakte', $this->person(['nachname' => 'Alt']));
+        $this->travelTo('2026-05-01 10:00');
+        $this->post('/kontakte', $this->person(['nachname' => 'Neu']));
+        $alt = Kontakt::where('nachname', 'Alt')->sole();
+
+        $this->get("/kontakte/{$alt->id}/edit")->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('kontakt.erfasst', '01.03.2026')->where('kontakt.erfasstVon', auth()->user()->name)->where('kontakt.geaendert', null));
+
+        $this->travelTo('2026-06-02 14:30');
+        $this->put("/kontakte/{$alt->id}", $this->person(['nachname' => 'Alt', 'ort' => 'Bern']))->assertSessionHasNoErrors();
+        $this->get("/kontakte/{$alt->id}/edit")->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('kontakt.geaendert', '02.06.2026, 14:30')->where('kontakt.geaendertVon', auth()->user()->name));
+
+        $this->get('/kontakte?sort=erfasst&dir=desc')->assertInertia(fn (AssertableInertia $p) => $p->where('kontakte.data.0.name', 'Neu Anna'));
+        $this->get('/kontakte?sort=geaendert&dir=desc')->assertInertia(fn (AssertableInertia $p) => $p->where('kontakte.data.0.name', 'Alt Anna'));
+    }
 }

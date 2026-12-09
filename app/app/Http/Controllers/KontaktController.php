@@ -11,6 +11,7 @@ use App\Models\Kontakt;
 use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
 use App\Models\Organisation;
+use App\Models\Protokoll;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Rules\Postleitzahl;
@@ -53,7 +54,7 @@ class KontaktController extends Controller
 
     public function index(Request $request): Response
     {
-        $sort = in_array($request->query('sort'), ['name', 'ort'], true) ? $request->query('sort') : 'name';
+        $sort = in_array($request->query('sort'), ['name', 'ort', 'erfasst', 'geaendert'], true) ? $request->query('sort') : 'name';
         $dir = $request->query('dir') === 'desc' ? 'desc' : 'asc';
         $proSeite = in_array((int) $request->query('pro_seite'), [10, 25, 50], true) ? (int) $request->query('pro_seite') : 25;
         $heute = today();
@@ -67,9 +68,10 @@ class KontaktController extends Controller
             ->when($typ === 'keine', fn ($q) => $q->whereDoesntHave('mitgliedschaften', fn ($m) => $m->aktivAm($heute)))
             ->when($typ && $typ !== 'keine', fn ($q) => $q->whereHas('mitgliedschaften', fn ($m) => $m->aktivAm($heute)->where('mitgliedschaftstyp_id', $typ)))
             ->with(['kategorien:id,name', 'mitgliedschaften' => fn ($m) => $m->aktivAm($heute)->with('typ:id,name')])
-            ->when($sort === 'name',
-                fn ($q) => $q->orderByRaw("COALESCE(nachname, firma) {$dir}")->orderBy('vorname', $dir),
-                fn ($q) => $q->orderBy('ort', $dir))
+            ->when($sort === 'name', fn ($q) => $q->orderByRaw("COALESCE(nachname, firma) {$dir}")->orderBy('vorname', $dir))
+            ->when($sort === 'ort', fn ($q) => $q->orderBy('ort', $dir))
+            ->when($sort === 'erfasst', fn ($q) => $q->orderBy('created_at', $dir))
+            ->when($sort === 'geaendert', fn ($q) => $q->orderBy('updated_at', $dir))
             ->orderBy('id')
             ->paginate($proSeite)
             ->withQueryString()
@@ -84,6 +86,8 @@ class KontaktController extends Controller
                 'mitgliedschaft' => $k->mitgliedschaften->first()?->typ?->name,
                 'seit' => $k->mitgliedschaften->first()?->beginn?->format('Y-m-d'),
                 'kategorien' => $k->kategorien->sortBy('name')->pluck('name')->values(),
+                'erfasst' => $k->created_at?->format('Y-m-d'),
+                'geaendert' => $k->updated_at?->format('Y-m-d'),
             ]);
         $letzte = $this->letzteZahlungen($kontakte->getCollection()->pluck('id')->all());
         $kontakte->through(fn (array $k) => [...$k, 'letzte_zahlung' => $letzte[$k['id']] ?? null]);
@@ -197,6 +201,7 @@ class KontaktController extends Controller
                 'hat_finanzdaten' => $kontakt->exists && $kontakt->hatFinanzdaten(),
                 'anonymisiert' => $kontakt->anonymisiert_am?->format('Y-m-d'),
                 'kategorien' => $kontakt->kategorien->pluck('id')->map(fn ($id) => (string) $id)->values(),
+                ...$this->stand($kontakt),
             ],
             'mitgliedschaften' => $kontakt->mitgliedschaften->sortByDesc('beginn')->values()->map(fn (Mitgliedschaft $m) => [
                 'id' => $m->id,
@@ -251,6 +256,24 @@ class KontaktController extends Controller
                 'haushalte' => Haushalt::orderBy('name')->pluck('name', 'id'),
             ],
         ]);
+    }
+
+    /** When the contact was created and last changed, and by whom, as far as the audit trail knows. */
+    private function stand(Kontakt $kontakt): array
+    {
+        if (! $kontakt->exists) {
+            return [];
+        }
+        $eintraege = Protokoll::with('user:id,name')->where('objekt_typ', 'Kontakt')->where('objekt_id', $kontakt->id);
+        $erstellt = (clone $eintraege)->where('aktion', 'erstellt')->oldest('id')->first();
+        $letzte = (clone $eintraege)->where('aktion', '!=', 'erstellt')->latest('id')->first();
+
+        return [
+            'erfasst' => $kontakt->created_at?->format('d.m.Y'),
+            'erfasstVon' => $erstellt?->user?->name,
+            'geaendert' => $kontakt->updated_at && $kontakt->updated_at->ne($kontakt->created_at) ? $kontakt->updated_at->format('d.m.Y, H:i') : null,
+            'geaendertVon' => $letzte?->user?->name,
+        ];
     }
 
     private function validiere(Request $request): array
