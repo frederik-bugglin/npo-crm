@@ -13,7 +13,10 @@ class Konto extends Model
 
     protected $table = 'konten';
 
-    protected $fillable = ['nummer', 'name', 'art', 'rolle', 'aktiv', 'kostenstelle_pflicht'];
+    protected $fillable = ['nummer', 'name', 'art', 'rolle', 'aktiv', 'kostenstelle_pflicht', 'funktionen'];
+
+    /** Functions of expenses under Swiss GAAP FER 21 and ZEWO. */
+    public const FUNKTIONEN = ['leistung' => 'Leistungserbringung', 'mittelbeschaffung' => 'Mittelbeschaffung', 'administration' => 'Administration'];
 
     public function istErfolgskonto(): bool
     {
@@ -40,7 +43,7 @@ class Konto extends Model
 
     protected function casts(): array
     {
-        return ['aktiv' => 'boolean', 'kostenstelle_pflicht' => 'boolean'];
+        return ['aktiv' => 'boolean', 'kostenstelle_pflicht' => 'boolean', 'funktionen' => 'array'];
     }
 
     public function protokollBezeichnung(): string
@@ -51,6 +54,12 @@ class Konto extends Model
     public function istBilanzkonto(): bool
     {
         return in_array($this->art, ['aktiv', 'passiv'], true);
+    }
+
+    /** Project expenses (4xxx in the standard chart) serve the purpose; everything else waits for a decision. */
+    public static function standardFunktionen(string $nummer, string $art): ?array
+    {
+        return $art === 'aufwand' && str_starts_with($nummer, '4') ? ['leistung' => 100] : null;
     }
 
     public static function mitRolle(string $rolle): ?self

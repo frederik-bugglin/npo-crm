@@ -8,17 +8,19 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
-type Kostenstelle = { id?: number; nummer: string; name: string; art: string; beginn: string; ende: string; aktiv: boolean };
+type Kostenstelle = { id?: number; nummer: string; name: string; art: string; beginn: string; ende: string; aktiv: boolean; funktion: string };
 type Auswertung = { jahr: string; jahre: Record<string, string>; einnahmen: string; ausgaben: string; ergebnis: string } | null;
 
 export default function KostenstelleFormular({
     kostenstelle,
     arten,
+    funktionen,
     loeschbar,
     auswertung,
 }: {
     kostenstelle: Kostenstelle;
     arten: Record<string, string>;
+    funktionen: Record<string, string>;
     loeschbar?: boolean;
     auswertung?: Auswertung;
 }) {
@@ -108,6 +110,16 @@ export default function KostenstelleFormular({
                                     ? 'Für Spenden mit festem Zweck. Einnahmen und Ausgaben des Fonds zeigt die Jahresrechnung separat.'
                                     : undefined
                             }
+                        />
+                        <Auswahl
+                            id="funktion"
+                            label="Funktion der Ausgaben"
+                            optionen={funktionen}
+                            leer="Wie beim Konto"
+                            wert={data.funktion}
+                            setze={(w) => setData('funktion', w)}
+                            fehler={errors.funktion}
+                            hinweis="Für die Jahresrechnung nach Swiss GAAP FER 21. Ein Projekt zählt meist ganz zur Leistungserbringung."
                         />
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <Textfeld

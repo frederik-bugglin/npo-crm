@@ -14,7 +14,7 @@ class Kostenstelle extends Model
 
     protected $table = 'kostenstellen';
 
-    protected $fillable = ['nummer', 'name', 'art', 'beginn', 'ende', 'aktiv'];
+    protected $fillable = ['nummer', 'name', 'art', 'beginn', 'ende', 'aktiv', 'funktion'];
 
     public const ARTEN = ['projekt' => 'Projekt', 'bereich' => 'Bereich', 'fonds' => 'Zweckgebundener Fonds', 'anlass' => 'Anlass'];
 

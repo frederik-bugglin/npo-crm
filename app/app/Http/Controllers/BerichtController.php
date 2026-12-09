@@ -28,6 +28,7 @@ class BerichtController extends Controller
         abort_unless(Buchhaltung::istEingerichtet(), 404);
         $jahr = $this->jahr($request);
         $jahre = Geschaeftsjahr::orderByDesc('beginn')->get();
+        $fer = $request->query('form') === 'fer21';
 
         return Inertia::render('buchhaltung/berichte', [
             'jahr' => ['id' => $jahr->id, 'bezeichnung' => $jahr->bezeichnung(), 'zeitraum' => $jahr->beginn->format('d.m.Y').' bis '.$jahr->ende->format('d.m.Y'), 'abgeschlossen' => $jahr->istAbgeschlossen()],
@@ -38,6 +39,9 @@ class BerichtController extends Controller
             'hindernis' => $this->berichte->hindernis($jahr),
             'aufhebbar' => $jahr->istAbgeschlossen() && ! Geschaeftsjahr::where('beginn', '>', $jahr->beginn)->whereNotNull('abgeschlossen_am')->exists(),
             'ungeklaert' => $this->ungeklaert($jahr),
+            'form' => $fer ? 'fer21' : 'einfach',
+            'fer21' => $fer ? $this->berichte->fer21($jahr) : null,
+            'texte' => ['anhang' => (string) $jahr->anhang, 'leistungsbericht' => (string) $jahr->leistungsbericht],
         ]);
     }
 
@@ -45,7 +49,12 @@ class BerichtController extends Controller
     {
         abort_unless(Buchhaltung::istEingerichtet(), 404);
         $jahr = $this->jahr($request);
-        $pdf = $dokument->seite(Organisation::aktuelle(), 'pdf.jahresrechnung', [
+        $pdf = $request->query('form') === 'fer21' ? $dokument->seite(Organisation::aktuelle(), 'pdf.jahresrechnung-fer21', [
+            'titel' => 'Jahresrechnung '.$jahr->bezeichnung(),
+            'jahr' => $jahr,
+            'vorjahr' => $this->berichte->vorjahr($jahr)?->bezeichnung(),
+            'fer' => $this->berichte->fer21($jahr),
+        ]) : $dokument->seite(Organisation::aktuelle(), 'pdf.jahresrechnung', [
             'titel' => 'Jahresrechnung '.$jahr->bezeichnung(),
             'jahr' => $jahr,
             'vorjahr' => $this->berichte->vorjahr($jahr)?->bezeichnung(),
@@ -83,6 +92,15 @@ class BerichtController extends Controller
             });
 
         return $this->csv('journal-'.$jahr->bezeichnung(), ['Nummer', 'Datum', 'Text', 'Konto', 'Bezeichnung', 'Kostenstelle', 'Soll', 'Haben'], $zeilen);
+    }
+
+    /** Notes and performance report of a year, part of the accounts under Swiss GAAP FER 21. */
+    public function texte(Request $request, Geschaeftsjahr $geschaeftsjahr): RedirectResponse
+    {
+        $d = $request->validate(['anhang' => ['nullable', 'string', 'max:20000'], 'leistungsbericht' => ['nullable', 'string', 'max:20000']], [], ['anhang' => 'Anhang', 'leistungsbericht' => 'Leistungsbericht']);
+        $geschaeftsjahr->update(['anhang' => $d['anhang'] ?? null, 'leistungsbericht' => $d['leistungsbericht'] ?? null]);
+
+        return back()->with('status', 'Anhang und Leistungsbericht gespeichert.');
     }
 
     public function abschliessen(Geschaeftsjahr $geschaeftsjahr): RedirectResponse

@@ -210,6 +210,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('buchhaltung/buchen', [BuchungController::class, 'create'])->name('buchhaltung.buchen');
         Route::post('buchhaltung/nachfuehren', [BuchhaltungController::class, 'nachfuehren'])->name('buchhaltung.nachfuehren');
         Route::post('buchhaltung/jahre/{geschaeftsjahr}/abschluss', [BerichtController::class, 'abschliessen'])->name('buchhaltung.abschliessen');
+        Route::put('buchhaltung/jahre/{geschaeftsjahr}/texte', [BerichtController::class, 'texte'])->name('buchhaltung.jahre.texte');
         Route::delete('buchhaltung/jahre/{geschaeftsjahr}/abschluss', [BerichtController::class, 'aufheben'])->name('buchhaltung.aufheben');
         Route::get('buchhaltung/kostenstellen/neu', [KostenstelleController::class, 'create'])->name('buchhaltung.kostenstellen.neu');
         Route::post('buchhaltung/kostenstellen', [KostenstelleController::class, 'store'])->name('buchhaltung.kostenstellen.speichern');

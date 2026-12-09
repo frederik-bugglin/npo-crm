@@ -33,7 +33,7 @@ class Buchhaltung
         return DB::transaction(function () use ($o, $erstesJahr, $beginnMonat) {
             $o->update(['geschaeftsjahr_beginn_monat' => $beginnMonat]);
             foreach (Kontenplan::standard() as [$nummer, $name, $art, $rolle]) {
-                $konto = Konto::create(['organisation_id' => $o->id, 'nummer' => $nummer, 'name' => $name, 'art' => $art, 'rolle' => $rolle]);
+                $konto = Konto::create(['organisation_id' => $o->id, 'nummer' => $nummer, 'name' => $name, 'art' => $art, 'rolle' => $rolle, 'funktionen' => Konto::standardFunktionen($nummer, $art)]);
                 if ($rolle === 'kasse') {
                     Kasse::create(['organisation_id' => $o->id, 'konto_id' => $konto->id, 'name' => 'Handkasse']);
                 }

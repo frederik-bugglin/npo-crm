@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Buchungszeile;
 use App\Models\Geschaeftsjahr;
+use App\Models\Konto;
 use App\Models\Kostenstelle;
 use App\Models\Organisation;
 use App\Services\Buchhaltung\Buchhaltung;
@@ -39,8 +40,9 @@ class KostenstelleController extends Controller
         abort_unless(Buchhaltung::istEingerichtet(), 404);
 
         return Inertia::render('buchhaltung/kostenstelle', [
-            'kostenstelle' => ['nummer' => '', 'name' => '', 'art' => 'projekt', 'beginn' => '', 'ende' => '', 'aktiv' => true],
+            'kostenstelle' => ['nummer' => '', 'name' => '', 'art' => 'projekt', 'beginn' => '', 'ende' => '', 'aktiv' => true, 'funktion' => ''],
             'arten' => Kostenstelle::ARTEN,
+            'funktionen' => Konto::FUNKTIONEN,
         ]);
     }
 
@@ -65,8 +67,10 @@ class KostenstelleController extends Controller
                 'nummer' => (string) $kostenstelle->nummer,
                 'beginn' => $kostenstelle->beginn?->toDateString() ?? '',
                 'ende' => $kostenstelle->ende?->toDateString() ?? '',
+                'funktion' => (string) $kostenstelle->funktion,
             ],
             'arten' => Kostenstelle::ARTEN,
+            'funktionen' => Konto::FUNKTIONEN,
             'loeschbar' => ! Buchungszeile::where('kostenstelle_id', $kostenstelle->id)->exists(),
             'auswertung' => $jahr ? [
                 'jahr' => (string) $jahr->id,
@@ -122,11 +126,13 @@ class KostenstelleController extends Controller
             'beginn' => ['nullable', 'date'],
             'ende' => ['nullable', 'date', 'after_or_equal:beginn'],
             'aktiv' => ['boolean'],
+            'funktion' => ['nullable', Rule::in(array_keys(Konto::FUNKTIONEN))],
         ], ['nummer.unique' => 'Diese Nummer gibt es schon.', 'ende.after_or_equal' => 'Das Ende liegt vor dem Beginn.'], [
             'nummer' => 'Nummer', 'name' => 'Bezeichnung', 'art' => 'Art', 'beginn' => 'Beginn', 'ende' => 'Ende',
         ]);
         $d['nummer'] = ($d['nummer'] ?? '') !== '' ? $d['nummer'] : null;
         $d['aktiv'] = $request->boolean('aktiv', true);
+        $d['funktion'] = ($d['funktion'] ?? '') ?: null;
 
         return $d;
     }

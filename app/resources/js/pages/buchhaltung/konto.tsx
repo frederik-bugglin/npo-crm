@@ -9,12 +9,22 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 type Props = {
-    konto: { id?: number; nummer: string; name: string; art: string; aktiv: boolean; kostenstelle_pflicht: boolean; rolle?: string | null };
+    konto: {
+        id?: number;
+        nummer: string;
+        name: string;
+        art: string;
+        aktiv: boolean;
+        kostenstelle_pflicht: boolean;
+        funktionen: Record<string, number> | null;
+        rolle?: string | null;
+    };
     arten: Record<string, string>;
+    funktionen: Record<string, string>;
     loeschbar?: boolean;
 };
 
-export default function KontoFormular({ konto, arten, loeschbar }: Props) {
+export default function KontoFormular({ konto, arten, funktionen, loeschbar }: Props) {
     const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
     const neu = !konto.id;
     const titel = neu ? 'Neues Konto' : `${konto.nummer} ${konto.name}`;
@@ -24,7 +34,12 @@ export default function KontoFormular({ konto, arten, loeschbar }: Props) {
         art: konto.art,
         aktiv: konto.aktiv,
         kostenstelle_pflicht: konto.kostenstelle_pflicht,
+        funktionen: Object.fromEntries(Object.keys(funktionen).map((f) => [f, konto.funktionen?.[f] ? String(konto.funktionen[f]) : ''])) as Record<
+            string,
+            string
+        >,
     });
+    const summe = Object.values(data.funktionen).reduce((s, p) => s + (parseInt(p || '0', 10) || 0), 0);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Buchhaltung', href: '/buchhaltung' },
         { title: 'Kontenplan', href: '/buchhaltung/konten' },
@@ -97,6 +112,34 @@ export default function KontoFormular({ konto, arten, loeschbar }: Props) {
                                 setze={(w) => setData('kostenstelle_pflicht', w)}
                                 hinweis="Sonst ist die Kostenstelle freiwillig."
                             />
+                        )}
+                        {data.art === 'aufwand' && (
+                            <fieldset className="grid gap-2" aria-describedby="funktionen-hinweis">
+                                <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">Aufwand nach Funktion</legend>
+                                <p id="funktionen-hinweis" className="text-muted-foreground text-sm">
+                                    Für die Jahresrechnung nach Swiss GAAP FER 21: welcher Anteil dieser Ausgaben dem Zweck dient, der
+                                    Mittelbeschaffung oder der Administration. Ein Projekt oder Fonds mit eigener Funktion geht vor.
+                                </p>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                    {Object.entries(funktionen).map(([f, name]) => (
+                                        <Textfeld
+                                            key={f}
+                                            id={`funktion-${f}`}
+                                            label={`${name} (%)`}
+                                            inputMode="numeric"
+                                            wert={data.funktionen[f]}
+                                            setze={(w) => setData('funktionen', { ...data.funktionen, [f]: w.replace(/[^0-9]/g, '') })}
+                                        />
+                                    ))}
+                                </div>
+                                {errors.funktionen ? (
+                                    <p className="text-destructive text-sm">{errors.funktionen}</p>
+                                ) : (
+                                    <p className="text-muted-foreground text-sm" aria-live="polite">
+                                        {summe === 0 ? 'Noch nicht zugeordnet: zählt als Administration.' : `Zusammen ${summe} von 100 Prozent.`}
+                                    </p>
+                                )}
+                            </fieldset>
                         )}
                     </fieldset>
                     <div className="flex flex-wrap gap-2">

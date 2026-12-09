@@ -99,14 +99,15 @@ class BuchhaltungController extends Controller
     {
         $this->eingerichtet();
 
-        return Inertia::render('buchhaltung/konto', ['konto' => ['nummer' => '', 'name' => '', 'art' => 'aufwand', 'aktiv' => true, 'kostenstelle_pflicht' => false], 'arten' => Konto::ARTEN]);
+        return Inertia::render('buchhaltung/konto', ['konto' => ['nummer' => '', 'name' => '', 'art' => 'aufwand', 'aktiv' => true, 'kostenstelle_pflicht' => false, 'funktionen' => null], 'arten' => Konto::ARTEN, 'funktionen' => Konto::FUNKTIONEN]);
     }
 
     public function kontoBearbeiten(Konto $konto): Response
     {
         return Inertia::render('buchhaltung/konto', [
-            'konto' => [...$konto->only('id', 'nummer', 'name', 'art', 'aktiv', 'kostenstelle_pflicht'), 'rolle' => $konto->rolle ? Konto::ROLLEN[$konto->rolle] : null],
+            'konto' => [...$konto->only('id', 'nummer', 'name', 'art', 'aktiv', 'kostenstelle_pflicht', 'funktionen'), 'rolle' => $konto->rolle ? Konto::ROLLEN[$konto->rolle] : null],
             'arten' => Konto::ARTEN,
+            'funktionen' => Konto::FUNKTIONEN,
             'loeschbar' => $this->loeschbar($konto),
         ]);
     }
@@ -196,6 +197,24 @@ class BuchhaltungController extends Controller
         return to_route('buchhaltung.index')->with('status', 'Anfangsbestände gespeichert.');
     }
 
+    /** The split of an expense account by function; empty means not decided yet. */
+    private function funktionen(Request $request): ?array
+    {
+        $request->validate(['funktionen' => ['nullable', 'array'], 'funktionen.*' => ['nullable', 'integer', 'between:0,100']],
+            ['funktionen.*.integer' => 'Bitte ganze Prozent eingeben.', 'funktionen.*.between' => 'Prozent zwischen 0 und 100.']);
+        $anteile = [];
+        foreach (array_keys(Konto::FUNKTIONEN) as $f) {
+            if ($p = (int) $request->input("funktionen.$f")) {
+                $anteile[$f] = $p;
+            }
+        }
+        if ($anteile !== [] && array_sum($anteile) !== 100) {
+            throw ValidationException::withMessages(['funktionen' => 'Die Anteile müssen zusammen 100 Prozent ergeben, jetzt sind es '.array_sum($anteile).'.']);
+        }
+
+        return $anteile ?: null;
+    }
+
     private function validiere(Request $request, ?Konto $konto = null): array
     {
         $d = $request->validate([
@@ -207,6 +226,7 @@ class BuchhaltungController extends Controller
         ], ['nummer.regex' => 'Die Kontonummer besteht aus 3 bis 6 Ziffern, z.B. 6520.', 'nummer.unique' => 'Diese Kontonummer gibt es schon.'], ['nummer' => 'Kontonummer', 'name' => 'Bezeichnung', 'art' => 'Art']);
         $d['aktiv'] = $request->boolean('aktiv', true);
         $d['kostenstelle_pflicht'] = $request->boolean('kostenstelle_pflicht') && in_array($konto?->art ?? $d['art'], ['ertrag', 'aufwand'], true);
+        $d['funktionen'] = ($konto?->art ?? $d['art']) === 'aufwand' ? $this->funktionen($request) : null;
 
         return $d;
     }

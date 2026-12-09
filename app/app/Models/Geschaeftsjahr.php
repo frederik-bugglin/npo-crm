@@ -12,7 +12,7 @@ class Geschaeftsjahr extends Model
 
     protected $table = 'geschaeftsjahre';
 
-    protected $fillable = ['beginn', 'ende', 'abgeschlossen_am'];
+    protected $fillable = ['beginn', 'ende', 'abgeschlossen_am', 'anhang', 'leistungsbericht'];
 
     protected function casts(): array
     {

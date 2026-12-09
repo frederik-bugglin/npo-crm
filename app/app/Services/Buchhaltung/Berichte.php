@@ -101,6 +101,166 @@ class Berichte
         })->values()->all();
     }
 
+    /**
+     * Annual accounts after Swiss GAAP FER 21, with the previous year beside each line.
+     *
+     * Assumption to be confirmed by an accountant: fund capital comes from the cost centres of the kind «fund»,
+     * liquid funds are the asset accounts 1000–1099 except unassigned payments, investments are assets from 1400,
+     * financing are long-term liabilities 2400–2499.
+     *
+     * @return array{bilanz: array, betrieb: list<array>, geldfluss: list<array>, kapital: array, ohne_funktion: int}
+     */
+    public function fer21(Geschaeftsjahr $jahr): array
+    {
+        $jetzt = $this->fer21Jahr($jahr);
+        $vorjahr = $this->vorjahr($jahr);
+        $alt = $vorjahr ? $this->fer21Jahr($vorjahr) : null;
+        $mit = function (array $zeilen, ?array $alte) {
+            $altNachKey = $alte ? array_column($alte, 'betrag', 'key') : null;
+
+            return array_values(array_filter(array_map(fn ($z) => [...$z, 'vorjahr' => $altNachKey === null ? null : ($altNachKey[$z['key']] ?? 0)], $zeilen),
+                // Account and fund lines with nothing in either year add no information; the fixed FER lines always show.
+                fn ($z) => ! preg_match('/^[kf]\d/', $z['key']) || $z['betrag'] !== 0 || ($z['vorjahr'] ?? 0) !== 0));
+        };
+
+        return [
+            'bilanz' => ['aktiven' => $mit($jetzt['aktiven'], $alt['aktiven'] ?? null), 'passiven' => $mit($jetzt['passiven'], $alt['passiven'] ?? null)],
+            'betrieb' => $mit($jetzt['betrieb'], $alt['betrieb'] ?? null),
+            'geldfluss' => $mit($jetzt['geldfluss'], $alt['geldfluss'] ?? null),
+            'kapital' => $jetzt['kapital'],
+            'ohne_funktion' => $jetzt['ohne_funktion'],
+        ];
+    }
+
+    private function fer21Jahr(Geschaeftsjahr $jahr): array
+    {
+        $salden = $this->journal->salden($jahr);
+        $konten = Konto::orderBy('nummer')->get();
+        $fonds = $this->fonds($jahr);
+        $fondsAnfang = array_sum(array_column($fonds, 'anfang'));
+        $fondsEnde = array_sum(array_column($fonds, 'ende'));
+        $zeile = fn (string $key, string $titel, int $betrag, int $ebene = 0) => ['key' => $key, 'titel' => $titel, 'betrag' => $betrag, 'ebene' => $ebene];
+        $kontoZeilen = fn ($liste, int $vorzeichen) => $liste->map(fn (Konto $k) => $zeile("k{$k->id}", "{$k->nummer} {$k->name}", $vorzeichen * ($salden[$k->id] ?? 0)))->values()->all();
+
+        // Balance sheet.
+        $umlauf = $kontoZeilen($konten->where('art', 'aktiv')->filter(fn ($k) => (int) $k->nummer < 1400), 1);
+        $anlage = $kontoZeilen($konten->where('art', 'aktiv')->filter(fn ($k) => (int) $k->nummer >= 1400), 1);
+        $fremd = $kontoZeilen($konten->where('art', 'passiv')->where('rolle', '!=', 'kapital'), -1);
+        $summe = fn (array $z) => array_sum(array_column($z, 'betrag'));
+        $aktiven = [...$umlauf, $zeile('umlauf', 'Umlaufvermögen', $summe($umlauf), 1), ...$anlage, $zeile('anlage', 'Anlagevermögen', $summe($anlage), 1)];
+        $aktiven[] = $zeile('aktiven', 'Total Aktiven', $summe($umlauf) + $summe($anlage), 2);
+
+        $kapitalKonto = $konten->firstWhere('rolle', 'kapital');
+        $kapital = $kapitalKonto ? -($salden[$kapitalKonto->id] ?? 0) : 0;
+        $bericht = $this->bericht($jahr);
+        $ergebnis = $bericht['ergebnis'];
+        $fondsVeraenderung = $fondsEnde - $fondsAnfang;
+        $orgAnfang = $kapital - $fondsAnfang;
+        $orgErgebnis = $ergebnis - $fondsVeraenderung;
+        $fondsZeilen = array_map(fn ($f) => $zeile("f{$f['id']}", $f['name'], $f['ende']), $fonds);
+        $passiven = [
+            ...$fremd, $zeile('fremd', 'Fremdkapital', $summe($fremd), 1),
+            ...$fondsZeilen, $zeile('fonds', 'Fondskapital (zweckgebunden)', $fondsEnde, 1),
+            $zeile('org-anfang', 'Erarbeitetes freies Kapital', $orgAnfang), $zeile('org-ergebnis', 'Jahresergebnis', $orgErgebnis),
+            $zeile('org', 'Organisationskapital', $orgAnfang + $orgErgebnis, 1),
+            $zeile('passiven', 'Total Passiven', $summe($fremd) + $fondsEnde + $orgAnfang + $orgErgebnis, 2),
+        ];
+
+        // Operating statement: income by kind, expenses by function.
+        $netto = Buchungszeile::query()
+            ->join('buchungen', 'buchungen.id', '=', 'buchungszeilen.buchung_id')
+            ->join('konten', 'konten.id', '=', 'buchungszeilen.konto_id')
+            ->leftJoin('kostenstellen', 'kostenstellen.id', '=', 'buchungszeilen.kostenstelle_id')
+            ->where('buchungen.geschaeftsjahr_id', $jahr->id)->whereIn('konten.art', ['ertrag', 'aufwand'])
+            ->groupBy('buchungszeilen.konto_id', 'konten.art', 'konten.rolle', 'konten.funktionen', 'kostenstellen.art', 'kostenstellen.funktion')
+            ->selectRaw('konten.art AS art, konten.rolle AS rolle, konten.funktionen AS funktionen, kostenstellen.art AS ks_art, kostenstellen.funktion AS ks_funktion, SUM(soll_rappen) - SUM(haben_rappen) AS s')
+            ->get();
+        $ertrag = ['zweck' => 0, 'frei' => 0, 'mitglieder' => 0, 'uebrig' => 0];
+        $aufwand = array_fill_keys(array_keys(Konto::FUNKTIONEN), 0);
+        $ohneFunktion = 0;
+        foreach ($netto as $n) {
+            $s = (int) $n->s;
+            if ($n->art === 'ertrag') {
+                $art = match (true) {
+                    $n->ks_art === 'fonds' => 'zweck',
+                    $n->rolle === 'spenden' => 'frei',
+                    $n->rolle === 'beitraege' => 'mitglieder',
+                    default => 'uebrig',
+                };
+                $ertrag[$art] -= $s;
+
+                continue;
+            }
+            $anteile = $n->ks_funktion ? [$n->ks_funktion => 100] : (json_decode((string) $n->funktionen, true) ?: null);
+            if (! $anteile) {
+                $ohneFunktion += $s;
+                $anteile = ['administration' => 100];
+            }
+            // Split in centimes; the last share takes the rounding rest so nothing is lost.
+            $rest = $s;
+            $schluessel = array_keys($anteile);
+            foreach ($schluessel as $i => $f) {
+                $teil = $i === count($schluessel) - 1 ? $rest : intdiv($s * $anteile[$f], 100);
+                $aufwand[$f] += $teil;
+                $rest -= $teil;
+            }
+        }
+        $ertragSumme = array_sum($ertrag);
+        $aufwandSumme = array_sum($aufwand);
+        $betrieb = [
+            $zeile('e-zweck', 'Zuwendungen, zweckgebunden', $ertrag['zweck']),
+            $zeile('e-frei', 'Zuwendungen, frei', $ertrag['frei']),
+            $zeile('e-mitglieder', 'Mitgliederbeiträge', $ertrag['mitglieder']),
+            $zeile('e-uebrig', 'Übriger Ertrag', $ertrag['uebrig']),
+            $zeile('ertrag', 'Betriebsertrag', $ertragSumme, 1),
+            ...array_map(fn ($f) => $zeile("a-$f", 'Aufwand '.Konto::FUNKTIONEN[$f], $aufwand[$f]), array_keys($aufwand)),
+            $zeile('aufwand', 'Betriebsaufwand', $aufwandSumme, 1),
+            $zeile('betriebsergebnis', 'Betriebsergebnis', $ertragSumme - $aufwandSumme, 1),
+            $zeile('fondsveraenderung', $fondsVeraenderung >= 0 ? 'Zuweisung an Fondskapital' : 'Entnahme aus Fondskapital', -$fondsVeraenderung),
+            $zeile('ergebnis', 'Jahresergebnis (vor Zuweisung an das Organisationskapital)', $ertragSumme - $aufwandSumme - $fondsVeraenderung, 2),
+        ];
+
+        // Cash flow, direct: what moved the liquid accounts, sorted by the account on the other side.
+        $fluessig = $konten->filter(fn (Konto $k) => $k->art === 'aktiv' && (int) $k->nummer >= 1000 && (int) $k->nummer <= 1099 && $k->rolle !== 'ungeklaert')->pluck('id');
+        $anfangMittel = (int) $jahr->eroeffnungssalden()->whereIn('konto_id', $fluessig)->sum('saldo_rappen');
+        $endeMittel = array_sum(array_map(fn ($id) => $salden[$id] ?? 0, $fluessig->all()));
+        $gegen = Buchungszeile::query()
+            ->join('buchungen', 'buchungen.id', '=', 'buchungszeilen.buchung_id')
+            ->join('konten', 'konten.id', '=', 'buchungszeilen.konto_id')
+            ->where('buchungen.geschaeftsjahr_id', $jahr->id)
+            ->whereNotIn('buchungszeilen.konto_id', $fluessig)
+            ->whereExists(fn ($q) => $q->from('buchungszeilen AS f')->whereColumn('f.buchung_id', 'buchungen.id')->whereIn('f.konto_id', $fluessig))
+            ->groupBy('konten.art', 'konten.nummer')
+            ->selectRaw('konten.art AS art, konten.nummer AS nummer, SUM(haben_rappen) - SUM(soll_rappen) AS s')
+            ->get();
+        $fluss = ['betrieb' => 0, 'investition' => 0, 'finanzierung' => 0];
+        foreach ($gegen as $g) {
+            $nr = (int) $g->nummer;
+            $fluss[match (true) {
+                $g->art === 'aktiv' && $nr >= 1400 => 'investition',
+                $g->art === 'passiv' && $nr >= 2400 && $nr <= 2499 => 'finanzierung',
+                default => 'betrieb',
+            }] += (int) $g->s;
+        }
+        $geldfluss = [
+            $zeile('g-betrieb', 'Geldfluss aus Betriebstätigkeit', $fluss['betrieb']),
+            $zeile('g-investition', 'Geldfluss aus Investitionstätigkeit', $fluss['investition']),
+            $zeile('g-finanzierung', 'Geldfluss aus Finanzierungstätigkeit', $fluss['finanzierung']),
+            $zeile('g-veraenderung', 'Veränderung flüssige Mittel', array_sum($fluss), 1),
+            $zeile('g-anfang', 'Flüssige Mittel am Anfang', $anfangMittel),
+            $zeile('g-ende', 'Flüssige Mittel am Ende', $endeMittel, 2),
+        ];
+
+        return [
+            'aktiven' => $aktiven,
+            'passiven' => $passiven,
+            'betrieb' => $betrieb,
+            'geldfluss' => $geldfluss,
+            'kapital' => ['fonds' => $fonds, 'organisation' => ['anfang' => $orgAnfang, 'ergebnis' => $orgErgebnis, 'ende' => $orgAnfang + $orgErgebnis]],
+            'ohne_funktion' => $ohneFunktion,
+        ];
+    }
+
     /** Why a year cannot be closed yet, or null. */
     public function hindernis(Geschaeftsjahr $jahr): ?string
     {
