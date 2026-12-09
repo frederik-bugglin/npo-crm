@@ -237,6 +237,11 @@
         @apply border-border;
     }
 
+    /* Browsers give fieldsets min-inline-size: min-content, so a form never shrinks below its widest field and pushes the page sideways. */
+    fieldset {
+        min-inline-size: 0;
+    }
+
     body {
         @apply bg-background text-foreground;
         caret-color: var(--foreground);

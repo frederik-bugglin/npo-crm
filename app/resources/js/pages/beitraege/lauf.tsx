@@ -77,7 +77,7 @@ export default function Lauf({ werte, vorschau, kannZahlteil }: Props) {
                         </div>
                     </fieldset>
 
-                    <section aria-labelledby="vorschau-titel" aria-live="polite" className="grid gap-3 rounded-lg border p-4">
+                    <section aria-labelledby="vorschau-titel" aria-live="polite" className="grid min-w-0 gap-3 rounded-lg border p-4">
                         <h2 id="vorschau-titel" className="titel-abschnitt">
                             Vorschau
                         </h2>
@@ -95,7 +95,7 @@ export default function Lauf({ werte, vorschau, kannZahlteil }: Props) {
                                         Postadresse. Ihre Rechnung zeigt nur den Namen.
                                     </p>
                                 )}
-                                <ul className="grid gap-1 text-sm">
+                                <ul className="flex min-w-0 flex-col gap-1 text-sm">
                                     {vorschau.beispiele.map((b, i) => (
                                         <li key={i} className="flex justify-between gap-2 border-b py-1 last:border-0">
                                             <span className="min-w-0 truncate">

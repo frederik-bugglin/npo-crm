@@ -4,8 +4,10 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
+// Long uppercase labels may wrap on phones instead of pushing the page sideways (max-w-full, max-sm:whitespace-normal);
+// heights are minimums for the same reason.
 const buttonVariants = cva(
-    'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-none border border-transparent text-xs font-semibold uppercase tracking-widest ring-offset-background transition-all select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0',
+    'inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-center max-sm:whitespace-normal rounded-none border border-transparent text-xs font-semibold uppercase tracking-widest ring-offset-background transition-all select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0',
     {
         variants: {
             variant: {
@@ -17,9 +19,9 @@ const buttonVariants = cva(
                 link: 'text-primary underline underline-offset-4',
             },
             size: {
-                default: 'h-10 px-6',
-                sm: 'h-9 px-4',
-                lg: 'h-11 px-8',
+                default: 'min-h-10 px-6 py-2',
+                sm: 'min-h-9 px-4 py-2',
+                lg: 'min-h-11 px-8 py-2',
                 icon: 'size-10',
             },
         },
