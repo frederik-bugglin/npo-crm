@@ -41,6 +41,7 @@ class BuchhaltungController extends Controller
             'konten' => Konto::count(),
             'eroeffnung' => $this->buchhaltung->erstesJahr()->eroeffnungssalden()->exists(),
             'debitoren' => $o->debitoren_fuehren,
+            'freigabeZwei' => (bool) $o->freigabe_zwei,
         ]);
     }
 
@@ -58,8 +59,15 @@ class BuchhaltungController extends Controller
 
     public function einstellungen(Request $request): RedirectResponse
     {
-        $d = $request->validate(['debitoren' => ['boolean']]);
+        $d = $request->validate(['debitoren' => ['boolean'], 'freigabe_zwei' => ['boolean']]);
         $o = Organisation::aktuelle();
+        if (array_key_exists('freigabe_zwei', $d)) {
+            // Only the administration decides how many people release a payment, not the cashier it binds.
+            abort_unless($request->user()->istAdministration(), 403);
+            $o->update(['freigabe_zwei' => (bool) $d['freigabe_zwei']]);
+
+            return back()->with('status', $o->freigabe_zwei ? 'Zahlungen brauchen jetzt die Freigabe von zwei Personen.' : 'Zahlungen brauchen jetzt eine Freigabe.');
+        }
         $neu = (bool) ($d['debitoren'] ?? false);
         if ($o->debitoren_fuehren === $neu) {
             return back();

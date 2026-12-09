@@ -15,13 +15,16 @@ class Eingangsrechnung extends Model
 
     protected $table = 'eingangsrechnungen';
 
-    protected $fillable = ['lieferant', 'iban', 'referenz', 'mitteilung', 'betrag_rappen', 'rechnungsdatum', 'faellig_am', 'text', 'konto_id', 'kostenstelle_id', 'status', 'erfasst_von'];
+    protected $fillable = ['lieferant', 'iban', 'referenz', 'mitteilung', 'betrag_rappen', 'rechnungsdatum', 'faellig_am', 'text', 'konto_id', 'kostenstelle_id', 'status', 'erfasst_von', 'freigabe1_von', 'freigabe1_am', 'freigabe2_von', 'freigabe2_am'];
 
-    public const STATUS = ['offen' => 'offen', 'storniert' => 'storniert'];
+    public const STATUS = ['offen' => 'offen', 'freigegeben' => 'freigegeben', 'storniert' => 'storniert'];
+
+    /** Not yet paid: still owed to the supplier. */
+    public const UNBEZAHLT = ['offen', 'freigegeben'];
 
     protected function casts(): array
     {
-        return ['rechnungsdatum' => 'date', 'faellig_am' => 'date', 'betrag_rappen' => 'integer'];
+        return ['rechnungsdatum' => 'date', 'faellig_am' => 'date', 'betrag_rappen' => 'integer', 'freigabe1_am' => 'datetime', 'freigabe2_am' => 'datetime'];
     }
 
     public function protokollBezeichnung(): string
@@ -46,7 +49,43 @@ class Eingangsrechnung extends Model
 
     public function istOffen(): bool
     {
-        return $this->status === 'offen';
+        return in_array($this->status, self::UNBEZAHLT, true);
+    }
+
+    public function freigabe1(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'freigabe1_von');
+    }
+
+    public function freigabe2(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'freigabe2_von');
+    }
+
+    public static function benoetigteFreigaben(): int
+    {
+        return Organisation::aktuelle()?->freigabe_zwei ? 2 : 1;
+    }
+
+    /** With two releases, they must come from two different people. */
+    public function darfFreigeben(User $user): bool
+    {
+        return $user->darfBearbeiten() && $this->status === 'offen'
+            && $this->freigabe1_von !== $user->id && $this->freigabe2_von !== $user->id;
+    }
+
+    public function freigeben(User $user): void
+    {
+        $felder = $this->freigabe1_von === null
+            ? ['freigabe1_von' => $user->id, 'freigabe1_am' => now()]
+            : ['freigabe2_von' => $user->id, 'freigabe2_am' => now()];
+        $anzahl = ($this->freigabe1_von === null ? 0 : 1) + 1;
+        $this->update($felder + ($anzahl >= self::benoetigteFreigaben() ? ['status' => 'freigegeben'] : []));
+    }
+
+    public function freigabeZuruecknehmen(): void
+    {
+        $this->update(['status' => 'offen', 'freigabe1_von' => null, 'freigabe1_am' => null, 'freigabe2_von' => null, 'freigabe2_am' => null]);
     }
 
     public function istUeberfaellig(): bool

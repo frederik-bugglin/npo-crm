@@ -28,11 +28,13 @@ export default function Buchhaltung({
     konten,
     eroeffnung,
     debitoren,
+    freigabeZwei,
 }: {
     jahre: Jahr[];
     konten: number;
     eroeffnung: boolean;
     debitoren: boolean;
+    freigabeZwei: boolean;
 }) {
     const { auth } = usePage<SharedData>().props;
     const darf = auth.darf?.bearbeiten;
@@ -119,6 +121,15 @@ export default function Buchhaltung({
                             setze={(w) => router.put('/buchhaltung/einstellungen', { debitoren: w }, { preserveScroll: true })}
                             hinweis="Bucht Beiträge schon bei der Rechnung statt erst bei der Zahlung. Nötig, wenn offene Beiträge in der Bilanz stehen sollen, etwa für Swiss GAAP FER 21."
                         />
+                        {auth.darf?.verwalten && (
+                            <Ankreuzfeld
+                                id="freigabe_zwei"
+                                label="Rechnungen und Spesen von zwei Personen freigeben"
+                                wert={freigabeZwei}
+                                setze={(w) => router.put('/buchhaltung/einstellungen', { freigabe_zwei: w }, { preserveScroll: true })}
+                                hinweis="Vier-Augen-Prinzip: Zwei verschiedene Personen geben jede Zahlung frei, wie es etwa die ZEWO verlangt. Sonst genügt eine."
+                            />
+                        )}
                     </section>
                 )}
             </div>

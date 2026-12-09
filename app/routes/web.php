@@ -205,6 +205,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('buchhaltung/rechnungen/qr', [EingangsrechnungController::class, 'qr'])->name('buchhaltung.rechnungen.qr');
         Route::post('buchhaltung/rechnungen', [EingangsrechnungController::class, 'store'])->name('buchhaltung.rechnungen.speichern');
         Route::put('buchhaltung/rechnungen/{eingangsrechnung}', [EingangsrechnungController::class, 'update'])->name('buchhaltung.rechnungen.aktualisieren');
+        Route::post('buchhaltung/rechnungen/{eingangsrechnung}/freigabe', [EingangsrechnungController::class, 'freigeben'])->name('buchhaltung.rechnungen.freigeben');
+        Route::delete('buchhaltung/rechnungen/{eingangsrechnung}/freigabe', [EingangsrechnungController::class, 'zuruecknehmen'])->name('buchhaltung.rechnungen.zuruecknehmen');
         Route::post('buchhaltung/rechnungen/{eingangsrechnung}/storno', [EingangsrechnungController::class, 'stornieren'])->name('buchhaltung.rechnungen.storno');
     });
     Route::get('buchhaltung/konten/{konto}', [BuchhaltungController::class, 'kontoBearbeiten'])->name('buchhaltung.konten.bearbeiten');

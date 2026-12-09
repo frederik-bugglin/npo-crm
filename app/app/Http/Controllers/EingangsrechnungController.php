@@ -30,9 +30,9 @@ class EingangsrechnungController extends Controller
     {
         abort_unless(Buchhaltung::istEingerichtet(), 404);
         $alle = $request->query('status') === 'alle';
-        $liste = Eingangsrechnung::when(! $alle, fn ($q) => $q->where('status', 'offen'))
-            ->orderByRaw("CASE WHEN status = 'offen' THEN 0 ELSE 1 END")->orderBy('faellig_am')->orderBy('id')->get();
-        $offen = Eingangsrechnung::where('status', 'offen');
+        $liste = Eingangsrechnung::when(! $alle, fn ($q) => $q->whereIn('status', Eingangsrechnung::UNBEZAHLT))
+            ->orderByRaw("CASE WHEN status IN ('offen', 'freigegeben') THEN 0 ELSE 1 END")->orderBy('faellig_am')->orderBy('id')->get();
+        $offen = Eingangsrechnung::whereIn('status', Eingangsrechnung::UNBEZAHLT);
 
         return Inertia::render('buchhaltung/rechnungen', [
             'rechnungen' => $liste->map(fn (Eingangsrechnung $r) => [
@@ -91,7 +91,8 @@ class EingangsrechnungController extends Controller
     public function update(Request $request, Eingangsrechnung $eingangsrechnung): RedirectResponse
     {
         $this->veraenderbar($eingangsrechnung);
-        $eingangsrechnung->update($this->pruefe($request));
+        // A change needs a fresh release: what was released is no longer what will be paid.
+        $eingangsrechnung->update($this->pruefe($request) + ['freigabe1_von' => null, 'freigabe1_am' => null, 'freigabe2_von' => null, 'freigabe2_am' => null]);
         foreach ($request->file('belege', []) as $datei) {
             Beleg::ablegen($datei, null, $eingangsrechnung);
         }
@@ -99,9 +100,27 @@ class EingangsrechnungController extends Controller
         return back()->with('status', 'Rechnung gespeichert. Die Buchung ist nachgeführt.');
     }
 
+    public function freigeben(Request $request, Eingangsrechnung $eingangsrechnung): RedirectResponse
+    {
+        abort_unless($eingangsrechnung->darfFreigeben($request->user()), 403, 'Du kannst diese Rechnung nicht freigeben.');
+        $eingangsrechnung->freigeben($request->user());
+
+        return back()->with('status', $eingangsrechnung->status === 'freigegeben'
+            ? 'Rechnung freigegeben. Sie kann jetzt bezahlt werden.'
+            : 'Erste Freigabe erteilt. Es braucht noch eine zweite Person.');
+    }
+
+    public function zuruecknehmen(Eingangsrechnung $eingangsrechnung): RedirectResponse
+    {
+        abort_unless($eingangsrechnung->istOffen() && ($eingangsrechnung->freigabe1_von || $eingangsrechnung->freigabe2_von), 403);
+        $eingangsrechnung->freigabeZuruecknehmen();
+
+        return back()->with('status', 'Freigabe zurückgenommen.');
+    }
+
     public function stornieren(Eingangsrechnung $eingangsrechnung): RedirectResponse
     {
-        $this->veraenderbar($eingangsrechnung);
+        abort_unless($eingangsrechnung->istOffen() && ! $this->buchhaltung->jahrFuer($eingangsrechnung->rechnungsdatum)?->istAbgeschlossen(), 403, 'Diese Rechnung lässt sich nicht mehr stornieren.');
         $eingangsrechnung->update(['status' => 'storniert']);
 
         return back()->with('status', 'Rechnung storniert. Die Buchung ist mit einem Storno aufgehoben.');
@@ -128,6 +147,15 @@ class EingangsrechnungController extends Controller
                 'kostenstelle' => $r->kostenstelle_id ? (string) $r->kostenstelle_id : '',
                 'status' => $r->status,
                 'veraenderbar' => $this->istVeraenderbar($r),
+                'stornierbar' => $r->istOffen() && ! $this->buchhaltung->jahrFuer($r->rechnungsdatum)?->istAbgeschlossen(),
+                'freigabe' => [
+                    'benoetigt' => Eingangsrechnung::benoetigteFreigaben(),
+                    'erteilt' => collect([[$r->freigabe1, $r->freigabe1_am], [$r->freigabe2, $r->freigabe2_am]])
+                        ->filter(fn ($f) => $f[1] !== null)
+                        ->map(fn ($f) => ['name' => $f[0]?->name ?? 'unbekannt', 'am' => $f[1]->format('d.m.Y H:i')])->values(),
+                    'darf' => $r->darfFreigeben(request()->user()),
+                    'zuruecknehmbar' => $r->istOffen() && ($r->freigabe1_von !== null || $r->freigabe2_von !== null) && request()->user()->darfBearbeiten(),
+                ],
                 'buchung' => $buchung ? ['id' => $buchung->id, 'nummer' => $buchung->nummer] : null,
                 'belege' => $r->belege->map(fn (Beleg $b) => [
                     'id' => $b->id, 'dateiname' => $b->dateiname, 'bild' => str_starts_with($b->mime, 'image/'), 'entfernbar' => $b->entfernbar(),
@@ -206,7 +234,7 @@ class EingangsrechnungController extends Controller
 
     private function istVeraenderbar(Eingangsrechnung $r): bool
     {
-        return $r->istOffen() && ! $this->buchhaltung->jahrFuer($r->rechnungsdatum)?->istAbgeschlossen();
+        return $r->status === 'offen' && ! $this->buchhaltung->jahrFuer($r->rechnungsdatum)?->istAbgeschlossen();
     }
 
     private function veraenderbar(Eingangsrechnung $r): void

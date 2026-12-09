@@ -36,6 +36,8 @@ type Rechnung = {
     kostenstelle: string;
     status: string;
     veraenderbar: boolean;
+    stornierbar: boolean;
+    freigabe: { benoetigt: number; erteilt: { name: string; am: string }[]; darf: boolean; zuruecknehmbar: boolean };
     buchung: { id: number; nummer: number } | null;
     belege: BelegEintrag[];
 };
@@ -57,6 +59,57 @@ function xsrf(): string {
             .split('; ')
             .find((c) => c.startsWith('XSRF-TOKEN='))
             ?.split('=')[1] ?? '',
+    );
+}
+
+function Freigabe({ rechnung }: { rechnung: Rechnung }) {
+    const { benoetigt, erteilt, darf, zuruecknehmbar } = rechnung.freigabe;
+    const fertig = rechnung.status === 'freigegeben';
+    const stand = fertig
+        ? 'Freigegeben, kann bezahlt werden.'
+        : erteilt.length === 0
+          ? benoetigt === 2
+              ? 'Noch nicht freigegeben. Es braucht zwei verschiedene Personen.'
+              : 'Noch nicht freigegeben.'
+          : `${erteilt.length} von ${benoetigt} Freigaben erteilt.`;
+
+    return (
+        <section className="bg-card grid gap-3 border p-4" aria-labelledby="freigabe-titel">
+            <h2 id="freigabe-titel" className="titel-gruppe">
+                Freigabe
+            </h2>
+            <p className="text-sm">{stand}</p>
+            {erteilt.length > 0 && (
+                <ul className="text-muted-foreground grid gap-1 text-sm tabular-nums">
+                    {erteilt.map((f, i) => (
+                        <li key={i}>
+                            {f.name}, {f.am}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {(darf || zuruecknehmbar) && (
+                <div className="flex flex-wrap items-center gap-3">
+                    {darf && (
+                        <Button onClick={() => router.post(`/buchhaltung/rechnungen/${rechnung.id}/freigabe`, {}, { preserveScroll: true })}>
+                            Freigeben
+                        </Button>
+                    )}
+                    {zuruecknehmbar && (
+                        <button
+                            type="button"
+                            className="text-muted-foreground hover:text-foreground min-h-6 text-sm underline-offset-4 hover:underline"
+                            onClick={() => router.delete(`/buchhaltung/rechnungen/${rechnung.id}/freigabe`, { preserveScroll: true })}
+                        >
+                            Freigabe zurücknehmen
+                        </button>
+                    )}
+                </div>
+            )}
+            {!fertig && rechnung.veraenderbar && erteilt.length > 0 && (
+                <p className="text-muted-foreground text-sm">Wird die Rechnung geändert, braucht es eine neue Freigabe.</p>
+            )}
+        </section>
     );
 }
 
@@ -158,6 +211,8 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                 </div>
                 <Meldung />
                 <FehlerUebersicht fehler={errors} />
+
+                {rechnung && rechnung.status !== 'storniert' && <Freigabe rechnung={rechnung} />}
 
                 {rechnung && rechnung.belege.length > 0 && (
                     <section className="grid gap-2" aria-labelledby="belege-titel">
@@ -329,7 +384,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                     </div>
                 </form>
 
-                {rechnung && bearbeitbar && (
+                {rechnung && darf && rechnung.stornierbar && (
                     <section aria-labelledby="storno-titel" className="mt-10 border-t pt-6">
                         <h2 id="storno-titel" className="titel-gruppe">
                             Rechnung stornieren
