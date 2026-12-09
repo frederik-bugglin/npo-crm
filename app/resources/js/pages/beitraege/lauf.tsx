@@ -3,6 +3,7 @@ import { Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
@@ -85,7 +86,7 @@ export default function Lauf({ werte, vorschau, kannZahlteil }: Props) {
                         ) : (
                             <>
                                 <p>
-                                    <strong className="tabular-nums">{vorschau.anzahl}</strong> Rechnungen über total CHF{' '}
+                                    <strong className="tabular-nums">{vorschau.anzahl}</strong> Rechnungen über total {waehrung()}{' '}
                                     <strong className="tabular-nums">{vorschau.total}</strong>
                                 </p>
                                 {vorschau.ohne_adresse > 0 && (

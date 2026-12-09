@@ -8,6 +8,7 @@ use App\Models\Unterzeichnende;
 use App\Models\Vorlage;
 use App\Services\Dokument;
 use App\Services\QrRechnung;
+use App\Support\Betrag;
 use App\Support\Referenz;
 use App\Support\StandardVorlagen;
 use Illuminate\Http\RedirectResponse;
@@ -113,9 +114,9 @@ class VorlageController extends Controller
         $werte = [
             ...StandardVorlagen::kontaktWerte($beispiel, $sprache),
             ...StandardVorlagen::organisationWerte($o),
-            'betrag' => '80.00', 'jahr' => now()->year, 'faellig' => now()->addDays(30)->format('d.m.Y'),
+            'betrag' => Betrag::formatiere(8000), 'jahr' => now()->year, 'faellig' => now()->addDays(30)->format('d.m.Y'),
             'mitgliedschaft' => 'Aktivmitglied', 'stufe' => $art === 'mahnung_2' ? 2 : 1, 'spendendatum' => now()->format('d.m.Y'),
-            'spenden_text' => __('brief.spenden_text.'.$this->form($request).'.eine', ['betrag' => '50.00', 'datum' => now()->format('d.m.Y')], $sprache),
+            'spenden_text' => __('brief.spenden_text.'.$this->form($request).'.eine', ['betrag' => Betrag::mitWaehrung(5000), 'datum' => now()->format('d.m.Y')], $sprache),
             'link' => config('app.url').'/angaben/ABCD-EFGH', 'code' => 'ABCD-EFGH', 'frist' => now()->addDays(21)->format('d.m.Y'),
         ];
         $betreff = Vorlage::fuelle((string) $request->input('betreff', ''), $werte);

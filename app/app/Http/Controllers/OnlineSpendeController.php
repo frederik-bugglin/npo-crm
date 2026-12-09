@@ -96,7 +96,7 @@ class OnlineSpendeController extends Controller
                 'adresse' => collect([$spende->strasse, trim(($spende->plz ?? '').' '.($spende->ort ?? '')), $spende->land])->filter()->implode(', ') ?: null,
                 'hinweis' => $spende->hinweis,
                 'kontakt' => $spende->kontakt ? ['id' => $spende->kontakt->id, 'name' => $spende->kontakt->anzeigename()] : null,
-                'bankbuchung' => $spende->bankbuchung ? ['id' => $spende->bankbuchung->id, 'text' => 'Gutschrift vom '.$spende->bankbuchung->valuta->format('d.m.Y').', CHF '.Betrag::formatiere($spende->bankbuchung->betrag_rappen)] : null,
+                'bankbuchung' => $spende->bankbuchung ? ['id' => $spende->bankbuchung->id, 'text' => 'Gutschrift vom '.$spende->bankbuchung->valuta->format('d.m.Y').', '.Betrag::mitWaehrung($spende->bankbuchung->betrag_rappen)] : null,
                 'kann_anlegen' => filled($spende->nachname) || filled($spende->firma),
             ],
         ]);

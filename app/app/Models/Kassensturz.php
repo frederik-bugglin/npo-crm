@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\GehoertZurOrganisation;
 use App\Models\Concerns\WirdProtokolliert;
+use App\Support\Betrag;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,8 +15,17 @@ class Kassensturz extends Model
 
     protected $table = 'kassenstuerze';
 
-    /** Swiss notes and coins in centimes, largest first. */
-    public const STUECKELUNG = [100000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5];
+    /** Notes and coins in cents, largest first, per currency. */
+    public const STUECKELUNG = [
+        'CHF' => [100000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5],
+        'EUR' => [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1],
+    ];
+
+    /** @return list<int> */
+    public static function stueckelung(): array
+    {
+        return self::STUECKELUNG[Betrag::waehrung()] ?? self::STUECKELUNG['CHF'];
+    }
 
     protected $fillable = ['kasse_id', 'datum', 'zaehlung', 'ist_rappen', 'soll_rappen', 'begruendung', 'buchung_id', 'erfasst_von'];
 

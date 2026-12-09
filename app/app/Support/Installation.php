@@ -151,7 +151,7 @@ class Installation
         }
 
         DB::connection('installation')->transaction(function () use ($d) {
-            $o = Organisation::create(['name' => $d['organisation'], 'land' => $d['land'], 'waehrung' => $d['land'] === 'CH' ? 'CHF' : 'EUR']);
+            $o = Organisation::create(['name' => $d['organisation'], 'land' => $d['land'], ...Organisation::standardRegion($d['land'])]);
             User::create([
                 'name' => $d['name'], 'email' => $d['email'], 'password' => $d['passwort'],
                 'organisation_id' => $o->id, 'rolle' => Rolle::Administration, 'email_verified_at' => now(),

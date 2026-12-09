@@ -4,6 +4,7 @@ import { PdfTeile } from '@/components/bausteine/pdf-teile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -87,7 +88,7 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                             <dd className="text-lg font-semibold tabular-nums">{zahlen.geaendert}</dd>
                         </div>
                         <div>
-                            <dt className="text-muted-foreground text-sm">Total CHF</dt>
+                            <dt className="text-muted-foreground text-sm">Total {waehrung()}</dt>
                             <dd className="text-lg font-semibold tabular-nums">{zahlen.total}</dd>
                         </div>
                     </dl>
@@ -116,7 +117,8 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                             )}
                             {zahlen.unter_minimum > 0 && (
                                 <li>
-                                    {zahlen.unter_minimum} Personen liegen unter dem Mindestbetrag von CHF {minimum} und erhalten keine Bescheinigung.
+                                    {zahlen.unter_minimum} Personen liegen unter dem Mindestbetrag von {waehrung()} {minimum} und erhalten keine
+                                    Bescheinigung.
                                 </li>
                             )}
                         </ul>
@@ -178,13 +180,17 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                                                 {z.name}
                                             </Link>
                                             <p className="text-muted-foreground text-sm">
-                                                <span className="tabular-nums">CHF {z.betrag}</span> aus {z.anzahl}{' '}
-                                                {z.anzahl === 1 ? 'Zuwendung' : 'Zuwendungen'}
+                                                <span className="tabular-nums">
+                                                    {waehrung()} {z.betrag}
+                                                </span>{' '}
+                                                aus {z.anzahl} {z.anzahl === 1 ? 'Zuwendung' : 'Zuwendungen'}
                                                 {z.bescheinigung && (
                                                     <>
                                                         {' · '}Nr. {z.bescheinigung.nummer}
                                                         {z.bescheinigung.version > 1 ? `, Fassung ${z.bescheinigung.version}` : ''}
-                                                        {z.status === 'geaendert' ? ` (ausgestellt über CHF ${z.bescheinigung.betrag})` : ''}
+                                                        {z.status === 'geaendert'
+                                                            ? ` (ausgestellt über ${waehrung()} ${z.bescheinigung.betrag})`
+                                                            : ''}
                                                     </>
                                                 )}
                                             </p>

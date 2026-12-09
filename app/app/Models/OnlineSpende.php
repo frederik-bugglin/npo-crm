@@ -47,7 +47,7 @@ class OnlineSpende extends Model
 
     public function protokollBezeichnung(): string
     {
-        return self::ANBIETER[$this->anbieter].' '.$this->transaktions_id.' CHF '.Betrag::formatiere($this->betrag_rappen);
+        return self::ANBIETER[$this->anbieter].' '.$this->transaktions_id.' '.Betrag::mitWaehrung($this->betrag_rappen);
     }
 
     public function spenderName(): string

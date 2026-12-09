@@ -22,7 +22,7 @@ class Verdankung extends Model
 
     public function protokollBezeichnung(): string
     {
-        return self::ARTEN[$this->art].' über CHF '.Betrag::formatiere($this->betrag_rappen);
+        return self::ARTEN[$this->art].' über '.Betrag::mitWaehrung($this->betrag_rappen);
     }
 
     public function kontakt(): BelongsTo

@@ -25,7 +25,7 @@ class Guthaben extends Model
 
     public function protokollBezeichnung(): string
     {
-        return 'Guthaben CHF '.Betrag::formatiere($this->betrag_rappen);
+        return 'Guthaben '.Betrag::mitWaehrung($this->betrag_rappen);
     }
 
     public function scopeVerfuegbar(Builder $q): Builder

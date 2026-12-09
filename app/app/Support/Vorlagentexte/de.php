@@ -7,7 +7,7 @@ return [
             'betreff' => 'Mitgliederbeitrag {jahr}',
             'text' => '{anrede_du}
 
-Herzlichen Dank, dass du {organisation} als {mitgliedschaft} unterstützt. Für das Jahr {jahr} beträgt dein Beitrag CHF {betrag}.
+Herzlichen Dank, dass du {organisation} als {mitgliedschaft} unterstützt. Für das Jahr {jahr} beträgt dein Beitrag {waehrung} {betrag}.
 
 Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten. Hast du bereits bezahlt, ist dieses Schreiben erledigt.
 
@@ -18,7 +18,7 @@ Freundliche Grüsse',
             'betreff' => 'Erinnerung: Mitgliederbeitrag {jahr}',
             'text' => '{anrede_du}
 
-Vielleicht ist es untergegangen: Dein Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.
+Vielleicht ist es untergegangen: Dein Mitgliederbeitrag {jahr} von {waehrung} {betrag} ist noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.
 
 Hat sich deine Zahlung mit diesem Schreiben gekreuzt, betrachte es als erledigt. Bei Fragen melde dich gern.
 
@@ -29,7 +29,7 @@ Freundliche Grüsse',
             'betreff' => 'Zweite Erinnerung: Mitgliederbeitrag {jahr}',
             'text' => '{anrede_du}
 
-Dein Mitgliederbeitrag {jahr} von CHF {betrag} ist trotz unserer Erinnerung noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.
+Dein Mitgliederbeitrag {jahr} von {waehrung} {betrag} ist trotz unserer Erinnerung noch offen. Bitte überweise ihn bis {faellig} mit dem Einzahlungsschein unten.
 
 Kannst du den Beitrag im Moment nicht bezahlen oder möchtest du austreten, melde dich bitte bei uns. Wir finden gemeinsam eine Lösung.
 
@@ -42,7 +42,7 @@ Freundliche Grüsse',
             'betreff' => 'Spendenbescheinigung {jahr}',
             'text' => '{anrede_du}
 
-Herzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt CHF {betrag} für deine Steuererklärung.
+Herzlichen Dank für deine Unterstützung im Jahr {jahr}. Wir bestätigen dir gern die folgenden Zuwendungen von insgesamt {waehrung} {betrag} für deine Steuererklärung.
 
 {zuwendungen}
 
@@ -88,7 +88,7 @@ Freundliche Grüsse',
             'betreff' => 'Mitgliederbeitrag {jahr}',
             'text' => '{anrede}
 
-Herzlichen Dank, dass Sie {organisation} als {mitgliedschaft} unterstützen. Für das Jahr {jahr} beträgt Ihr Beitrag CHF {betrag}.
+Herzlichen Dank, dass Sie {organisation} als {mitgliedschaft} unterstützen. Für das Jahr {jahr} beträgt Ihr Beitrag {waehrung} {betrag}.
 
 Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten. Haben Sie bereits bezahlt, ist dieses Schreiben erledigt.
 
@@ -99,7 +99,7 @@ Freundliche Grüsse',
             'betreff' => 'Erinnerung: Mitgliederbeitrag {jahr}',
             'text' => '{anrede}
 
-Vielleicht ist es untergegangen: Ihr Mitgliederbeitrag {jahr} von CHF {betrag} ist noch offen. Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten.
+Vielleicht ist es untergegangen: Ihr Mitgliederbeitrag {jahr} von {waehrung} {betrag} ist noch offen. Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten.
 
 Hat sich Ihre Zahlung mit diesem Schreiben gekreuzt, betrachten Sie es als erledigt. Bei Fragen melden Sie sich gern.
 
@@ -110,7 +110,7 @@ Freundliche Grüsse',
             'betreff' => 'Zweite Erinnerung: Mitgliederbeitrag {jahr}',
             'text' => '{anrede}
 
-Ihr Mitgliederbeitrag {jahr} von CHF {betrag} ist trotz unserer Erinnerung noch offen. Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten.
+Ihr Mitgliederbeitrag {jahr} von {waehrung} {betrag} ist trotz unserer Erinnerung noch offen. Bitte überweisen Sie ihn bis {faellig} mit dem Einzahlungsschein unten.
 
 Können Sie den Beitrag im Moment nicht bezahlen oder möchten Sie austreten, melden Sie sich bitte bei uns. Wir finden gemeinsam eine Lösung.
 
@@ -123,7 +123,7 @@ Freundliche Grüsse',
             'betreff' => 'Spendenbescheinigung {jahr}',
             'text' => '{anrede}
 
-Herzlichen Dank für Ihre Unterstützung im Jahr {jahr}. Wir bestätigen Ihnen gern die folgenden Zuwendungen von insgesamt CHF {betrag} für Ihre Steuererklärung.
+Herzlichen Dank für Ihre Unterstützung im Jahr {jahr}. Wir bestätigen Ihnen gern die folgenden Zuwendungen von insgesamt {waehrung} {betrag} für Ihre Steuererklärung.
 
 {zuwendungen}
 

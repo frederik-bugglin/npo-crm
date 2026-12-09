@@ -13,6 +13,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FilePdfIcon, ImageIcon } from '@phosphor-icons/react';
@@ -126,7 +127,7 @@ export default function BuchungAnsicht({ buchung }: { buchung: Buchung }) {
                 <div className="grid gap-1">
                     <h1 className="titel-seite">{buchung.text}</h1>
                     <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm tabular-nums">
-                        Nr. {buchung.nummer} · {buchung.datum} · Geschäftsjahr {buchung.jahr} · CHF {buchung.betrag}
+                        Nr. {buchung.nummer} · {buchung.datum} · Geschäftsjahr {buchung.jahr} · {waehrung()} {buchung.betrag}
                         {buchung.automatisch && <Badge variant="secondary">automatisch</Badge>}
                     </p>
                 </div>

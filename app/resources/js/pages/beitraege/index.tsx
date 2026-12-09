@@ -3,7 +3,7 @@ import { PdfTeile } from '@/components/bausteine/pdf-teile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { datum, waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 
@@ -48,8 +48,14 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
             ),
         },
         { key: 'mitgliedschaft', titel: 'Mitgliedschaft', karte: 'detail', inhalt: (r) => r.mitgliedschaft ?? '' },
-        { key: 'betrag', titel: 'Beitrag CHF', zahl: true, karte: 'detail', inhalt: (r) => <span className="tabular-nums">{r.betrag}</span> },
-        { key: 'offen', titel: 'Offen CHF', zahl: true, karte: 'detail', inhalt: (r) => <span className="tabular-nums">{r.offen}</span> },
+        {
+            key: 'betrag',
+            titel: `Beitrag ${waehrung()}`,
+            zahl: true,
+            karte: 'detail',
+            inhalt: (r) => <span className="tabular-nums">{r.betrag}</span>,
+        },
+        { key: 'offen', titel: `Offen ${waehrung()}`, zahl: true, karte: 'detail', inhalt: (r) => <span className="tabular-nums">{r.offen}</span> },
         { key: 'faellig', titel: 'Zahlbar bis', karte: 'detail', inhalt: (r) => datum(r.faellig) },
     ];
 
@@ -82,11 +88,13 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
                                 <dd className="text-lg font-semibold tabular-nums">{summen.anzahl}</dd>
                             </div>
                             <div>
-                                <dt className="text-muted-foreground text-sm">Total CHF</dt>
+                                <dt className="text-muted-foreground text-sm">Total {waehrung()}</dt>
                                 <dd className="text-lg font-semibold tabular-nums">{summen.total}</dd>
                             </div>
                             <div>
-                                <dt className="text-muted-foreground text-sm">Offen CHF ({summen.anzahl_offen})</dt>
+                                <dt className="text-muted-foreground text-sm">
+                                    Offen {waehrung()} ({summen.anzahl_offen})
+                                </dt>
                                 <dd className="text-lg font-semibold tabular-nums">{summen.offen}</dd>
                             </div>
                         </dl>

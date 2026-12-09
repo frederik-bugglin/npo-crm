@@ -4,6 +4,7 @@ import { Loeschbereich } from '@/components/bausteine/loeschbereich';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
@@ -72,7 +73,7 @@ export default function KostenstelleFormular({
                             <dd className="text-right tabular-nums">{auswertung.einnahmen}</dd>
                             <dt>Ausgaben</dt>
                             <dd className="text-right tabular-nums">{auswertung.ausgaben}</dd>
-                            <dt className="border-t pt-1 font-medium">Ergebnis CHF</dt>
+                            <dt className="border-t pt-1 font-medium">Ergebnis {waehrung()}</dt>
                             <dd className="border-t pt-1 text-right font-medium tabular-nums">{auswertung.ergebnis}</dd>
                         </dl>
                         <Link

@@ -221,7 +221,7 @@ class BeitragController extends Controller
         $d = $request->validate(['betrag' => ['required', 'string', 'max:20'], 'datum' => ['required', 'date', 'before_or_equal:today']]);
         $rappen = Betrag::lies($d['betrag']);
         if ($rappen === null || $rappen <= 0 || $rappen > $rechnung->offenRappen()) {
-            return back()->withErrors(['betrag' => 'Der Betrag muss grösser als 0 und höchstens CHF '.Betrag::formatiere($rechnung->offenRappen()).' sein.']);
+            return back()->withErrors(['betrag' => 'Der Betrag muss grösser als 0 und höchstens '.Betrag::mitWaehrung($rechnung->offenRappen()).' sein.']);
         }
         $kasse = SpendeController::kasseAusAnfrage($request);
         DB::transaction(function () use ($rechnung, $rappen, $d, $kasse) {

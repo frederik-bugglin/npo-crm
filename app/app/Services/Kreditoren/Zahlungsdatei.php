@@ -4,6 +4,7 @@ namespace App\Services\Kreditoren;
 
 use App\Models\Eingangsrechnung;
 use App\Models\Organisation;
+use App\Support\Betrag;
 use App\Support\Iban;
 use DOMDocument;
 use DOMElement;
@@ -55,7 +56,7 @@ class Zahlungsdatei
             $this->kind($id, 'InstrId', "R{$r->id}");
             $this->kind($id, 'EndToEndId', "{$msgId}-R{$r->id}");
             $betrag = $this->kind($this->kind($tx, 'Amt'), 'InstdAmt', number_format($r->betrag_rappen / 100, 2, '.', ''));
-            $betrag->setAttribute('Ccy', 'CHF');
+            $betrag->setAttribute('Ccy', Betrag::waehrung());
             $cdtr = $this->kind($tx, 'Cdtr');
             $this->kind($cdtr, 'Nm', $this->text($r->lieferant, 70));
             // Structured address (SPS 2022); town and country are what a bank needs at least.

@@ -3,16 +3,15 @@ import { Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import OeffentlichLayout, { type OeffentlicheOrganisation } from '@/layouts/oeffentlich-layout';
-import { betrag } from '@/lib/format';
+import { betrag, liesBetrag, waehrung } from '@/lib/format';
 import { useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 type Position = { datum: string; text: string; betrag: string };
 type Bisher = { id: number; datum: string; betrag: string; stand: string };
 
-function rappen(betrag: string): number {
-    const n = Number(betrag.replace(/['’\s]/g, '').replace(',', '.'));
-    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+function rappen(text: string): number {
+    return Math.max(liesBetrag(text) ?? 0, 0);
 }
 
 export default function SpesenEinreichen({
@@ -89,7 +88,7 @@ export default function SpesenEinreichen({
                             <div className="flex flex-wrap items-end justify-between gap-3">
                                 <Textfeld
                                     id={`positionen.${i}.betrag`}
-                                    label="Betrag (CHF)"
+                                    label={`Betrag (${waehrung()})`}
                                     pflicht
                                     inputMode="decimal"
                                     wert={p.betrag}
@@ -119,7 +118,7 @@ export default function SpesenEinreichen({
                             Weitere Position
                         </Button>
                         <p className="tabular-nums" aria-live="polite">
-                            Total CHF {betrag(summe / 100)}
+                            Total {waehrung()} {betrag(summe / 100)}
                         </p>
                     </div>
                 </fieldset>
@@ -159,7 +158,7 @@ export default function SpesenEinreichen({
                         {bisher.map((b) => (
                             <li key={b.id} className="flex flex-wrap justify-between gap-x-3 p-3 tabular-nums">
                                 <span>
-                                    {b.datum}, CHF {b.betrag}
+                                    {b.datum}, {waehrung()} {b.betrag}
                                 </span>
                                 <span className="text-muted-foreground">{b.stand}</span>
                             </li>

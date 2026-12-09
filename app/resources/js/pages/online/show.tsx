@@ -3,7 +3,7 @@ import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { datum, waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ReactNode } from 'react';
@@ -41,7 +41,7 @@ function Zeile({ titel, children }: { titel: string; children: ReactNode }) {
 
 export default function OnlineSpende({ spende }: { spende: Spende }) {
     const offen = spende.status === 'vorgeschlagen';
-    const titel = `Online-Spende CHF ${spende.betrag}`;
+    const titel = `Online-Spende ${waehrung()} ${spende.betrag}`;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Online-Spenden', href: `/online-spenden?status=${spende.status}` },
         { title: titel, href: '#' },
@@ -68,8 +68,8 @@ export default function OnlineSpende({ spende }: { spende: Spende }) {
                     <Zeile titel="Datum">{datum(spende.datum)}</Zeile>
                     <Zeile titel="Anbieter">{[spende.anbieter, spende.zahlart].filter(Boolean).join(', ')}</Zeile>
                     <Zeile titel="Transaktion">{spende.transaktions_id}</Zeile>
-                    {spende.waehrung !== 'CHF' && <Zeile titel="Währung">{spende.waehrung}</Zeile>}
-                    <Zeile titel="Gebühr">{spende.gebuehr ? `CHF ${spende.gebuehr}` : null}</Zeile>
+                    {spende.waehrung !== waehrung() && <Zeile titel="Währung">{spende.waehrung}</Zeile>}
+                    <Zeile titel="Gebühr">{spende.gebuehr ? `${waehrung()} ${spende.gebuehr}` : null}</Zeile>
                     <Zeile titel="Zweck">{spende.zweck}</Zeile>
                     {spende.kontakt && !offen && (
                         <Zeile titel="Kontakt">

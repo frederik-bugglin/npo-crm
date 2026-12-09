@@ -2,6 +2,7 @@ import { Meldung } from '@/components/bausteine/meldung';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react';
@@ -40,7 +41,7 @@ export default function Mitgliedschaftstypen({ typen }: { typen: Typ[] }) {
                                     {t.name}
                                 </Link>
                                 <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-sm tabular-nums">
-                                    CHF {t.beitrag} · {t.mitglieder} aktive Mitglieder
+                                    {waehrung()} {t.beitrag} · {t.mitglieder} aktive Mitglieder
                                     {t.zaehlt_als_spende && <Badge variant="secondary">zählt als Spende</Badge>}
                                     {!t.aktiv && <Badge variant="outline">nicht mehr wählbar</Badge>}
                                 </span>

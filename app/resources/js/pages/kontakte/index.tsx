@@ -1,7 +1,7 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
 import { Badge } from '@/components/ui/badge';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { datum, waehrung } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 
@@ -91,7 +91,7 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
             key: 'letzte_zahlung',
             titel: 'Letzte Zahlung',
             karte: 'detail',
-            inhalt: (k) => (k.letzte_zahlung ? `${datum(k.letzte_zahlung.datum)} · CHF ${k.letzte_zahlung.betrag}` : ''),
+            inhalt: (k) => (k.letzte_zahlung ? `${datum(k.letzte_zahlung.datum)} · ${waehrung()} ${k.letzte_zahlung.betrag}` : ''),
         },
     ];
 

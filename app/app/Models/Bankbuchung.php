@@ -37,7 +37,7 @@ class Bankbuchung extends Model
 
     public function protokollBezeichnung(): string
     {
-        return ($this->richtung === 'gutschrift' ? 'Gutschrift' : 'Belastung').' CHF '.Betrag::formatiere($this->betrag_rappen).' vom '.$this->valuta?->format('d.m.Y');
+        return ($this->richtung === 'gutschrift' ? 'Gutschrift' : 'Belastung').' '.Betrag::mitWaehrung($this->betrag_rappen).' vom '.$this->valuta?->format('d.m.Y');
     }
 
     public function istGutschrift(): bool

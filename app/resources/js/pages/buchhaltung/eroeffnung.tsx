@@ -2,6 +2,7 @@ import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Textfeld } from '@/components/bausteine/felder';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { betrag, liesBetrag, waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
@@ -18,15 +19,13 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Anfangsbestände', href: '/buchhaltung/eroeffnung' },
 ];
 
-// Same parsing as on the server: apostrophes and spaces as thousands separators, comma or point as decimal mark.
+// Same parsing as on the server; negative or invalid input counts as nothing.
 function rappen(text: string): number {
-    const t = text.replace(/['’\s]/g, '').replace(',', '.');
-    return /^\d+(\.\d{1,2})?$/.test(t) ? Math.round(parseFloat(t) * 100) : 0;
+    return Math.max(liesBetrag(text) ?? 0, 0);
 }
 
 function chf(r: number): string {
-    const s = (Math.abs(r) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
-    return (r < 0 ? '−' : '') + s;
+    return (r < 0 ? '−' : '') + betrag(Math.abs(r) / 100);
 }
 
 export default function Eroeffnung({ jahr, konten, kapital }: Props) {
@@ -58,7 +57,7 @@ export default function Eroeffnung({ jahr, konten, kapital }: Props) {
             <div className="flex max-w-3xl flex-col gap-4 p-4">
                 <h1 className="titel-seite">Anfangsbestände {jahr.bezeichnung}</h1>
                 <p className="text-muted-foreground">
-                    Was die Organisation am {jahr.beginn} besitzt und schuldet, in CHF. Leer lassen, was es nicht gibt. Die Differenz ist das{' '}
+                    Was die Organisation am {jahr.beginn} besitzt und schuldet, in {waehrung()}. Leer lassen, was es nicht gibt. Die Differenz ist das{' '}
                     {kapital.name}.
                 </p>
                 <FehlerUebersicht fehler={fehler} />
@@ -78,7 +77,10 @@ export default function Eroeffnung({ jahr, konten, kapital }: Props) {
                         </section>
                     </fieldset>
                     <p className="rounded-md border p-3 tabular-nums" aria-live="polite">
-                        {kapital.nummer} {kapital.name}: <strong className="font-semibold">CHF {chf(kapitalRappen)}</strong>
+                        {kapital.nummer} {kapital.name}:{' '}
+                        <strong className="font-semibold">
+                            {waehrung()} {chf(kapitalRappen)}
+                        </strong>
                         {kapitalRappen < 0 && <span className="text-muted-foreground block text-sm">Die Passiven sind höher als die Aktiven.</span>}
                     </p>
                     <div className="flex flex-wrap gap-2">

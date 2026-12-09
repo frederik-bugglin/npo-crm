@@ -52,7 +52,7 @@ class CsvImport
             'mitgliedschaft' => ['Art der Mitgliedschaft', ['mitgliedschaft', 'mitgliederkategorie', 'kategorie', 'mitgliedschaftsart', 'mitgliedertyp', 'status']],
             'eintritt' => ['Eintritt', ['eintritt', 'eintrittsdatum', 'mitgliedseit', 'beitritt']],
             'austritt' => ['Austritt', ['austritt', 'austrittsdatum']],
-            'beitrag' => ['Eigener Beitrag in CHF', ['beitrag', 'jahresbeitrag', 'mitgliederbeitrag']],
+            'beitrag' => ['Eigener Beitrag', ['beitrag', 'jahresbeitrag', 'mitgliederbeitrag']],
             'haushalt' => ['Haushalt', ['haushalt', 'familie', 'haushaltsnr', 'familiennr']],
         ],
         'spenden' => [
@@ -61,7 +61,7 @@ class CsvImport
             'nachname' => ['Nachname', ['nachname', 'name', 'lastname']],
             'firma' => ['Organisation', ['firma', 'organisation', 'company']],
             'plz' => ['PLZ', ['plz', 'postleitzahl', 'zip']],
-            'betrag' => ['Betrag in CHF', ['betrag', 'spende', 'amount', 'chf', 'summe']],
+            'betrag' => ['Betrag', ['betrag', 'spende', 'amount', 'chf', 'eur', 'summe']],
             'datum' => ['Datum', ['datum', 'spendendatum', 'valuta', 'date', 'buchungsdatum']],
             'zweck' => ['Zweck', ['zweck', 'verwendungszweck', 'projekt', 'fonds', 'mitteilung']],
         ],

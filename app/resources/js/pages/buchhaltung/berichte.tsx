@@ -3,7 +3,7 @@ import { Textbereich } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { betrag } from '@/lib/format';
+import { betrag, waehrung } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -158,7 +158,7 @@ function Fer21Ansicht({
             </p>
             {fer.ohne_funktion > 0 && (
                 <p className="border p-3 text-sm">
-                    Ausgaben von CHF {chf(fer.ohne_funktion)} haben noch keine Funktion und zählen darum als Administration. Lege sie im{' '}
+                    Ausgaben von {waehrung()} {chf(fer.ohne_funktion)} haben noch keine Funktion und zählen darum als Administration. Lege sie im{' '}
                     <Link href="/buchhaltung/konten" className="underline underline-offset-4">
                         Kontenplan
                     </Link>{' '}
@@ -296,8 +296,8 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
 
                 {ungeklaert !== 0 && (
                     <p className="border p-3 text-sm">
-                        Auf «Ungeklärte Zahlungen» stehen noch CHF {chf(Math.abs(ungeklaert))}. Ordne sie vor dem Abschluss zu, sonst bleiben sie
-                        ungeklärt in der Bilanz stehen.{' '}
+                        Auf «Ungeklärte Zahlungen» stehen noch {waehrung()} {chf(Math.abs(ungeklaert))}. Ordne sie vor dem Abschluss zu, sonst bleiben
+                        sie ungeklärt in der Bilanz stehen.{' '}
                         <Link href="/zahlungen" className="underline underline-offset-4">
                             Zur Prüfliste
                         </Link>
@@ -360,7 +360,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                             <p className="bg-foreground text-background flex flex-wrap justify-between gap-2 px-3 py-2 font-semibold tabular-nums">
                                 <span>{bericht.ergebnis >= 0 ? 'Überschuss' : 'Fehlbetrag'}</span>
                                 <span>
-                                    CHF {chf(bericht.ergebnis)}
+                                    {waehrung()} {chf(bericht.ergebnis)}
                                     {vorjahr && bericht.ergebnis_vorjahr !== null && (
                                         <span className="font-normal"> (Vorjahr {chf(bericht.ergebnis_vorjahr)})</span>
                                     )}
@@ -446,7 +446,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                                         knopf={`Jahr ${jahr.bezeichnung} abschliessen…`}
                                         variante="default"
                                         titel={`Jahr ${jahr.bezeichnung} abschliessen?`}
-                                        text={`Das Jahr ist danach für Buchungen gesperrt, das Ergebnis von CHF ${chf(bericht.ergebnis)} geht ins Organisationskapital. Solange das Folgejahr offen ist, lässt sich der Abschluss aufheben.`}
+                                        text={`Das Jahr ist danach für Buchungen gesperrt, das Ergebnis von ${waehrung()} ${chf(bericht.ergebnis)} geht ins Organisationskapital. Solange das Folgejahr offen ist, lässt sich der Abschluss aufheben.`}
                                         ja="Abschliessen"
                                         ausfuehren={(fertig) =>
                                             router.post(`/buchhaltung/jahre/${jahr.id}/abschluss`, {}, { preserveScroll: true, onFinish: fertig })

@@ -2,6 +2,7 @@ import { Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
@@ -45,7 +46,7 @@ export default function Kassen({ kassen }: { kassen: Kasse[] }) {
                                 </span>
                             </span>
                             <span className="text-sm">
-                                Bestand heute CHF <span className="font-medium tabular-nums">{k.bestand}</span>
+                                Bestand heute {waehrung()} <span className="font-medium tabular-nums">{k.bestand}</span>
                             </span>
                         </li>
                     ))}

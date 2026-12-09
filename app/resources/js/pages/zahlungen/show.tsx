@@ -4,7 +4,7 @@ import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { datum, waehrung } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
@@ -52,7 +52,7 @@ function Zeile({ titel, children }: { titel: string; children: ReactNode }) {
 
 export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }: Props) {
     const offenFuerEntscheid = buchung.status === 'vorgeschlagen';
-    const titel = `${buchung.gutschrift ? 'Gutschrift' : 'Belastung'} CHF ${buchung.betrag}`;
+    const titel = `${buchung.gutschrift ? 'Gutschrift' : 'Belastung'} ${waehrung()} ${buchung.betrag}`;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Zahlungen', href: `/zahlungen?status=${buchung.status}` },
         { title: titel, href: '#' },
@@ -78,7 +78,7 @@ export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }
                     <Zeile titel="IBAN">{buchung.iban}</Zeile>
                     <Zeile titel="Referenz">{buchung.referenz}</Zeile>
                     <Zeile titel="Mitteilung">{buchung.mitteilung}</Zeile>
-                    {buchung.waehrung !== 'CHF' && <Zeile titel="Währung">{buchung.waehrung}</Zeile>}
+                    {buchung.waehrung !== waehrung() && <Zeile titel="Währung">{buchung.waehrung}</Zeile>}
                     {buchung.kontakt && !offenFuerEntscheid && (
                         <Zeile titel="Kontakt">
                             <Link href={`/kontakte/${buchung.kontakt.id}/edit`} className="underline">
@@ -198,7 +198,9 @@ function Zuordnen({ buchung, vorschlag }: { buchung: Buchung; vorschlag: Props['
                 )}
 
                 <fieldset className="grid gap-4 sm:grid-cols-3">
-                    <legend className="titel-gruppe mb-2">Aufteilen (zusammen CHF {buchung.betrag})</legend>
+                    <legend className="titel-gruppe mb-2">
+                        Aufteilen (zusammen {waehrung()} {buchung.betrag})
+                    </legend>
                     <Textfeld
                         id="beitrag"
                         label="Beitrag"
@@ -318,7 +320,10 @@ function Sammelgutschrift({ buchung, auszahlungen }: { buchung: Buchung; auszahl
                     id="gruppe"
                     label="Auszahlung"
                     optionen={Object.fromEntries(
-                        auszahlungen.map((a) => [a.gruppe, `${a.text}: CHF ${a.brutto}${a.netto ? `, netto CHF ${a.netto}` : ''}`]),
+                        auszahlungen.map((a) => [
+                            a.gruppe,
+                            `${a.text}: ${waehrung()} ${a.brutto}${a.netto ? `, netto ${waehrung()} ${a.netto}` : ''}`,
+                        ]),
                     )}
                     leer="Bitte wählen"
                     wert={data.gruppe}

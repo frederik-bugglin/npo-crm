@@ -30,6 +30,7 @@ export interface SharedData {
     auth: Auth;
     pdfTeil: number;
     verein?: string | null;
+    region: { waehrung: string; zahlenformat: 'ch' | 'de' };
     [key: string]: unknown;
 }
 

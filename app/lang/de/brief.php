@@ -19,8 +19,8 @@ return [
     // Line above the name in the address field.
     'anschrift' => ['frau' => 'Frau', 'herr' => 'Herr'],
     'spenden_text' => [
-        'du' => ['eine' => 'deine Spende von CHF :betrag vom :datum', 'mehrere' => 'deine :anzahl Spenden von insgesamt CHF :betrag'],
-        'sie' => ['eine' => 'Ihre Spende von CHF :betrag vom :datum', 'mehrere' => 'Ihre :anzahl Spenden von insgesamt CHF :betrag'],
+        'du' => ['eine' => 'deine Spende von :betrag vom :datum', 'mehrere' => 'deine :anzahl Spenden von insgesamt :betrag'],
+        'sie' => ['eine' => 'Ihre Spende von :betrag vom :datum', 'mehrere' => 'Ihre :anzahl Spenden von insgesamt :betrag'],
     ],
     'datum' => 'Datum',
     'zuwendung' => 'Zuwendung',

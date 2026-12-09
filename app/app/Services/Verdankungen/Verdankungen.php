@@ -151,7 +151,7 @@ class Verdankungen
             'anzahl' => (string) $spenden->count(),
             'spenden_text' => __('brief.spenden_text.'.$k->anredeformFuer($o).'.'.($mehrere ? 'mehrere' : 'eine'), [
                 'anzahl' => $spenden->count(),
-                'betrag' => Betrag::formatiere($v->betrag_rappen),
+                'betrag' => Betrag::mitWaehrung($v->betrag_rappen),
                 'datum' => $spenden->first()->datum->format('d.m.Y'),
             ], $sprache),
         ];

@@ -27,7 +27,7 @@ class SpesenEingangMail extends Mailable
     {
         return new Content(text: 'mail.spesen-eingang', with: [
             'name' => $this->rechnung->lieferant,
-            'betrag' => Betrag::formatiere($this->rechnung->betrag_rappen),
+            'betrag' => Betrag::mitWaehrung($this->rechnung->betrag_rappen),
             'anzahl' => count($this->rechnung->positionen ?? []),
             'link' => route('buchhaltung.rechnungen.zeigen', $this->rechnung),
             'organisation' => $this->organisation->name,

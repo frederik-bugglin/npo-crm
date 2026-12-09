@@ -14,6 +14,7 @@ use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Spende;
 use App\Models\Zahlungslauf;
+use App\Support\Betrag;
 use App\Support\Iban;
 use App\Support\Referenz;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class Zuordnung
 
             return;
         }
-        if ($b->waehrung !== ($org->waehrung ?: 'CHF')) {
+        if ($b->waehrung !== Betrag::waehrung()) {
             $this->pruefen($b, null, "Andere Währung ({$b->waehrung}).");
 
             return;
@@ -167,7 +168,7 @@ class Zuordnung
     /** An unpaid invoice with the same amount and the same reference, or failing that the same IBAN; only if exactly one fits. */
     private function bezahlteRechnung(Bankbuchung $b): ?Eingangsrechnung
     {
-        if (($b->waehrung ?? 'CHF') !== 'CHF') {
+        if (($b->waehrung ?? Betrag::waehrung()) !== Betrag::waehrung()) {
             return null;
         }
         // Submitted expenses are not checked yet and have no category: paying them here would book no expense.
@@ -191,7 +192,7 @@ class Zuordnung
     /** Banks often debit a payment file as one batch: a run whose open invoices add up to the amount, if exactly one fits. */
     private function bezahlterLauf(Bankbuchung $b): ?Zahlungslauf
     {
-        if (($b->waehrung ?? 'CHF') !== 'CHF') {
+        if (($b->waehrung ?? Betrag::waehrung()) !== Betrag::waehrung()) {
             return null;
         }
         $laeufe = Zahlungslauf::where('summe_rappen', $b->betrag_rappen)->where('anzahl', '>', 1)->latest()->limit(5)->get()
@@ -244,8 +245,8 @@ class Zuordnung
         }
         DB::transaction(function () use ($b, $kontakt, $aufteilung) {
             $b = $this->offenGesperrt($b);
-            if ($b->waehrung !== (Organisation::aktuelle()->waehrung ?: 'CHF')) {
-                throw new RuntimeException("Die Buchung ist in {$b->waehrung}. Leg sie ohne Zuordnung ab und erfasse den gutgeschriebenen Betrag in Franken von Hand beim Kontakt.");
+            if ($b->waehrung !== Betrag::waehrung()) {
+                throw new RuntimeException("Die Buchung ist in {$b->waehrung}. Leg sie ohne Zuordnung ab und erfasse den gutgeschriebenen Betrag in ".Betrag::waehrung().' von Hand beim Kontakt.');
             }
             $dank = $this->hebeAuf($b, protokollieren: false) ?? ($b->vorschlag['dank'] ?? null);
             $b->fill(['status' => 'bestaetigt', 'kontakt_id' => $kontakt->id, 'hinweis' => null, 'vorschlag' => null])->save();

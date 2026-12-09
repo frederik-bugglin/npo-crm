@@ -41,28 +41,29 @@ class Auskunft
             ['Erfasst am', $d($k->created_at)], ['Zuletzt geändert', $d($k->updated_at)],
         ];
 
+        $w = Betrag::waehrung();
         $bereiche = [
             ['Stammdaten', ['Feld', 'Wert'], array_values(array_filter($stammdaten, fn ($z) => filled($z[1])))],
-            ['Mitgliedschaften', ['Art', 'Beginn', 'Ende', 'Beitrag CHF'], $k->mitgliedschaften->map(fn ($m) => [
+            ['Mitgliedschaften', ['Art', 'Beginn', 'Ende', "Beitrag {$w}"], $k->mitgliedschaften->map(fn ($m) => [
                 $m->typ?->name, $d($m->beginn), $d($m->ende), Betrag::formatiere($m->beitragRappen())])->all()],
             ['Bankverbindungen', ['IBAN', 'Inhaber'], $k->bankverbindungen->map(fn ($b) => [Iban::formatiere($b->iban), $b->inhaber])->all()],
             ['Beziehungen', ['Art', 'Person'], [
                 ...$k->beziehungen->map(fn ($b) => [$b->art, $b->bezogenerKontakt?->anzeigename()])->all(),
                 ...$k->beziehungenZuMir->map(fn ($b) => [$b->art, $b->kontakt?->anzeigename()])->all(),
             ]],
-            ['Spenden', ['Datum', 'Betrag CHF', 'Zahlungsart', 'Zweck', 'Status'], Spende::where('kontakt_id', $k->id)->orderBy('datum')->get()->map(fn ($s) => [
+            ['Spenden', ['Datum', "Betrag {$w}", 'Zahlungsart', 'Zweck', 'Status'], Spende::where('kontakt_id', $k->id)->orderBy('datum')->get()->map(fn ($s) => [
                 $d($s->datum), Betrag::formatiere($s->betrag_rappen), Spende::ZAHLUNGSARTEN[$s->zahlungsart] ?? $s->zahlungsart, $s->zweck,
                 $s->storniert_am ? 'storniert' : (Spende::DANK[$s->dank_status] ?? null)])->all()],
-            ['Beiträge', ['Jahr', 'Betrag CHF', 'Status', 'Offen CHF'], Beitragsrechnung::where('kontakt_id', $k->id)->orderBy('jahr')->get()->map(fn ($r) => [
+            ['Beiträge', ['Jahr', "Betrag {$w}", 'Status', "Offen {$w}"], Beitragsrechnung::where('kontakt_id', $k->id)->orderBy('jahr')->get()->map(fn ($r) => [
                 (string) $r->jahr, Betrag::formatiere($r->betrag_rappen), Beitragsrechnung::STATUS[$r->status], Betrag::formatiere($r->offenRappen())])->all()],
-            ['Spendenbescheinigungen', ['Jahr', 'Nummer', 'Betrag CHF', 'Ausgestellt', 'Stand'], Bescheinigung::where('kontakt_id', $k->id)->orderBy('jahr')->orderBy('version')->get()->map(fn ($b) => [
+            ['Spendenbescheinigungen', ['Jahr', 'Nummer', "Betrag {$w}", 'Ausgestellt', 'Stand'], Bescheinigung::where('kontakt_id', $k->id)->orderBy('jahr')->orderBy('version')->get()->map(fn ($b) => [
                 (string) $b->jahr, $b->nummer.($b->version > 1 ? " (Fassung {$b->version})" : ''), Betrag::formatiere($b->betrag_rappen), $d($b->ausgestellt_am),
                 $b->widerrufen_am ? 'widerrufen' : ($b->ersetzt_durch_id ? 'ersetzt' : 'gültig')])->all()],
-            ['Verdankungen', ['Datum', 'Art', 'Betrag CHF'], Verdankung::where('kontakt_id', $k->id)->orderBy('created_at')->get()->map(fn ($v) => [
+            ['Verdankungen', ['Datum', 'Art', "Betrag {$w}"], Verdankung::where('kontakt_id', $k->id)->orderBy('created_at')->get()->map(fn ($v) => [
                 $d($v->created_at), Verdankung::ARTEN[$v->art] ?? $v->art, Betrag::formatiere($v->betrag_rappen)])->all()],
-            ['Bankbuchungen', ['Valuta', 'Betrag CHF', 'Auftraggeber', 'IBAN', 'Mitteilung'], Bankbuchung::where('kontakt_id', $k->id)->orderBy('valuta')->get()->map(fn ($b) => [
+            ['Bankbuchungen', ['Valuta', "Betrag {$w}", 'Auftraggeber', 'IBAN', 'Mitteilung'], Bankbuchung::where('kontakt_id', $k->id)->orderBy('valuta')->get()->map(fn ($b) => [
                 $d($b->valuta), Betrag::formatiere($b->betrag_rappen), $b->gegenpartei_name, $b->gegenpartei_iban ? Iban::formatiere($b->gegenpartei_iban) : null, $b->mitteilung])->all()],
-            ['Online-Spenden', ['Datum', 'Betrag CHF', 'Anbieter', 'Angaben beim Anbieter'], OnlineSpende::where('kontakt_id', $k->id)->orderBy('datum')->get()->map(fn ($o) => [
+            ['Online-Spenden', ['Datum', "Betrag {$w}", 'Anbieter', 'Angaben beim Anbieter'], OnlineSpende::where('kontakt_id', $k->id)->orderBy('datum')->get()->map(fn ($o) => [
                 $d($o->datum), Betrag::formatiere($o->betrag_rappen), OnlineSpende::ANBIETER[$o->anbieter],
                 collect([$o->spenderName(), $o->email, $o->strasse, trim(($o->plz ?? '').' '.($o->ort ?? ''))])->filter()->implode(', ')])->all()],
             ['Briefe und E-Mails', ['Datum', 'Art', 'Kanal', 'Status'], Sendung::where('kontakt_id', $k->id)->orderBy('created_at')->get()->map(fn ($s) => [

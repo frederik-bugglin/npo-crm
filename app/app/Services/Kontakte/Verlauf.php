@@ -115,7 +115,7 @@ class Verlauf
     {
         return Spende::where('kontakt_id', $k->id)->latest('datum')->limit(self::GRENZE)->get()->map(fn (Spende $s) => $this->eintrag(
             "spende-{$s->id}", 'geld', $s->datum,
-            'Spende CHF '.Betrag::formatiere($s->betrag_rappen).($s->storniert_am ? ', rückgebucht' : ''),
+            'Spende '.Betrag::mitWaehrung($s->betrag_rappen).($s->storniert_am ? ', rückgebucht' : ''),
             collect([Spende::ZAHLUNGSARTEN[$s->zahlungsart] ?? $s->zahlungsart, $s->zweck])->filter()->implode(' · ') ?: null,
             $darfBearbeiten && $s->bankbuchung_id ? route('zahlungen.show', $s->bankbuchung_id) : null,
             false,
@@ -129,7 +129,7 @@ class Verlauf
 
         $gestellt = $rechnungen->map(fn (Beitragsrechnung $r) => $this->eintrag(
             "beitrag-{$r->id}", 'geld', $r->rechnungsdatum ?? $r->created_at,
-            "Beitragsrechnung {$r->jahr}, CHF ".Betrag::formatiere($r->betrag_rappen),
+            "Beitragsrechnung {$r->jahr}, ".Betrag::mitWaehrung($r->betrag_rappen),
             Beitragsrechnung::STATUS[$r->status] ?? $r->status,
             $link($r),
             false,
@@ -139,7 +139,7 @@ class Verlauf
 
             return $this->eintrag(
                 "beitragszahlung-{$z->id}", 'geld', $z->datum,
-                "Zahlung Beitrag {$r->jahr}, CHF ".Betrag::formatiere($z->betrag_rappen).($z->storniert_am ? ', rückgebucht' : ''),
+                "Zahlung Beitrag {$r->jahr}, ".Betrag::mitWaehrung($z->betrag_rappen).($z->storniert_am ? ', rückgebucht' : ''),
                 $z->guthaben_id ? 'Mit Guthaben verrechnet' : null,
                 $link($r),
                 false,
@@ -153,7 +153,7 @@ class Verlauf
     {
         return Guthaben::where('kontakt_id', $k->id)->get()->map(fn (Guthaben $g) => $this->eintrag(
             "guthaben-{$g->id}", 'geld', $g->datum,
-            'Guthaben CHF '.Betrag::formatiere($g->betrag_rappen).($g->storniert_am ? ', storniert' : ''),
+            'Guthaben '.Betrag::mitWaehrung($g->betrag_rappen).($g->storniert_am ? ', storniert' : ''),
             $g->verrechnet_am ? 'Verrechnet am '.$g->verrechnet_am->format('d.m.Y') : 'Noch nicht verrechnet',
             null,
             false,
@@ -164,7 +164,7 @@ class Verlauf
     {
         return Bescheinigung::where('kontakt_id', $k->id)->get()->flatMap(function (Bescheinigung $b) {
             $titel = "Spendenbescheinigung {$b->jahr}".($b->version > 1 ? " (Fassung {$b->version})" : '');
-            $liste = [$this->eintrag("bescheinigung-{$b->id}", 'post', $b->ausgestellt_am ?? $b->created_at, $titel.' ausgestellt', 'CHF '.Betrag::formatiere($b->betrag_rappen), null, false)];
+            $liste = [$this->eintrag("bescheinigung-{$b->id}", 'post', $b->ausgestellt_am ?? $b->created_at, $titel.' ausgestellt', Betrag::mitWaehrung($b->betrag_rappen), null, false)];
             if ($b->widerrufen_am) {
                 $liste[] = $this->eintrag("bescheinigung-{$b->id}-widerrufen", 'post', $b->widerrufen_am, $titel.' widerrufen');
             }

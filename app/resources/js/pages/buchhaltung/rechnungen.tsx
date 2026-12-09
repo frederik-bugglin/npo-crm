@@ -3,6 +3,7 @@ import { Meldung } from '@/components/bausteine/meldung';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react';
@@ -31,7 +32,7 @@ function Zahlen({ zahlbar, laeufe, heute, darf }: { zahlbar: Zahlbar; laeufe: La
             <p className="text-sm tabular-nums">
                 {zahlbar.anzahl === 0
                     ? 'Keine freigegebene Rechnung zum Bezahlen.'
-                    : `${zahlbar.anzahl} freigegeben, total CHF ${zahlbar.summe}. Die Zahlungsdatei lädst du im E-Banking hoch und gibst sie dort frei.`}
+                    : `${zahlbar.anzahl} freigegeben, total ${waehrung()} ${zahlbar.summe}. Die Zahlungsdatei lädst du im E-Banking hoch und gibst sie dort frei.`}
             </p>
             {zahlbar.ohneIban > 0 && (
                 <p className="text-muted-foreground text-sm">
@@ -76,7 +77,7 @@ function Zahlen({ zahlbar, laeufe, heute, darf }: { zahlbar: Zahlbar; laeufe: La
                         {laeufe.map((l) => (
                             <li key={l.id}>
                                 <a href={`/buchhaltung/zahlungslaeufe/${l.id}/datei`} className="underline underline-offset-4">
-                                    {l.datum}: {l.anzahl} {l.anzahl === 1 ? 'Zahlung' : 'Zahlungen'}, CHF {l.summe}
+                                    {l.datum}: {l.anzahl} {l.anzahl === 1 ? 'Zahlung' : 'Zahlungen'}, {waehrung()} {l.summe}
                                 </a>
                             </li>
                         ))}
@@ -114,7 +115,7 @@ export default function Rechnungen({
                     <div className="grid gap-1">
                         <h1 className="titel-seite">Rechnungen</h1>
                         <p className="text-muted-foreground text-sm tabular-nums">
-                            {anzahl === 0 ? 'Keine offene Rechnung.' : `${anzahl} offen, total CHF ${summe}`}
+                            {anzahl === 0 ? 'Keine offene Rechnung.' : `${anzahl} offen, total ${waehrung()} ${summe}`}
                         </p>
                     </div>
                     {darf && (
@@ -159,7 +160,9 @@ export default function Rechnungen({
                                     >
                                         {r.lieferant}
                                     </Link>
-                                    <span className="tabular-nums">CHF {r.betrag}</span>
+                                    <span className="tabular-nums">
+                                        {waehrung()} {r.betrag}
+                                    </span>
                                 </div>
                                 <span className="text-muted-foreground">{r.text}</span>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

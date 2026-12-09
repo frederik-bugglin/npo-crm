@@ -4,6 +4,7 @@ import { Meldung } from '@/components/bausteine/meldung';
 import { Person, Unterzeichnende } from '@/components/organisation/unterzeichnende';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
@@ -15,6 +16,8 @@ type Angaben = {
     plz: string | null;
     ort: string | null;
     land: string;
+    waehrung: string;
+    zahlenformat: string;
     email: string | null;
     telefon: string | null;
     website: string | null;
@@ -49,12 +52,25 @@ type Props = {
     unterzeichnende: Person[];
     bereit: boolean;
     laender: Record<string, string>;
+    waehrungen: Record<string, string>;
+    zahlenformate: Record<string, string>;
+    waehrungFest: boolean;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Organisation', href: '/organisation' }];
 const seiten = { links: 'Links', rechts: 'Rechts' };
 
-export default function Organisation({ organisation, design, standardHinweis, unterzeichnende, bereit, laender }: Props) {
+export default function Organisation({
+    organisation,
+    design,
+    standardHinweis,
+    unterzeichnende,
+    bereit,
+    laender,
+    waehrungen,
+    zahlenformate,
+    waehrungFest,
+}: Props) {
     const { auto_spende, ...texte } = organisation;
     const angaben = useForm({
         ...(Object.fromEntries(Object.entries(texte).map(([k, v]) => [k, v ?? ''])) as Record<Exclude<keyof Angaben, 'auto_spende'>, string>),
@@ -119,6 +135,27 @@ export default function Organisation({ organisation, design, standardHinweis, un
                         <Textfeld {...feld('ort')} label="Ort" />
                         <Auswahl {...feld('land')} label="Land" optionen={laender} />
                     </Gruppe>
+                    <Gruppe titel="Währung und Zahlen">
+                        {/* Amounts carry no currency of their own, so it is locked once there are any. */}
+                        <fieldset disabled={waehrungFest} className="grid min-w-0">
+                            <Auswahl
+                                {...feld('waehrung')}
+                                label="Währung"
+                                optionen={waehrungen}
+                                hinweis={
+                                    waehrungFest
+                                        ? 'Es sind schon Beträge erfasst, die Währung bleibt deshalb fest.'
+                                        : 'Später nicht mehr änderbar, sobald Beträge erfasst sind.'
+                                }
+                            />
+                        </fieldset>
+                        <Auswahl
+                            {...feld('zahlenformat')}
+                            label="Zahlenformat"
+                            optionen={zahlenformate}
+                            hinweis="So erscheinen Beträge auf Seiten, Briefen und Bescheinigungen."
+                        />
+                    </Gruppe>
                     <Gruppe titel="Kontakt">
                         <Textfeld {...feld('email')} label="E-Mail" typ="email" inputMode="email" />
                         <Textfeld {...feld('telefon')} label="Telefon" typ="tel" inputMode="tel" />
@@ -165,13 +202,13 @@ export default function Organisation({ organisation, design, standardHinweis, un
                     <Gruppe titel="Verdankung">
                         <Textfeld
                             {...feld('dank_ab')}
-                            label="Dankesbrief ab CHF"
+                            label={`Dankesbrief ab ${waehrung()}`}
                             inputMode="decimal"
                             hinweis="Für kleinere Beträge schlägt das CRM keinen Brief vor. Leer lassen für alle Spenden."
                         />
                         <Textfeld
                             {...feld('dank_persoenlich_ab')}
-                            label="Persönlich verdanken ab CHF"
+                            label={`Persönlich verdanken ab ${waehrung()}`}
                             inputMode="decimal"
                             hinweis="Grössere Spenden verdankt der Vorstand persönlich statt per Serienbrief. Leer lassen, wenn nie."
                         />
@@ -179,7 +216,7 @@ export default function Organisation({ organisation, design, standardHinweis, un
                     <Gruppe titel="Spendenbescheinigungen">
                         <Textfeld
                             {...feld('bescheinigung_minimum')}
-                            label="Mindestbetrag pro Jahr in CHF"
+                            label={`Mindestbetrag pro Jahr in ${waehrung()}`}
                             inputMode="decimal"
                             hinweis="Wer im Jahr weniger gibt, erhält keine Bescheinigung. Leer lassen für alle."
                         />

@@ -3,7 +3,7 @@ import { Auswahl, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum, kassenAuswahl } from '@/lib/format';
+import { datum, kassenAuswahl, waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FormEvent, ReactNode } from 'react';
@@ -72,11 +72,11 @@ export default function Rechnung({ rechnung: r, heute, kassen }: Props) {
                     </Zeile>
                     {r.mitgliedschaft && <Zeile titel="Mitgliedschaft">{r.mitgliedschaft}</Zeile>}
                     <Zeile titel="Beitrag">
-                        CHF <span className="tabular-nums">{r.betrag}</span>
+                        {waehrung()} <span className="tabular-nums">{r.betrag}</span>
                         {r.zaehlt_als_spende && <span className="text-muted-foreground text-sm"> · zählt als Spende</span>}
                     </Zeile>
                     <Zeile titel="Offen">
-                        CHF <span className="tabular-nums">{r.offen}</span>
+                        {waehrung()} <span className="tabular-nums">{r.offen}</span>
                     </Zeile>
                     <Zeile titel="Rechnungsdatum">{datum(r.rechnungsdatum)}</Zeile>
                     <Zeile titel="Zahlbar bis">{datum(r.faellig)}</Zeile>
@@ -101,7 +101,7 @@ export default function Rechnung({ rechnung: r, heute, kassen }: Props) {
                             {r.zahlungen.map((z) => (
                                 <li key={z.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
                                     <span>
-                                        {datum(z.datum)}, CHF <span className="tabular-nums">{z.betrag}</span>
+                                        {datum(z.datum)}, {waehrung()} <span className="tabular-nums">{z.betrag}</span>
                                         <span className="text-muted-foreground text-sm"> · {z.herkunft}</span>
                                     </span>
                                     {z.bankbuchung_id && (
@@ -127,7 +127,7 @@ export default function Rechnung({ rechnung: r, heute, kassen }: Props) {
                         <form onSubmit={verbuchen} noValidate className="grid gap-4 sm:grid-cols-2">
                             <Textfeld
                                 id="betrag"
-                                label="Betrag (CHF)"
+                                label={`Betrag (${waehrung()})`}
                                 inputMode="decimal"
                                 wert={bar.data.betrag}
                                 setze={(w) => bar.setData('betrag', w)}

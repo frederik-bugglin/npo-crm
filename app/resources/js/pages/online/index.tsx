@@ -3,7 +3,7 @@ import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Dateifeld } from '@/components/bausteine/felder';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { datum, waehrung } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -40,7 +40,7 @@ export default function OnlineSpenden({ spenden, filter, optionen, anzahlPruefen
 
     const spalten: Spalte<Spende>[] = [
         { key: 'spender', titel: 'Spender', karte: 'titel', inhalt: (s) => s.spender },
-        { key: 'betrag', titel: 'CHF', zahl: true, karte: 'marke', inhalt: (s) => <span className="tabular-nums">{s.betrag}</span> },
+        { key: 'betrag', titel: waehrung(), zahl: true, karte: 'marke', inhalt: (s) => <span className="tabular-nums">{s.betrag}</span> },
         { key: 'datum', titel: 'Datum', sortierung: 'datum', karte: 'detail', inhalt: (s) => datum(s.datum) },
         { key: 'anbieter', titel: 'Anbieter', karte: 'detail', inhalt: (s) => s.anbieter },
         {
@@ -95,10 +95,10 @@ export default function OnlineSpenden({ spenden, filter, optionen, anzahlPruefen
                         <ul className="grid gap-1 text-sm">
                             {auszahlungen.map((a) => (
                                 <li key={a.gruppe}>
-                                    {a.text}: CHF <span className="tabular-nums">{a.brutto}</span>
+                                    {a.text}: {waehrung()} <span className="tabular-nums">{a.brutto}</span>
                                     {a.netto && (
                                         <>
-                                            , erwartet netto CHF <span className="tabular-nums">{a.netto}</span>
+                                            , erwartet netto {waehrung()} <span className="tabular-nums">{a.netto}</span>
                                         </>
                                     )}
                                 </li>

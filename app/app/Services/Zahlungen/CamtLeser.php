@@ -2,6 +2,7 @@
 
 namespace App\Services\Zahlungen;
 
+use App\Support\Betrag;
 use App\Support\Iban;
 use RuntimeException;
 use SimpleXMLElement;
@@ -52,7 +53,7 @@ class CamtLeser
         $richtung = ($this->text($tx, 'CdtDbtInd') ?? $this->text($eintrag, 'CdtDbtInd')) === 'DBIT' ? 'belastung' : 'gutschrift';
         // The single transaction amount; the entry amount only when the entry has one transaction.
         $betrag = $this->text($tx, 'Amt') ?? $this->text($tx, 'AmtDtls/TxAmt/Amt') ?? ($anzahl === 1 ? $this->text($eintrag, 'Amt') : null);
-        $waehrung = $this->attribut($tx, 'Amt', 'Ccy') ?? $this->attribut($tx, 'AmtDtls/TxAmt/Amt', 'Ccy') ?? $this->attribut($eintrag, 'Amt', 'Ccy') ?? 'CHF';
+        $waehrung = $this->attribut($tx, 'Amt', 'Ccy') ?? $this->attribut($tx, 'AmtDtls/TxAmt/Amt', 'Ccy') ?? $this->attribut($eintrag, 'Amt', 'Ccy') ?? Betrag::waehrung();
 
         // The other party: the debtor of a credit, the creditor of a debit.
         $seite = $richtung === 'gutschrift' ? 'Dbtr' : 'Cdtr';

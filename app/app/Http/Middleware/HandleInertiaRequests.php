@@ -44,6 +44,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'verein' => fn () => $request->user() ? Organisation::aktuelle()?->name : null,
+            // Currency and number format for amounts on every page, public ones included.
+            'region' => fn () => Organisation::region(),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),

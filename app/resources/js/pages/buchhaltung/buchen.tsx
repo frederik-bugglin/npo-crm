@@ -2,6 +2,7 @@ import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -103,7 +104,7 @@ export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute
                         />
                         <Textfeld
                             id="betrag"
-                            label="Betrag (CHF)"
+                            label={`Betrag (${waehrung()})`}
                             wert={data.betrag}
                             setze={(w) => setData('betrag', w)}
                             fehler={errors.betrag}

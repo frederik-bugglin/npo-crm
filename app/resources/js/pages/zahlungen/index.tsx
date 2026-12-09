@@ -3,7 +3,7 @@ import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Dateifeld } from '@/components/bausteine/felder';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { datum, waehrung } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -45,7 +45,7 @@ export default function Zahlungen({ buchungen, filter, optionen, anzahlPruefen }
 
     const spalten: Spalte<Buchung>[] = [
         { key: 'gegenpartei', titel: 'Von / an', karte: 'titel', inhalt: (b) => b.gegenpartei },
-        { key: 'betrag', titel: 'CHF', zahl: true, karte: 'marke', inhalt: (b) => <span className="tabular-nums">{b.betrag}</span> },
+        { key: 'betrag', titel: waehrung(), zahl: true, karte: 'marke', inhalt: (b) => <span className="tabular-nums">{b.betrag}</span> },
         { key: 'valuta', titel: 'Valuta', sortierung: 'datum', karte: 'detail', inhalt: (b) => datum(b.valuta) },
         { key: 'kontakt', titel: 'Kontakt', karte: 'detail', inhalt: (b) => b.kontakt ?? '' },
         {

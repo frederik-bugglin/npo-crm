@@ -18,8 +18,8 @@ return [
     // Line above the name in the address field.
     'anschrift' => ['frau' => 'Madame', 'herr' => 'Monsieur'],
     'spenden_text' => [
-        'du' => ['eine' => 'ton don de CHF :betrag du :datum', 'mehrere' => 'tes :anzahl dons d’un total de CHF :betrag'],
-        'sie' => ['eine' => 'votre don de CHF :betrag du :datum', 'mehrere' => 'vos :anzahl dons d’un total de CHF :betrag'],
+        'du' => ['eine' => 'ton don de :betrag du :datum', 'mehrere' => 'tes :anzahl dons d’un total de :betrag'],
+        'sie' => ['eine' => 'votre don de :betrag du :datum', 'mehrere' => 'vos :anzahl dons d’un total de :betrag'],
     ],
     'datum' => 'Date',
     'zuwendung' => 'Libéralité',

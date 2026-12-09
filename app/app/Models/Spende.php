@@ -31,7 +31,7 @@ class Spende extends Model
 
     public function protokollBezeichnung(): string
     {
-        return 'Spende CHF '.Betrag::formatiere($this->betrag_rappen).' vom '.$this->datum?->format('d.m.Y');
+        return 'Spende '.Betrag::mitWaehrung($this->betrag_rappen).' vom '.$this->datum?->format('d.m.Y');
     }
 
     /** Donations that count: not reversed. */

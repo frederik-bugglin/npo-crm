@@ -1,5 +1,6 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 
@@ -26,7 +27,7 @@ export default function Journal({
     const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
     const spalten: Spalte<Eintrag>[] = [
         { key: 'text', titel: 'Text', karte: 'titel', inhalt: (b) => b.text },
-        { key: 'betrag', titel: 'CHF', zahl: true, karte: 'marke', inhalt: (b) => <span className="tabular-nums">{b.betrag}</span> },
+        { key: 'betrag', titel: waehrung(), zahl: true, karte: 'marke', inhalt: (b) => <span className="tabular-nums">{b.betrag}</span> },
         { key: 'datum', titel: 'Datum', sortierung: 'datum', karte: 'detail', inhalt: (b) => <span className="tabular-nums">{b.datum}</span> },
         { key: 'nummer', titel: 'Nr.', karte: 'detail', inhalt: (b) => <span className="tabular-nums">{b.nummer}</span> },
         { key: 'konten', titel: 'Konten', karte: 'detail', inhalt: (b) => <span className="tabular-nums">{b.konten}</span> },

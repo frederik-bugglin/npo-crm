@@ -8,7 +8,7 @@ import { VerlaufBereich, type VerlaufEintrag } from '@/components/kontakt/verlau
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { betrag, datum, kassenAuswahl } from '@/lib/format';
+import { betrag, datum, kassenAuswahl, waehrung } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, ReactNode, useState } from 'react';
@@ -469,7 +469,7 @@ function MitgliedschaftFormular({
             />
             <Textfeld
                 id={`${prefix}-beitrag`}
-                label="Abweichender Beitrag (CHF)"
+                label={`Abweichender Beitrag (${waehrung()})`}
                 wert={data.beitrag}
                 setze={(w) => setData('beitrag', w)}
                 fehler={errors.beitrag}
@@ -560,7 +560,7 @@ function MitgliedschaftenBereich({
                                 </span>
                                 <span className="text-muted-foreground text-sm tabular-nums">
                                     {datum(m.beginn)}
-                                    {m.ende ? ` bis ${datum(m.ende)}` : ''} · CHF {betrag(m.beitrag_effektiv)} pro Jahr
+                                    {m.ende ? ` bis ${datum(m.ende)}` : ''} · {waehrung()} {betrag(m.beitrag_effektiv)} pro Jahr
                                 </span>
                             </div>
                             {darfBearbeiten && (
@@ -796,7 +796,7 @@ function SpendenBereich({
                 <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3 sm:grid-cols-2">
                     <Textfeld
                         id="spende_betrag"
-                        label="Betrag (CHF)"
+                        label={`Betrag (${waehrung()})`}
                         inputMode="decimal"
                         wert={data.betrag}
                         setze={(w) => setData('betrag', w)}
@@ -860,17 +860,21 @@ function SpendenBereich({
                     </div>
                 </form>
             )}
-            {guthaben !== '0.00' && <p className="text-sm">Guthaben: CHF {guthaben}, wird mit dem nächsten Beitrag verrechnet.</p>}
+            {guthaben !== betrag(0) && (
+                <p className="text-sm">
+                    Guthaben: {waehrung()} {guthaben}, wird mit dem nächsten Beitrag verrechnet.
+                </p>
+            )}
             {beitraege.length > 0 && (
                 <ul className="grid gap-2" aria-label="Beitragsrechnungen">
                     {beitraege.map((b) => (
                         <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
                             <span>
-                                Beitrag {b.jahr}, CHF <span className="tabular-nums">{b.betrag}</span>
+                                Beitrag {b.jahr}, {waehrung()} <span className="tabular-nums">{b.betrag}</span>
                             </span>
                             <span className="text-muted-foreground text-sm">
                                 {b.status}
-                                {b.status !== 'Bezahlt' && b.status !== 'Erlassen' ? `, offen CHF ${b.offen}` : ''}
+                                {b.status !== 'Bezahlt' && b.status !== 'Erlassen' ? `, offen ${waehrung()} ${b.offen}` : ''}
                             </span>
                         </li>
                     ))}
@@ -882,7 +886,7 @@ function SpendenBereich({
                         <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
                             <span className="grid">
                                 <span className={s.storniert ? 'line-through' : undefined}>
-                                    {datum(s.datum)}, CHF <span className="tabular-nums">{s.betrag}</span>
+                                    {datum(s.datum)}, {waehrung()} <span className="tabular-nums">{s.betrag}</span>
                                     {s.storniert && <span className="sr-only"> (rückgebucht)</span>}
                                 </span>
                                 <span className="text-muted-foreground text-sm">

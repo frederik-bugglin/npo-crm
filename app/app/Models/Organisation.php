@@ -16,9 +16,55 @@ class Organisation extends Model
     protected $table = 'organisationen';
 
     protected $fillable = [
-        'name', 'land', 'waehrung', 'adresszusatz', 'strasse', 'plz', 'ort', 'email', 'telefon', 'website', 'uid',
+        'name', 'land', 'waehrung', 'zahlenformat', 'adresszusatz', 'strasse', 'plz', 'ort', 'email', 'telefon', 'website', 'uid',
         'iban', 'qr_iban', 'anredeform', 'unterschriften', 'foto_platz', 'erscheinungsbild', 'auto_spende', 'mail_limit_stunde', 'kalender_start', 'bescheinigung_minimum_rappen', 'bescheinigung_hinweis', 'dank_ab_rappen', 'dank_persoenlich_ab_rappen', 'geschaeftsjahr_beginn_monat', 'debitoren_fuehren', 'freigabe_zwei',
     ];
+
+    public const WAEHRUNGEN = ['CHF' => 'Franken (CHF)', 'EUR' => 'Euro (EUR)'];
+
+    public const ZAHLENFORMATE = ['ch' => "1'250.00", 'de' => '1.250,00'];
+
+    /** Defaults for a country: Switzerland and Liechtenstein use francs and the Swiss number format. */
+    public static function standardRegion(string $land): array
+    {
+        return in_array($land, ['CH', 'LI'], true)
+            ? ['waehrung' => 'CHF', 'zahlenformat' => 'ch']
+            : ['waehrung' => 'EUR', 'zahlenformat' => 'de'];
+    }
+
+    /** @var array<int, array{waehrung: string, zahlenformat: string}> */
+    private static array $regionen = [];
+
+    /**
+     * Currency and number format of the current organisation, read once per request.
+     *
+     * @return array{waehrung: string, zahlenformat: string}
+     */
+    public static function region(): array
+    {
+        $id = self::aktuelleId();
+        if (! $id) {
+            return ['waehrung' => 'CHF', 'zahlenformat' => 'ch'];
+        }
+
+        return self::$regionen[$id] ??= (function () use ($id) {
+            $o = self::query()->whereKey($id)->first(['waehrung', 'zahlenformat']);
+
+            return ['waehrung' => $o?->waehrung ?: 'CHF', 'zahlenformat' => $o?->zahlenformat ?: 'ch'];
+        })();
+    }
+
+    /** Amounts are stored without currency; once there are any, the currency must not change. */
+    public function hatBetraege(): bool
+    {
+        foreach ([Spende::class, Beitragsrechnung::class, Bankbuchung::class, OnlineSpende::class, Buchung::class, Eingangsrechnung::class] as $modell) {
+            if ($modell::withoutGlobalScopes()->where('organisation_id', $this->id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     protected function casts(): array
     {
@@ -30,6 +76,9 @@ class Organisation extends Model
         static::created(function (self $o) {
             Beziehungsart::legeStandardAn($o);
             Anrede::legeStandardAn($o);
+        });
+        static::saved(function (self $o) {
+            unset(self::$regionen[$o->id]);
         });
         static::saving(function (self $o) {
             $o->iban = $o->iban ? Iban::normalisiere($o->iban) : null;

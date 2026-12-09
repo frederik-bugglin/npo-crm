@@ -85,8 +85,8 @@ class EingangsrechnungController extends Controller
         if (! $daten) {
             return response()->json(['fehler' => 'Kein gültiger QR-Zahlteil. Bitte die Angaben von Hand eintragen.'], 422);
         }
-        if ($daten['waehrung'] !== 'CHF') {
-            return response()->json(['fehler' => "Die Rechnung lautet auf {$daten['waehrung']}. Zurzeit lassen sich nur Rechnungen in CHF erfassen."], 422);
+        if ($daten['waehrung'] !== Betrag::waehrung()) {
+            return response()->json(['fehler' => "Die Rechnung lautet auf {$daten['waehrung']}. Zurzeit lassen sich nur Rechnungen in ".Betrag::waehrung().' erfassen.'], 422);
         }
 
         return response()->json($daten + ['vorschlag' => $this->vorschlag($daten['iban'], $daten['lieferant'])]);

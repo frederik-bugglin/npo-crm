@@ -1,6 +1,6 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { datum, waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 
@@ -76,7 +76,7 @@ export default function Spenden({ spenden, summe, filter, optionen, darfZuweisen
         },
         {
             key: 'betrag',
-            titel: 'Betrag (CHF)',
+            titel: `Betrag (${waehrung()})`,
             zahl: true,
             sortierung: 'zahl',
             karte: 'marke',
@@ -121,7 +121,7 @@ export default function Spenden({ spenden, summe, filter, optionen, darfZuweisen
                 schluessel={(s) => s.id}
             />
             <p className="px-4 pb-6 text-sm">
-                Summe der Auswahl ohne Rückbuchungen: CHF <span className="font-medium tabular-nums">{summe}</span>
+                Summe der Auswahl ohne Rückbuchungen: {waehrung()} <span className="font-medium tabular-nums">{summe}</span>
             </p>
         </AppLayout>
     );

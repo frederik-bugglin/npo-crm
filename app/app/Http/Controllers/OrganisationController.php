@@ -21,8 +21,6 @@ use Inertia\Response;
 /** Settings of the own organisation: address, accounts and the look of all documents. */
 class OrganisationController extends Controller
 {
-    private const FRANKEN = '/^\d{1,6}([.,]\d{1,2})?$/';
-
     public function edit(): Response
     {
         $o = Organisation::aktuelle();
@@ -31,6 +29,8 @@ class OrganisationController extends Controller
         return Inertia::render('organisation/edit', [
             'organisation' => [
                 ...$o->only(['name', 'adresszusatz', 'strasse', 'plz', 'ort', 'land', 'email', 'telefon', 'website', 'uid']),
+                'waehrung' => $o->waehrung ?: 'CHF',
+                'zahlenformat' => $o->zahlenformat ?: 'ch',
                 'iban' => $o->iban ? Iban::formatiere($o->iban) : '',
                 'qr_iban' => $o->qr_iban ? Iban::formatiere($o->qr_iban) : '',
                 'auto_spende' => $o->auto_spende,
@@ -52,6 +52,9 @@ class OrganisationController extends Controller
                 ->map(fn (Unterzeichnende $u) => ['id' => $u->id, 'name' => $u->name, 'funktion' => $u->funktion ?? '', 'bild' => $u->bildDataUri(), 'foto' => $u->fotoDataUri(true)]),
             'bereit' => $o->kannZahlteilErstellen(),
             'laender' => Kontakt::LAENDER,
+            'waehrungen' => Organisation::WAEHRUNGEN,
+            'zahlenformate' => Organisation::ZAHLENFORMATE,
+            'waehrungFest' => $o->hatBetraege(),
         ]);
     }
 
@@ -65,6 +68,8 @@ class OrganisationController extends Controller
             'plz' => ['nullable', 'string', 'max:10', new Postleitzahl($request->input('land', 'CH'))],
             'ort' => ['nullable', 'string', 'max:35'],
             'land' => ['required', Rule::in(array_keys(Kontakt::LAENDER))],
+            'waehrung' => ['sometimes', 'required', Rule::in(array_keys(Organisation::WAEHRUNGEN))],
+            'zahlenformat' => ['sometimes', 'required', Rule::in(array_keys(Organisation::ZAHLENFORMATE))],
             'anredeform' => ['sometimes', Rule::in(array_keys(Kontakt::ANREDEFORMEN))],
             'email' => ['nullable', 'email', 'max:255'],
             'telefon' => ['nullable', 'string', 'max:40'],
@@ -73,21 +78,26 @@ class OrganisationController extends Controller
             'iban' => ['nullable', new GueltigeIban],
             'qr_iban' => ['nullable', new GueltigeIban],
             'mail_limit_stunde' => ['sometimes', 'required', 'integer', 'between:1,5000'],
-            'bescheinigung_minimum' => ['nullable', 'regex:'.self::FRANKEN],
+            'bescheinigung_minimum' => ['nullable', 'string', 'max:20'],
             'bescheinigung_hinweis' => ['nullable', 'string', 'max:1000'],
-            'dank_ab' => ['nullable', 'regex:'.self::FRANKEN],
-            'dank_persoenlich_ab' => ['nullable', 'regex:'.self::FRANKEN],
-        ], [
-            'bescheinigung_minimum.regex' => 'Gib den Mindestbetrag in Franken an, z.B. 50 oder 50.00.',
-            'dank_ab.regex' => 'Gib den Betrag in Franken an, z.B. 20.',
-            'dank_persoenlich_ab.regex' => 'Gib den Betrag in Franken an, z.B. 1000.',
-        ], ['qr_iban' => 'QR-IBAN', 'mail_limit_stunde' => 'Mails pro Stunde', 'bescheinigung_minimum' => 'Mindestbetrag']);
-        // Amounts in francs become cents; an empty field means no threshold.
-        foreach (['bescheinigung_minimum' => 0, 'dank_ab' => 0, 'dank_persoenlich_ab' => null] as $feld => $leer) {
+            'dank_ab' => ['nullable', 'string', 'max:20'],
+            'dank_persoenlich_ab' => ['nullable', 'string', 'max:20'],
+        ], [], ['qr_iban' => 'QR-IBAN', 'mail_limit_stunde' => 'Mails pro Stunde', 'bescheinigung_minimum' => 'Mindestbetrag']);
+        // Amounts become cents; an empty field means no threshold.
+        foreach (['bescheinigung_minimum' => [0, '50'], 'dank_ab' => [0, '20'], 'dank_persoenlich_ab' => [null, '1000']] as $feld => [$leer, $beispiel]) {
             if (array_key_exists($feld, $daten)) {
-                $daten[$feld.'_rappen'] = filled($daten[$feld]) ? Betrag::lies($daten[$feld]) : $leer;
+                $rappen = filled($daten[$feld]) ? Betrag::lies($daten[$feld]) : $leer;
+                if (filled($daten[$feld]) && ($rappen === null || $rappen < 0)) {
+                    return back()->withErrors([$feld => "Gib den Betrag als Zahl an, z.B. {$beispiel}."])->withInput();
+                }
+                $daten[$feld.'_rappen'] = $rappen;
                 unset($daten[$feld]);
             }
+        }
+
+        // Amounts carry no currency of their own: switching would turn francs into euros one to one.
+        if (isset($daten['waehrung']) && $daten['waehrung'] !== ($o->waehrung ?: 'CHF') && $o->hatBetraege()) {
+            return back()->withErrors(['waehrung' => 'Es sind schon Beträge erfasst. Die Währung lässt sich deshalb nicht mehr ändern.']);
         }
 
         // A QR-IBAN in the normal field would make every slip invalid, so it belongs in its own field.

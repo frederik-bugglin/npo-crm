@@ -118,12 +118,12 @@ class KasseController extends Controller
             'heute' => today()->toDateString(),
             'sollHeute' => $this->bestandAm($kasse, today()),
             'abgeschlossenBis' => Kassenabschluss::where('kasse_id', $kasse->id)->max('bis'),
-            'stueckelung' => Kassensturz::STUECKELUNG,
+            'stueckelung' => Kassensturz::stueckelung(),
             'stuerze' => Kassensturz::where('kasse_id', $kasse->id)->orderByDesc('datum')->orderByDesc('id')->limit(5)->get()->map(fn (Kassensturz $s) => [
                 'id' => $s->id,
                 'datum' => $s->datum->toDateString(),
                 'ist' => Betrag::formatiere($s->ist_rappen),
-                'differenz' => $s->differenzRappen() === 0 ? null : 'CHF '.Betrag::formatiere(abs($s->differenzRappen())).($s->differenzRappen() > 0 ? ' zu viel' : ' fehlten'),
+                'differenz' => $s->differenzRappen() === 0 ? null : Betrag::mitWaehrung(abs($s->differenzRappen())).($s->differenzRappen() > 0 ? ' zu viel' : ' fehlten'),
                 'begruendung' => $s->begruendung,
             ]),
             'abschluesse' => Kassenabschluss::where('kasse_id', $kasse->id)->orderByDesc('bis')->limit(12)->get()->map(fn (Kassenabschluss $a) => [
@@ -145,7 +145,7 @@ class KasseController extends Controller
             'begruendung' => ['nullable', 'string', 'max:200'],
         ], ['stueck.*.integer' => 'Bitte nur ganze Stückzahlen eingeben.', 'stueck.*.min' => 'Bitte nur ganze Stückzahlen eingeben.']);
         $zaehlung = [];
-        foreach (Kassensturz::STUECKELUNG as $wert) {
+        foreach (Kassensturz::stueckelung() as $wert) {
             if ($n = (int) ($d['stueck'][$wert] ?? 0)) {
                 $zaehlung[(string) $wert] = $n;
             }
@@ -179,7 +179,7 @@ class KasseController extends Controller
 
         return back()->with('status', $differenz === 0
             ? 'Kassensturz gespeichert: Die Kasse stimmt.'
-            : 'Kassensturz gespeichert, Differenz von CHF '.Betrag::formatiere(abs($differenz)).' gebucht.');
+            : 'Kassensturz gespeichert, Differenz von '.Betrag::mitWaehrung(abs($differenz)).' gebucht.');
     }
 
     /** Close the cash box up to a date: the balance is fixed and entries on or before it are refused. */
@@ -197,7 +197,7 @@ class KasseController extends Controller
         }
         $a = Kassenabschluss::create(['kasse_id' => $kasse->id, 'bis' => $bis, 'bestand_rappen' => $this->bestandAm($kasse, $bis), 'erfasst_von' => $request->user()->id]);
 
-        return back()->with('status', "{$kasse->name} abgeschlossen per {$bis->format('d.m.Y')}, Bestand CHF ".Betrag::formatiere($a->bestand_rappen).'.');
+        return back()->with('status', "{$kasse->name} abgeschlossen per {$bis->format('d.m.Y')}, Bestand ".Betrag::mitWaehrung($a->bestand_rappen).'.');
     }
 
     /** Reopen the latest closing, e.g. to correct a forgotten receipt. Earlier closings stay. */
@@ -286,11 +286,11 @@ class KasseController extends Controller
             $jahr = $this->buchhaltung->jahrFuer($datum);
             $vorhanden = $jahr ? $this->journal->saldo($kassenkonto, $jahr, $datum) : 0;
             if ($rappen > $vorhanden) {
-                throw ValidationException::withMessages(['betrag' => 'In der Kasse sind am '.$datum->format('d.m.Y').' nur CHF '.Betrag::formatiere(max(0, $vorhanden)).'.']);
+                throw ValidationException::withMessages(['betrag' => 'In der Kasse sind am '.$datum->format('d.m.Y').' nur '.Betrag::mitWaehrung(max(0, $vorhanden)).'.']);
             }
             [$tiefst, $am] = $this->tiefsterBestandNach($kassenkonto, $datum, $vorhanden);
             if ($rappen > $tiefst) {
-                throw ValidationException::withMessages(['betrag' => 'Damit wäre die Kasse am '.$am->format('d.m.Y').' im Minus: Dort sind nur CHF '.Betrag::formatiere(max(0, $tiefst)).'.']);
+                throw ValidationException::withMessages(['betrag' => 'Damit wäre die Kasse am '.$am->format('d.m.Y').' im Minus: Dort sind nur '.Betrag::mitWaehrung(max(0, $tiefst)).'.']);
             }
         }
 

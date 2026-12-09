@@ -15,7 +15,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
-import { betrag, datum } from '@/lib/format';
+import { betrag, datum, waehrung } from '@/lib/format';
 import { qrLesen } from '@/lib/qr-lesen';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -278,7 +278,9 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                                         <span>
                                             <span className="text-muted-foreground tabular-nums">{datum(p.datum)}</span> {p.text}
                                         </span>
-                                        <span className="tabular-nums">CHF {betrag(p.betrag_rappen / 100)}</span>
+                                        <span className="tabular-nums">
+                                            {waehrung()} {betrag(p.betrag_rappen / 100)}
+                                        </span>
                                     </span>
                                     {bearbeitbar && rechnung.positionen!.length > 1 && (
                                         <Auswahl
@@ -370,7 +372,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                             />
                             <Textfeld
                                 id="betrag"
-                                label="Betrag (CHF)"
+                                label={`Betrag (${waehrung()})`}
                                 pflicht
                                 inputMode="decimal"
                                 wert={data.betrag}

@@ -20,6 +20,7 @@ final class StandardVorlagen
         'nachname' => 'Nachname',
         'name' => 'Vor- und Nachname oder Name der Organisation',
         'organisation' => 'Name eures Vereins',
+        'waehrung' => 'Währung, z.B. CHF oder EUR',
         'datum' => 'Datum des Dokuments',
     ];
 
@@ -28,31 +29,31 @@ final class StandardVorlagen
             'titel' => 'Beitragsrechnung',
             'mail' => true,
             'beschreibung' => 'Jährliche Rechnung für den Mitgliederbeitrag, mit QR-Einzahlungsschein.',
-            'platzhalter' => ['betrag' => 'Beitrag in CHF', 'jahr' => 'Beitragsjahr', 'faellig' => 'Zahlbar bis', 'mitgliedschaft' => 'Art der Mitgliedschaft'],
+            'platzhalter' => ['betrag' => 'Beitrag ohne Währung, z.B. 80.00', 'jahr' => 'Beitragsjahr', 'faellig' => 'Zahlbar bis', 'mitgliedschaft' => 'Art der Mitgliedschaft'],
         ],
         'mahnung' => [
             'titel' => 'Zahlungserinnerung',
             'mail' => true,
             'beschreibung' => 'Freundliche Erinnerung für offene Beiträge, mit QR-Einzahlungsschein.',
-            'platzhalter' => ['betrag' => 'Offener Betrag in CHF', 'jahr' => 'Beitragsjahr', 'faellig' => 'Neues Zahlungsziel', 'stufe' => 'Mahnstufe (1, 2, …)'],
+            'platzhalter' => ['betrag' => 'Offener Betrag ohne Währung', 'jahr' => 'Beitragsjahr', 'faellig' => 'Neues Zahlungsziel', 'stufe' => 'Mahnstufe (1, 2, …)'],
         ],
         'mahnung_2' => [
             'titel' => 'Zweite Zahlungserinnerung',
             'mail' => true,
             'beschreibung' => 'Ab der zweiten Erinnerung, etwas bestimmter. Passt ihr nur die erste Erinnerung an, gilt deren Text auch hier.',
-            'platzhalter' => ['betrag' => 'Offener Betrag in CHF', 'jahr' => 'Beitragsjahr', 'faellig' => 'Neues Zahlungsziel', 'stufe' => 'Mahnstufe (2, 3, …)'],
+            'platzhalter' => ['betrag' => 'Offener Betrag ohne Währung', 'jahr' => 'Beitragsjahr', 'faellig' => 'Neues Zahlungsziel', 'stufe' => 'Mahnstufe (2, 3, …)'],
         ],
         'spendenbescheinigung' => [
             'titel' => 'Spendenbescheinigung',
             'mail' => true,
             'beschreibung' => 'Jahresbescheinigung für die Steuererklärung. Die Liste der Zuwendungen und der Pflichthinweis werden immer angefügt.',
-            'platzhalter' => ['betrag' => 'Total der Zuwendungen', 'jahr' => 'Bescheinigungsjahr', 'zuwendungen' => 'Liste der Zuwendungen als eigener Absatz (ohne diesen Platzhalter steht sie nach dem Text)'],
+            'platzhalter' => ['betrag' => 'Total der Zuwendungen ohne Währung', 'jahr' => 'Bescheinigungsjahr', 'zuwendungen' => 'Liste der Zuwendungen als eigener Absatz (ohne diesen Platzhalter steht sie nach dem Text)'],
         ],
         'dankesbrief' => [
             'titel' => 'Dankesbrief',
             'mail' => true,
             'beschreibung' => 'Dank für alle noch nicht verdankten Spenden einer Person in einem Brief.',
-            'platzhalter' => ['spenden_text' => '«deine Spende von CHF 50.00 vom 01.04.2026» oder bei mehreren «deine 3 Spenden von insgesamt CHF 320.00»', 'betrag' => 'Total der verdankten Spenden in CHF', 'spendendatum' => 'Datum der letzten Spende', 'anzahl' => 'Anzahl Spenden', 'zuwendungen' => 'Liste der Spenden als eigener Absatz, nur bei mehreren Spenden (ohne diesen Platzhalter steht sie nach dem Text)'],
+            'platzhalter' => ['spenden_text' => '«deine Spende von CHF 50.00 vom 01.04.2026» oder bei mehreren «deine 3 Spenden von insgesamt CHF 320.00»', 'betrag' => 'Total der verdankten Spenden ohne Währung', 'spendendatum' => 'Datum der letzten Spende', 'anzahl' => 'Anzahl Spenden', 'zuwendungen' => 'Liste der Spenden als eigener Absatz, nur bei mehreren Spenden (ohne diesen Platzhalter steht sie nach dem Text)'],
         ],
         'selbstpflege' => [
             'titel' => 'Adressen prüfen lassen',
@@ -92,6 +93,7 @@ final class StandardVorlagen
     {
         return [
             'organisation' => $o->name,
+            'waehrung' => $o->waehrung ?: 'CHF',
             'datum' => now()->format('d.m.Y'),
         ];
     }

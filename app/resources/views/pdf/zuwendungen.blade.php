@@ -7,7 +7,7 @@
 @endphp
 <table class="zuwendungen">
     <thead>
-        <tr><th>{{ __('brief.datum', [], $sprache) }}</th><th>{{ __('brief.zuwendung', [], $sprache) }}</th><th class="betrag">CHF</th></tr>
+        <tr><th>{{ __('brief.datum', [], $sprache) }}</th><th>{{ __('brief.zuwendung', [], $sprache) }}</th><th class="betrag">{{ \App\Support\Betrag::waehrung() }}</th></tr>
     </thead>
     <tbody>
         @foreach ($positionen as $p)

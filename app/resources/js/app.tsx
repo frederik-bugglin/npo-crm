@@ -4,9 +4,11 @@ import '../css/app.css';
 
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import { type ComponentType, type Key } from 'react';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
+import { setzeRegion, type Region } from './lib/format';
 
 declare global {
     const route: typeof routeFn;
@@ -20,7 +22,16 @@ createInertiaApp({
     setup({ el, App, props }) {
         const root = createRoot(el);
 
-        root.render(<App {...props} />);
+        // The region is set right before each page renders, so amounts follow a change in the settings at once.
+        // Pages use no persistent layouts, so rendering the component directly is all the default did.
+        root.render(
+            <App {...props}>
+                {({ Component, key, props: seite }: { Component: ComponentType; key: Key | null; props: Record<string, unknown> }) => {
+                    setzeRegion(seite.region as Region | undefined);
+                    return <Component key={key} {...seite} />;
+                }}
+            </App>,
+        );
     },
     progress: {
         color: '#4B5563',

@@ -25,7 +25,7 @@ class Bescheinigung extends Model
 
     public function protokollBezeichnung(): string
     {
-        return "Spendenbescheinigung {$this->nummer} (Version {$this->version}), CHF ".Betrag::formatiere($this->betrag_rappen);
+        return "Spendenbescheinigung {$this->nummer} (Version {$this->version}), ".Betrag::mitWaehrung($this->betrag_rappen);
     }
 
     /** The receipt currently valid for its contact and year. */

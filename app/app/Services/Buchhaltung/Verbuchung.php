@@ -15,6 +15,7 @@ use App\Models\Kostenstelle;
 use App\Models\OnlineSpende;
 use App\Models\Organisation;
 use App\Models\Spende;
+use App\Support\Betrag;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -227,7 +228,7 @@ class Verbuchung
 
     private function bank(Bankbuchung $b): ?array
     {
-        if (($b->waehrung ?? 'CHF') !== 'CHF' || $b->betrag_rappen <= 0) {
+        if (($b->waehrung ?? Betrag::waehrung()) !== Betrag::waehrung() || $b->betrag_rappen <= 0) {
             return null;
         }
         $datum = CarbonImmutable::parse($b->valuta ?? $b->buchungsdatum);
@@ -375,7 +376,7 @@ class Verbuchung
     /** A donation through a provider: the provider owes the net amount, its fee is an expense. */
     private function online(OnlineSpende $o): ?array
     {
-        if (! in_array($o->status, ['automatisch', 'bestaetigt', 'vorgeschlagen', 'ignoriert'], true) || ($o->waehrung ?? 'CHF') !== 'CHF' || $o->betrag_rappen <= 0) {
+        if (! in_array($o->status, ['automatisch', 'bestaetigt', 'vorgeschlagen', 'ignoriert'], true) || ($o->waehrung ?? Betrag::waehrung()) !== Betrag::waehrung() || $o->betrag_rappen <= 0) {
             return null;
         }
         $datum = CarbonImmutable::parse($o->datum);

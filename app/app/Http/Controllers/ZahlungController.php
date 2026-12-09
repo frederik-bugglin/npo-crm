@@ -102,9 +102,9 @@ class ZahlungController extends Controller
                 'kontakt' => $buchung->kontakt ? ['id' => $buchung->kontakt->id, 'name' => $buchung->kontakt->anzeigename()] : null,
                 'aufgehoben_durch' => $buchung->aufgehobenDurch ? ['id' => $buchung->aufgehobenDurch->id, 'text' => $buchung->aufgehobenDurch->protokollBezeichnung()] : null,
                 'ergebnis' => [
-                    ...$buchung->beitragszahlungen->map(fn ($z) => 'Beitrag '.$z->beitragsrechnung->jahr.': CHF '.Betrag::formatiere($z->betrag_rappen)),
-                    ...$buchung->spenden->map(fn (Spende $s) => 'Spende: CHF '.Betrag::formatiere($s->betrag_rappen).($s->storniert_am ? ' (rückgebucht)' : '')),
-                    ...$buchung->guthaben->map(fn ($g) => 'Guthaben: CHF '.Betrag::formatiere($g->betrag_rappen).($g->storniert_am ? ' (rückgebucht)' : '')),
+                    ...$buchung->beitragszahlungen->map(fn ($z) => 'Beitrag '.$z->beitragsrechnung->jahr.': '.Betrag::mitWaehrung($z->betrag_rappen)),
+                    ...$buchung->spenden->map(fn (Spende $s) => 'Spende: '.Betrag::mitWaehrung($s->betrag_rappen).($s->storniert_am ? ' (rückgebucht)' : '')),
+                    ...$buchung->guthaben->map(fn ($g) => 'Guthaben: '.Betrag::mitWaehrung($g->betrag_rappen).($g->storniert_am ? ' (rückgebucht)' : '')),
                 ],
             ],
             'vorschlag' => [
@@ -126,7 +126,7 @@ class ZahlungController extends Controller
     public function offeneBeitraege(Kontakt $kontakt): JsonResponse
     {
         return response()->json(Beitragsrechnung::offen()->where('kontakt_id', $kontakt->id)->orderBy('jahr')->get()
-            ->map(fn (Beitragsrechnung $r) => ['id' => $r->id, 'text' => "Beitrag {$r->jahr}, offen CHF ".Betrag::formatiere($r->offenRappen()), 'offen' => Betrag::formatiere($r->offenRappen())]));
+            ->map(fn (Beitragsrechnung $r) => ['id' => $r->id, 'text' => "Beitrag {$r->jahr}, offen ".Betrag::mitWaehrung($r->offenRappen()), 'offen' => Betrag::formatiere($r->offenRappen())]));
     }
 
     public function bestaetigen(Request $request, Bankbuchung $buchung): RedirectResponse
@@ -150,7 +150,7 @@ class ZahlungController extends Controller
             $teile[$k] = $wert;
         }
         if (array_sum($teile) !== $buchung->betrag_rappen) {
-            return back()->withErrors(['spende' => 'Beitrag, Spende und Guthaben müssen zusammen CHF '.Betrag::formatiere($buchung->betrag_rappen).' ergeben.']);
+            return back()->withErrors(['spende' => 'Beitrag, Spende und Guthaben müssen zusammen '.Betrag::mitWaehrung($buchung->betrag_rappen).' ergeben.']);
         }
         if ($teile['beitrag'] > 0) {
             $rechnung = Beitragsrechnung::offen()->where('kontakt_id', $daten['kontakt_id'])->find($daten['beitragsrechnung_id'] ?? 0);
@@ -160,7 +160,7 @@ class ZahlungController extends Controller
             // Confirming again: the payment of this entry itself does not count as already paid.
             $offen = $rechnung->offenRappen() + (int) $buchung->beitragszahlungen()->where('beitragsrechnung_id', $rechnung->id)->sum('betrag_rappen');
             if ($teile['beitrag'] > $offen) {
-                return back()->withErrors(['beitrag' => 'Offen sind nur CHF '.Betrag::formatiere($offen).'. Den Rest als Spende oder Guthaben erfassen.']);
+                return back()->withErrors(['beitrag' => 'Offen sind nur '.Betrag::mitWaehrung($offen).'. Den Rest als Spende oder Guthaben erfassen.']);
             }
             $teile['beitragsrechnung_id'] = $rechnung->id;
         }
@@ -266,7 +266,7 @@ class ZahlungController extends Controller
                 ->when($b->kontakt_id, fn ($w) => $w->orWhere('kontakt_id', $b->kontakt_id))
                 ->when($b->gegenpartei_iban, fn ($w) => $w->orWhere('gegenpartei_iban', $b->gegenpartei_iban)))
             ->with('kontakt')->orderByDesc('valuta')->limit(20)->get()
-            ->map(fn (Bankbuchung $g) => ['id' => $g->id, 'text' => $g->valuta->format('d.m.Y').', CHF '.Betrag::formatiere($g->betrag_rappen).', '.($g->kontakt?->anzeigename() ?? $g->gegenpartei_name)])
+            ->map(fn (Bankbuchung $g) => ['id' => $g->id, 'text' => $g->valuta->format('d.m.Y').', '.Betrag::mitWaehrung($g->betrag_rappen).', '.($g->kontakt?->anzeigename() ?? $g->gegenpartei_name)])
             ->all();
     }
 

@@ -28,7 +28,7 @@ class Beitragsrechnung extends Model
 
     public function protokollBezeichnung(): string
     {
-        return "Beitrag {$this->jahr} CHF ".Betrag::formatiere($this->betrag_rappen);
+        return "Beitrag {$this->jahr} ".Betrag::mitWaehrung($this->betrag_rappen);
     }
 
     public function bezahltRappen(): int

@@ -4,7 +4,7 @@ import { Auswahl, Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { betrag, datum } from '@/lib/format';
+import { betrag, datum, waehrung } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -45,8 +45,8 @@ type Props = {
     vorschlagBis: string;
 };
 
-// 2000 => «200», 50 => «0.50»: notes and francs without decimals, coins below a franc with.
-const wertText = (rappen: number) => (rappen >= 100 ? String(rappen / 100) : (rappen / 100).toFixed(2));
+// 2000 => «200», 50 => «0.50» (or «0,50»): notes and whole units without decimals, smaller coins with.
+const wertText = (rappen: number) => (rappen >= 100 ? String(rappen / 100) : betrag(rappen / 100));
 
 function Kassensturz({ kasse, sollHeute, stueckelung, schliessen }: Props & { schliessen: () => void }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -59,7 +59,7 @@ function Kassensturz({ kasse, sollHeute, stueckelung, schliessen }: Props & { sc
         <Textfeld
             key={w}
             id={`stueck-${w}`}
-            label={`CHF ${wertText(w)}`}
+            label={`${waehrung()} ${wertText(w)}`}
             inputMode="numeric"
             wert={data.stueck[String(w)]}
             setze={(v) => setData('stueck', { ...data.stueck, [String(w)]: v.replace(/[^0-9]/g, '') })}
@@ -99,7 +99,7 @@ function Kassensturz({ kasse, sollHeute, stueckelung, schliessen }: Props & { sc
                     <dd className="text-right font-medium tabular-nums" aria-live="polite">
                         {differenz === 0
                             ? 'keine, die Kasse stimmt'
-                            : `CHF ${betrag(Math.abs(differenz) / 100)} ${differenz > 0 ? 'zu viel in der Kasse' : 'fehlen'}`}
+                            : `${waehrung()} ${betrag(Math.abs(differenz) / 100)} ${differenz > 0 ? 'zu viel in der Kasse' : 'fehlen'}`}
                     </dd>
                 </dl>
                 {differenz !== 0 && (
@@ -146,7 +146,7 @@ function Abschluesse({ kasse, abschluesse, stuerze, vorschlagBis, darf }: Props 
                         <ul className="grid gap-1 text-sm">
                             {stuerze.map((s) => (
                                 <li key={s.id}>
-                                    {datum(s.datum)}: CHF <span className="tabular-nums">{s.ist}</span>,{' '}
+                                    {datum(s.datum)}: {waehrung()} <span className="tabular-nums">{s.ist}</span>,{' '}
                                     {s.differenz ? `${s.differenz} (${s.begruendung})` : 'stimmt'}
                                 </li>
                             ))}
@@ -163,7 +163,7 @@ function Abschluesse({ kasse, abschluesse, stuerze, vorschlagBis, darf }: Props 
                         <ul className="grid gap-1 text-sm">
                             {abschluesse.map((a) => (
                                 <li key={a.id}>
-                                    bis {datum(a.bis)}: Bestand CHF <span className="tabular-nums">{a.bestand}</span>
+                                    bis {datum(a.bis)}: Bestand {waehrung()} <span className="tabular-nums">{a.bestand}</span>
                                 </li>
                             ))}
                         </ul>
@@ -278,7 +278,7 @@ function Erfassen({ kasse, arten, ertrag, aufwand, kostenstellen, pflichtKonten,
                     />
                     <Textfeld
                         id="betrag"
-                        label="Betrag (CHF)"
+                        label={`Betrag (${waehrung()})`}
                         inputMode="decimal"
                         pflicht
                         wert={data.betrag}
@@ -387,8 +387,11 @@ export default function Kasse(props: Props) {
                 </div>
                 <Meldung />
                 <p className="text-lg">
-                    Bestand CHF <span className="font-semibold tabular-nums">{bestand}</span>
-                    <span className="text-muted-foreground text-sm"> (Anfang des Jahres CHF {eroeffnung})</span>
+                    Bestand {waehrung()} <span className="font-semibold tabular-nums">{bestand}</span>
+                    <span className="text-muted-foreground text-sm">
+                        {' '}
+                        (Anfang des Jahres {waehrung()} {eroeffnung})
+                    </span>
                 </p>
                 {props.abgeschlossenBis && <p className="text-muted-foreground -mt-3 text-sm">Abgeschlossen bis {datum(props.abgeschlossenBis)}.</p>}
                 {!offen && (

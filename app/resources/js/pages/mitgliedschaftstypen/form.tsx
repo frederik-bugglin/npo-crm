@@ -4,6 +4,7 @@ import { Loeschbereich } from '@/components/bausteine/loeschbereich';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
@@ -48,7 +49,7 @@ export default function MitgliedschaftstypFormular({ typ, verwendet }: Props) {
                     />
                     <Textfeld
                         id="beitrag"
-                        label="Jahresbeitrag (CHF)"
+                        label={`Jahresbeitrag (${waehrung()})`}
                         wert={data.beitrag}
                         setze={(w) => setData('beitrag', w)}
                         fehler={errors.beitrag}

@@ -3,7 +3,7 @@ import { Meldung } from '@/components/bausteine/meldung';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { datum, waehrung } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -77,7 +77,9 @@ function Karte({ eintrag, gruppe }: { eintrag: Eintrag; gruppe: Gruppe['key'] })
                         {eintrag.name}
                     </Link>
                     <p className="text-muted-foreground text-sm">
-                        <span className="tabular-nums">CHF {eintrag.betrag}</span>
+                        <span className="tabular-nums">
+                            {waehrung()} {eintrag.betrag}
+                        </span>
                         {eintrag.anzahl > 1 ? ` aus ${eintrag.anzahl} Spenden, letzte am ${datum(eintrag.letzte)}` : ` am ${datum(eintrag.letzte)}`}
                         {eintrag.zwecke.length > 0 && ` · ${eintrag.zwecke.join(', ')}`}
                     </p>
@@ -150,8 +152,8 @@ function Karte({ eintrag, gruppe }: { eintrag: Eintrag; gruppe: Gruppe['key'] })
 const erklaerung = (g: Gruppe, schwellen: Props['schwellen']): string =>
     ({
         brief: 'Ein Brief pro Person für alle ihre offenen Spenden, per E-Mail oder Post.',
-        persoenlich: `Ab CHF ${schwellen.persoenlich} verdankt der Vorstand persönlich, z.B. mit einem Anruf. Halte es hier fest, damit kein Brief mehr nötig ist.`,
-        klein: `Unter CHF ${schwellen.ab} wird kein Brief vorgeschlagen.`,
+        persoenlich: `Ab ${waehrung()} ${schwellen.persoenlich} verdankt der Vorstand persönlich, z.B. mit einem Anruf. Halte es hier fest, damit kein Brief mehr nötig ist.`,
+        klein: `Unter ${waehrung()} ${schwellen.ab} wird kein Brief vorgeschlagen.`,
         unerreichbar: 'Diese Personen haben weder Postadresse noch E-Mail, oder sie wünschen keine Post.',
     })[g.key];
 
@@ -243,7 +245,7 @@ export default function Verdankungen({ gruppen, zuletzt, schwellen, wartend, dar
                                         </span>
                                     </span>
                                     <span className="text-muted-foreground tabular-nums">
-                                        CHF {v.betrag} · {datum(v.datum)}
+                                        {waehrung()} {v.betrag} · {datum(v.datum)}
                                     </span>
                                 </li>
                             ))}

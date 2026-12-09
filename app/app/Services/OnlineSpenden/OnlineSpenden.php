@@ -119,7 +119,7 @@ class OnlineSpenden
                     'transaktions_id' => mb_substr($id, 0, 120),
                     'betrag_rappen' => $betrag,
                     'gebuehr_rappen' => $gebuehr,
-                    'waehrung' => strtoupper(mb_substr($w['waehrung'] ?? '', 0, 3)) ?: 'CHF',
+                    'waehrung' => strtoupper(mb_substr($w['waehrung'] ?? '', 0, 3)) ?: Betrag::waehrung(),
                     'datum' => $datum,
                     'auszahlung' => filled($w['auszahlung'] ?? '') ? mb_substr($w['auszahlung'], 0, 120) : null,
                     'zahlart' => filled($w['zahlart'] ?? '') ? mb_substr($w['zahlart'], 0, 40) : null,
@@ -167,7 +167,7 @@ class OnlineSpenden
     /** A unique e-mail books the donation; a unique name with postal code is only proposed. */
     private function ordneZu(OnlineSpende $s, Organisation $org): void
     {
-        if ($s->waehrung !== ($org->waehrung ?: 'CHF')) {
+        if ($s->waehrung !== Betrag::waehrung()) {
             $this->pruefen($s, null, "Andere Währung ({$s->waehrung}).");
 
             return;
@@ -228,8 +228,8 @@ class OnlineSpenden
     {
         DB::transaction(function () use ($s, $kontakt) {
             $s = $this->offenGesperrt($s);
-            if ($s->waehrung !== (Organisation::aktuelle()->waehrung ?: 'CHF')) {
-                throw new RuntimeException("Die Spende ist in {$s->waehrung}. Erfasse den gutgeschriebenen Betrag in Franken von Hand beim Kontakt.");
+            if ($s->waehrung !== Betrag::waehrung()) {
+                throw new RuntimeException("Die Spende ist in {$s->waehrung}. Erfasse den gutgeschriebenen Betrag in ".Betrag::waehrung().' von Hand beim Kontakt.');
             }
             $s->fill(['status' => 'bestaetigt', 'kontakt_id' => $kontakt->id, 'hinweis' => null])->save();
             $this->verbuche($s);
@@ -366,8 +366,8 @@ class OnlineSpenden
                 ->each(fn (OnlineSpende $s) => $s->update(['bankbuchung_id' => $b->id]));
             $b->fill([
                 'status' => $status,
-                'hinweis' => 'Sammelgutschrift '.OnlineSpende::ANBIETER[$a['anbieter']].": {$a['anzahl']} Online-Spenden über CHF ".Betrag::formatiere($a['brutto'])
-                    .', Gebühren CHF '.Betrag::formatiere($gebuehr).'.',
+                'hinweis' => 'Sammelgutschrift '.OnlineSpende::ANBIETER[$a['anbieter']].": {$a['anzahl']} Online-Spenden über ".Betrag::mitWaehrung($a['brutto'])
+                    .', Gebühren '.Betrag::mitWaehrung($gebuehr).'.',
                 'vorschlag' => null,
             ])->save();
             Protokoll::schreibe('Sammelgutschrift zugeordnet', $b, ['auszahlung' => ['alt' => null, 'neu' => $a['auszahlung'] ?? 'Import']]);
