@@ -48,8 +48,8 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
             ),
         },
         { key: 'mitgliedschaft', titel: 'Mitgliedschaft', karte: 'detail', inhalt: (r) => r.mitgliedschaft ?? '' },
-        { key: 'betrag', titel: 'Beitrag CHF', karte: 'detail', inhalt: (r) => <span className="tabular-nums">{r.betrag}</span> },
-        { key: 'offen', titel: 'Offen CHF', karte: 'detail', inhalt: (r) => <span className="tabular-nums">{r.offen}</span> },
+        { key: 'betrag', titel: 'Beitrag CHF', zahl: true, karte: 'detail', inhalt: (r) => <span className="tabular-nums">{r.betrag}</span> },
+        { key: 'offen', titel: 'Offen CHF', zahl: true, karte: 'detail', inhalt: (r) => <span className="tabular-nums">{r.offen}</span> },
         { key: 'faellig', titel: 'Zahlbar bis', karte: 'detail', inhalt: (r) => datum(r.faellig) },
     ];
 

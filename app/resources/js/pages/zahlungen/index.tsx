@@ -45,7 +45,7 @@ export default function Zahlungen({ buchungen, filter, optionen, anzahlPruefen }
 
     const spalten: Spalte<Buchung>[] = [
         { key: 'gegenpartei', titel: 'Von / an', karte: 'titel', inhalt: (b) => b.gegenpartei },
-        { key: 'betrag', titel: 'CHF', karte: 'marke', inhalt: (b) => <span className="tabular-nums">{b.betrag}</span> },
+        { key: 'betrag', titel: 'CHF', zahl: true, karte: 'marke', inhalt: (b) => <span className="tabular-nums">{b.betrag}</span> },
         { key: 'valuta', titel: 'Valuta', sortierung: 'datum', karte: 'detail', inhalt: (b) => datum(b.valuta) },
         { key: 'kontakt', titel: 'Kontakt', karte: 'detail', inhalt: (b) => b.kontakt ?? '' },
         {

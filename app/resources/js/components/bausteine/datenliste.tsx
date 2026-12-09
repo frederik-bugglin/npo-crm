@@ -21,6 +21,8 @@ export type Spalte<T> = {
     inhalt: (eintrag: T) => ReactNode;
     // Sortable columns get a clickable header and appear in the mobile sort select.
     sortierung?: 'text' | 'datum' | 'zahl';
+    // Amounts stand right-aligned in the table, so decimal points line up.
+    zahl?: boolean;
     // Where the value appears on the card: as card title, as badge next to it, as a labelled detail,
     // full width at the bottom, or not at all.
     karte?: 'titel' | 'marke' | 'detail' | 'unten' | 'aus';
@@ -246,7 +248,9 @@ export function Datenliste<T>({
                                 <span className="font-medium">{titelSpalte.inhalt(e)}</span>
                             )}
                             {marken.map((s) => (
-                                <span key={s.key}>{s.inhalt(e)}</span>
+                                <span key={s.key} className={s.zahl ? 'tabular-nums' : undefined}>
+                                    {s.inhalt(e)}
+                                </span>
                             ))}
                         </div>
                         {details.length > 0 && (
@@ -284,7 +288,11 @@ export function Datenliste<T>({
                             {spalten.map((s) => {
                                 if (!s.sortierung) {
                                     return (
-                                        <th key={s.key} scope="col" className="px-3 py-2 text-left font-medium whitespace-nowrap">
+                                        <th
+                                            key={s.key}
+                                            scope="col"
+                                            className={`px-3 py-2 font-medium whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
+                                        >
                                             {s.titel}
                                         </th>
                                     );
@@ -296,7 +304,7 @@ export function Datenliste<T>({
                                         key={s.key}
                                         scope="col"
                                         aria-sort={aktiv ? (zustand.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                        className="px-3 py-2 text-left font-medium whitespace-nowrap"
+                                        className={`px-3 py-2 font-medium whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
                                     >
                                         <button
                                             type="button"
@@ -326,7 +334,7 @@ export function Datenliste<T>({
                                 className="focus-within:bg-foreground focus-within:text-background relative border-b transition-colors duration-150 last:border-0 [&:hover_a]:underline"
                             >
                                 {spalten.map((s) => (
-                                    <td key={s.key} className="px-3 py-2">
+                                    <td key={s.key} className={s.zahl ? 'px-3 py-2 text-right whitespace-nowrap' : 'px-3 py-2'}>
                                         {s === titelSpalte && href ? (
                                             <Link
                                                 href={href(e)}

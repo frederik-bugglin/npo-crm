@@ -243,9 +243,11 @@
         scrollbar-color: var(--foreground) var(--background);
     }
 
-    /* Figures in tables and fields keep one width; figures in running text stay proportional. */
+    /* Figures in tables, lists and fields keep one width; figures in running text and addresses stay proportional. */
     table,
     input,
+    select,
+    textarea,
     output,
     time {
         font-variant-numeric: tabular-nums;

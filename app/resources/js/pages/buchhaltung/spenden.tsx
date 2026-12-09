@@ -77,6 +77,7 @@ export default function Spenden({ spenden, summe, filter, optionen, darfZuweisen
         {
             key: 'betrag',
             titel: 'Betrag (CHF)',
+            zahl: true,
             sortierung: 'zahl',
             karte: 'marke',
             inhalt: (s) => (

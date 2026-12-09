@@ -40,7 +40,7 @@ export default function OnlineSpenden({ spenden, filter, optionen, anzahlPruefen
 
     const spalten: Spalte<Spende>[] = [
         { key: 'spender', titel: 'Spender', karte: 'titel', inhalt: (s) => s.spender },
-        { key: 'betrag', titel: 'CHF', karte: 'marke', inhalt: (s) => <span className="tabular-nums">{s.betrag}</span> },
+        { key: 'betrag', titel: 'CHF', zahl: true, karte: 'marke', inhalt: (s) => <span className="tabular-nums">{s.betrag}</span> },
         { key: 'datum', titel: 'Datum', sortierung: 'datum', karte: 'detail', inhalt: (s) => datum(s.datum) },
         { key: 'anbieter', titel: 'Anbieter', karte: 'detail', inhalt: (s) => s.anbieter },
         {
