@@ -58,7 +58,14 @@ export default function Buchhaltung({
                         text={darf ? 'Alle Buchungen eines Geschäftsjahrs, neue Buchung erfassen.' : 'Alle Buchungen eines Geschäftsjahrs.'}
                     />
                     <Eintrag href="/buchhaltung/berichte" titel="Jahresrechnung" text="Bilanz, Erfolgsrechnung, Fonds, Abschluss und Export." />
-                    <Eintrag href="/buchhaltung/rechnungen" titel="Rechnungen" text="Rechnungen zum Bezahlen, mit Beleg und Fälligkeit." />
+                    <Eintrag href="/buchhaltung/rechnungen" titel="Rechnungen" text="Rechnungen und Spesen zum Bezahlen, mit Beleg und Fälligkeit." />
+                    {darf && (
+                        <Eintrag
+                            href="/buchhaltung/spesen"
+                            titel="Spesen"
+                            text="Persönliche Links, über die Helferinnen und Helfer Spesen einreichen."
+                        />
+                    )}
                     <Eintrag href="/buchhaltung/konten" titel="Kontenplan" text={`${konten} Konten`} />
                     <Eintrag href="/buchhaltung/kostenstellen" titel="Kostenstellen" text="Projekte, Bereiche, Anlässe und zweckgebundene Fonds." />
                     {darf && (

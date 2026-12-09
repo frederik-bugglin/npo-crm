@@ -281,7 +281,8 @@ class Verbuchung
     /** An open invoice is an expense owed to the supplier; a cancelled one keeps no entry. */
     private function eingang(Eingangsrechnung $r): ?array
     {
-        if ($r->status === 'storniert' || $r->betrag_rappen <= 0) {
+        // Submitted expenses are booked once the cashier has checked them.
+        if (in_array($r->status, ['storniert', 'eingereicht'], true) || ! $r->konto_id || $r->betrag_rappen <= 0) {
             return null;
         }
 

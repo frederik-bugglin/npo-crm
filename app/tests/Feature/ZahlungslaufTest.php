@@ -96,13 +96,14 @@ class ZahlungslaufTest extends TestCase
         $this->get('/buchhaltung/rechnungen')->assertInertia(fn (AssertableInertia $p) => $p->where('anzahl', 0));
     }
 
-    public function test_a_payment_the_bank_did_not_make_goes_back_to_released(): void
+    public function test_a_payment_the_bank_did_not_make_needs_a_fresh_release(): void
     {
         $r = $this->freigegeben();
         $this->post('/buchhaltung/rechnungen/zahlen', ['ausfuehrung_am' => '2026-03-12']);
         $this->post("/buchhaltung/rechnungen/{$r->id}/nicht-bezahlt")->assertSessionHasNoErrors();
-        $this->assertSame('freigegeben', $r->fresh()->status);
+        $this->assertSame('offen', $r->fresh()->status);
         $this->assertNull($r->fresh()->zahlungslauf_id);
+        $this->assertNull($r->fresh()->freigabe1_von);
         $this->post("/buchhaltung/rechnungen/{$r->id}/storno")->assertSessionHasNoErrors();
     }
 

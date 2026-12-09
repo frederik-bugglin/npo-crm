@@ -108,12 +108,13 @@ class EingangsrechnungController extends Controller
     {
         $this->veraenderbar($eingangsrechnung);
         // A change needs a fresh release: what was released is no longer what will be paid.
-        $eingangsrechnung->update($this->pruefe($request) + ['freigabe1_von' => null, 'freigabe1_am' => null, 'freigabe2_von' => null, 'freigabe2_am' => null]);
+        $geprueft = $eingangsrechnung->status === 'eingereicht';
+        $eingangsrechnung->update($this->pruefe($request) + ['status' => 'offen', 'freigabe1_von' => null, 'freigabe1_am' => null, 'freigabe2_von' => null, 'freigabe2_am' => null]);
         foreach ($request->file('belege', []) as $datei) {
             Beleg::ablegen($datei, null, $eingangsrechnung);
         }
 
-        return back()->with('status', 'Rechnung gespeichert. Die Buchung ist nachgeführt.');
+        return back()->with('status', $geprueft ? 'Spesen geprüft und gebucht. Sie können jetzt freigegeben werden.' : 'Rechnung gespeichert. Die Buchung ist nachgeführt.');
     }
 
     public function freigeben(Request $request, Eingangsrechnung $eingangsrechnung): RedirectResponse
@@ -185,13 +186,16 @@ class EingangsrechnungController extends Controller
         ]);
     }
 
-    /** For a payment the bank did not carry out: back to released, ready for the next file. */
+    /**
+     * For a payment the bank did not carry out. It needs a fresh release before the next file:
+     * otherwise one person alone could put it into a second file while the first is still valid.
+     */
     public function nichtBezahlt(Eingangsrechnung $eingangsrechnung): RedirectResponse
     {
-        abort_unless($eingangsrechnung->status === 'in_zahlung', 403);
-        $eingangsrechnung->update(['status' => 'freigegeben', 'zahlungslauf_id' => null]);
+        abort_unless($eingangsrechnung->status === 'in_zahlung' && $eingangsrechnung->bankbuchung_id === null, 403);
+        $eingangsrechnung->update(['status' => 'offen', 'zahlungslauf_id' => null, 'freigabe1_von' => null, 'freigabe1_am' => null, 'freigabe2_von' => null, 'freigabe2_am' => null]);
 
-        return back()->with('status', 'Rechnung wieder freigegeben. Sie kommt in die nächste Zahlungsdatei.');
+        return back()->with('status', 'Rechnung zurück auf offen. Lösche die alte Zahlungsdatei im E-Banking und gib die Rechnung neu frei.');
     }
 
     public function stornieren(Eingangsrechnung $eingangsrechnung): RedirectResponse
@@ -224,6 +228,8 @@ class EingangsrechnungController extends Controller
                 'status' => $r->status,
                 'statusText' => Eingangsrechnung::STATUS[$r->status],
                 'stand' => $r->updated_at?->getTimestamp(),
+                'positionen' => $r->positionen,
+                'spesen' => $r->spesenzugang_id !== null,
                 'bezahltAm' => $r->bezahlt_am?->format('d.m.Y'),
                 'imZahlungslauf' => $r->status === 'in_zahlung',
                 'veraenderbar' => $this->istVeraenderbar($r),
@@ -305,7 +311,7 @@ class EingangsrechnungController extends Controller
     /** @return array{konto: string, kostenstelle: string}|null */
     private function vorschlag(?string $iban, ?string $lieferant): ?array
     {
-        $frueher = Eingangsrechnung::where('status', '!=', 'storniert')
+        $frueher = Eingangsrechnung::where('status', '!=', 'storniert')->whereNotNull('konto_id')
             ->where(fn ($q) => $q->when($iban, fn ($q) => $q->where('iban', $iban))->when($lieferant, fn ($q) => $q->orWhere('lieferant', $lieferant)))
             ->latest('rechnungsdatum')->latest('id')->first();
 
@@ -314,7 +320,7 @@ class EingangsrechnungController extends Controller
 
     private function istVeraenderbar(Eingangsrechnung $r): bool
     {
-        return $r->status === 'offen' && ! $this->buchhaltung->jahrFuer($r->rechnungsdatum)?->istAbgeschlossen();
+        return in_array($r->status, ['offen', 'eingereicht'], true) && ! $this->buchhaltung->jahrFuer($r->rechnungsdatum)?->istAbgeschlossen();
     }
 
     private function veraenderbar(Eingangsrechnung $r): void

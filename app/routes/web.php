@@ -27,6 +27,8 @@ use App\Http\Controllers\RevisionController;
 use App\Http\Controllers\SelbstpflegeController;
 use App\Http\Controllers\SelbstpflegeOeffentlichController;
 use App\Http\Controllers\SpendeController;
+use App\Http\Controllers\SpesenController;
+use App\Http\Controllers\SpesenOeffentlichController;
 use App\Http\Controllers\StartseiteController;
 use App\Http\Controllers\UmzugController;
 use App\Http\Controllers\UnterzeichnendeController;
@@ -45,6 +47,12 @@ Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
     Route::post('pruefen', [SelbstpflegeOeffentlichController::class, 'codePruefen'])->middleware('throttle:10,1');
     Route::get('p/{token}', [SelbstpflegeOeffentlichController::class, 'show'])->name('selbstpflege.oeffentlich');
     Route::post('p/{token}', [SelbstpflegeOeffentlichController::class, 'speichern']);
+});
+
+// Volunteers hand in expenses with a personal link, without an account.
+Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
+    Route::get('s/{token}', [SpesenOeffentlichController::class, 'show'])->name('spesen.oeffentlich');
+    Route::post('s/{token}', [SpesenOeffentlichController::class, 'einreichen'])->middleware('throttle:10,1');
 });
 
 // Auditors accept their invitation with a signed personal link.
@@ -202,6 +210,10 @@ Route::middleware(['auth'])->group(function () {
         Route::post('buchhaltung/buchungen/{buchungseintrag}/storno', [BuchungController::class, 'storno'])->name('buchhaltung.storno');
         Route::post('buchhaltung/buchungen/{buchungseintrag}/belege', [BelegController::class, 'store'])->name('buchhaltung.belege.speichern');
         Route::delete('buchhaltung/belege/{beleg}', [BelegController::class, 'destroy'])->name('buchhaltung.belege.entfernen');
+        Route::get('buchhaltung/spesen', [SpesenController::class, 'index'])->name('buchhaltung.spesen');
+        Route::post('buchhaltung/spesen', [SpesenController::class, 'store'])->name('buchhaltung.spesen.store');
+        Route::post('buchhaltung/spesen/{spesenzugang}/link', [SpesenController::class, 'linkNeu'])->name('buchhaltung.spesen.link');
+        Route::post('buchhaltung/spesen/{spesenzugang}/beenden', [SpesenController::class, 'beenden'])->name('buchhaltung.spesen.beenden');
         Route::get('buchhaltung/rechnungen/neu', [EingangsrechnungController::class, 'create'])->name('buchhaltung.rechnungen.neu');
         Route::post('buchhaltung/rechnungen/qr', [EingangsrechnungController::class, 'qr'])->name('buchhaltung.rechnungen.qr');
         Route::post('buchhaltung/rechnungen', [EingangsrechnungController::class, 'store'])->name('buchhaltung.rechnungen.speichern');

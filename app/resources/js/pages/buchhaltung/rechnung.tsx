@@ -38,6 +38,8 @@ type Rechnung = {
     veraenderbar: boolean;
     stornierbar: boolean;
     stand: number;
+    positionen: { datum: string; text: string; betrag_rappen: number }[] | null;
+    spesen: boolean;
     statusText: string;
     bezahltAm: string | null;
     imZahlungslauf: boolean;
@@ -234,7 +236,32 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                 <Meldung />
                 <FehlerUebersicht fehler={errors} />
 
-                {rechnung && rechnung.status !== 'storniert' && <Freigabe rechnung={rechnung} bearbeiten={Boolean(darf)} />}
+                {rechnung && rechnung.status === 'eingereicht' && (
+                    <p className="bg-card border-l-primary border-l-2 p-3 text-sm">
+                        Eingereicht über den Spesenlink. Prüfe Quittungen und Beträge, wähle eine Kategorie und speichere: Dann ist die Abrechnung
+                        gebucht und kann freigegeben werden.
+                    </p>
+                )}
+
+                {rechnung?.positionen && rechnung.positionen.length > 0 && (
+                    <section className="grid gap-2" aria-labelledby="positionen-titel">
+                        <h2 id="positionen-titel" className="titel-abschnitt">
+                            Positionen
+                        </h2>
+                        <ul className="bg-card divide-y border text-sm">
+                            {rechnung.positionen.map((p, i) => (
+                                <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 p-3">
+                                    <span>
+                                        <span className="text-muted-foreground tabular-nums">{p.datum.split('-').reverse().join('.')}</span> {p.text}
+                                    </span>
+                                    <span className="tabular-nums">CHF {(p.betrag_rappen / 100).toFixed(2)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                {rechnung && !['storniert', 'eingereicht'].includes(rechnung.status) && <Freigabe rechnung={rechnung} bearbeiten={Boolean(darf)} />}
 
                 {rechnung && rechnung.belege.length > 0 && (
                     <section className="grid gap-2" aria-labelledby="belege-titel">
@@ -397,7 +424,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                     <div className="flex flex-wrap gap-2">
                         {bearbeitbar && (
                             <Button type="submit" disabled={processing}>
-                                {rechnung ? 'Speichern' : 'Erfassen und buchen'}
+                                {rechnung ? (rechnung.status === 'eingereicht' ? 'Prüfen und buchen' : 'Speichern') : 'Erfassen und buchen'}
                             </Button>
                         )}
                         <Button asChild variant="outline">

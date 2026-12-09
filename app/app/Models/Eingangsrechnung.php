@@ -15,16 +15,16 @@ class Eingangsrechnung extends Model
 
     protected $table = 'eingangsrechnungen';
 
-    protected $fillable = ['lieferant', 'iban', 'referenz', 'mitteilung', 'betrag_rappen', 'rechnungsdatum', 'faellig_am', 'text', 'konto_id', 'kostenstelle_id', 'status', 'erfasst_von', 'freigabe1_von', 'freigabe1_am', 'freigabe2_von', 'freigabe2_am', 'zahlungslauf_id', 'bankbuchung_id', 'bezahlt_am'];
+    protected $fillable = ['lieferant', 'iban', 'referenz', 'mitteilung', 'betrag_rappen', 'rechnungsdatum', 'faellig_am', 'text', 'konto_id', 'kostenstelle_id', 'status', 'erfasst_von', 'freigabe1_von', 'freigabe1_am', 'freigabe2_von', 'freigabe2_am', 'zahlungslauf_id', 'bankbuchung_id', 'bezahlt_am', 'spesenzugang_id', 'positionen'];
 
-    public const STATUS = ['offen' => 'offen', 'freigegeben' => 'freigegeben', 'in_zahlung' => 'in Zahlung', 'bezahlt' => 'bezahlt', 'storniert' => 'storniert'];
+    public const STATUS = ['eingereicht' => 'zu prüfen', 'offen' => 'offen', 'freigegeben' => 'freigegeben', 'in_zahlung' => 'in Zahlung', 'bezahlt' => 'bezahlt', 'storniert' => 'storniert'];
 
     /** Not yet paid: still owed to the supplier. */
-    public const UNBEZAHLT = ['offen', 'freigegeben', 'in_zahlung'];
+    public const UNBEZAHLT = ['eingereicht', 'offen', 'freigegeben', 'in_zahlung'];
 
     protected function casts(): array
     {
-        return ['rechnungsdatum' => 'date', 'faellig_am' => 'date', 'betrag_rappen' => 'integer', 'freigabe1_am' => 'datetime', 'freigabe2_am' => 'datetime', 'bezahlt_am' => 'date'];
+        return ['rechnungsdatum' => 'date', 'faellig_am' => 'date', 'betrag_rappen' => 'integer', 'freigabe1_am' => 'datetime', 'freigabe2_am' => 'datetime', 'bezahlt_am' => 'date', 'positionen' => 'array'];
     }
 
     public function protokollBezeichnung(): string
@@ -47,6 +47,11 @@ class Eingangsrechnung extends Model
         return $this->hasMany(Beleg::class)->orderBy('id');
     }
 
+    public function spesenzugang(): BelongsTo
+    {
+        return $this->belongsTo(Spesenzugang::class);
+    }
+
     public function zahlungslauf(): BelongsTo
     {
         return $this->belongsTo(Zahlungslauf::class);
@@ -54,7 +59,7 @@ class Eingangsrechnung extends Model
 
     public function istStornierbar(): bool
     {
-        return in_array($this->status, ['offen', 'freigegeben'], true);
+        return in_array($this->status, ['eingereicht', 'offen', 'freigegeben'], true);
     }
 
     public function istOffen(): bool
