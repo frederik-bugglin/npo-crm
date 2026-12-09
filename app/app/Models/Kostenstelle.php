@@ -30,7 +30,16 @@ class Kostenstelle extends Model
 
     public function bezeichnung(): string
     {
-        return trim(($this->nummer ? "{$this->nummer} " : '').$this->name);
+        // Compared with '' because the number "0" is falsy in PHP.
+        return trim(((string) $this->nummer !== '' ? "{$this->nummer} " : '').$this->name);
+    }
+
+    /** «0 Allgemein», the default for incoming payments; created when missing, none if it was deactivated. */
+    public static function allgemein(): ?self
+    {
+        $k = self::firstOrCreate(['nummer' => '0'], ['name' => 'Allgemein', 'art' => 'bereich', 'aktiv' => true]);
+
+        return $k->aktiv ? $k : null;
     }
 
     /** The cost centre a purpose names, by name or number, if it is valid on that date. */
@@ -40,7 +49,7 @@ class Kostenstelle extends Model
         if ($zweck === '') {
             return null;
         }
-        $k = ($alle ?? self::all())->first(fn (self $k) => mb_strtolower($k->name) === $zweck || ($k->nummer && mb_strtolower($k->nummer) === $zweck));
+        $k = ($alle ?? self::all())->first(fn (self $k) => mb_strtolower($k->name) === $zweck || ((string) $k->nummer !== '' && mb_strtolower($k->nummer) === $zweck));
 
         return $k && $k->gilt($datum) ? $k : null;
     }

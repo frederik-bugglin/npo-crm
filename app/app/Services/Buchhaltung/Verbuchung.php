@@ -268,7 +268,10 @@ class Verbuchung
         }
         $beitraege = (int) Beitragszahlung::where('bankbuchung_id', $b->id)->whereNull('storniert_am')->sum('betrag_rappen');
         if ($beitraege > 0) {
-            $haben[] = ['konto' => $this->beitragsKonto(), 'haben' => $beitraege];
+            $konto = $this->beitragsKonto();
+            // Against receivables the fee was booked with the invoice; a cost centre belongs on income only.
+            $ks = $konto->istErfolgskonto() && $b->kostenstelle_id ? $this->kostenstellen()->firstWhere('id', $b->kostenstelle_id) : null;
+            $haben[] = ['konto' => $konto, 'haben' => $beitraege, 'kostenstelle' => $ks?->gilt($datum) ? $ks : null];
         }
         $guthaben = (int) Guthaben::where('bankbuchung_id', $b->id)->whereNull('storniert_am')->sum('betrag_rappen');
         if ($guthaben > 0) {
@@ -443,7 +446,12 @@ class Verbuchung
     /** A purpose that names a cost centre (by name or number) books on it, if it is valid on that date. */
     private function kostenstelleFuer(?string $zweck, \DateTimeInterface $datum): ?Kostenstelle
     {
-        return Kostenstelle::ausZweck($zweck, $datum, $this->kostenstellen ??= Kostenstelle::all());
+        return Kostenstelle::ausZweck($zweck, $datum, $this->kostenstellen());
+    }
+
+    private function kostenstellen(): Collection
+    {
+        return $this->kostenstellen ??= Kostenstelle::all();
     }
 
     /** For the nightly run: every organisation with books. */

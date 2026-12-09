@@ -10,6 +10,7 @@ use App\Models\Eingangsrechnung;
 use App\Models\Guthaben;
 use App\Models\Kontakt;
 use App\Models\Kontoimport;
+use App\Models\Kostenstelle;
 use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Spende;
@@ -40,6 +41,7 @@ class Zuordnung
         return DB::transaction(function () use ($daten, $dateiname, $userId, $org) {
             $import = Kontoimport::create(['user_id' => $userId, 'dateiname' => mb_substr($dateiname, 0, 255), 'format' => $daten['format'], 'konto_iban' => $daten['konto_iban'], 'anzahl_neu' => 0, 'anzahl_bekannt' => 0, 'anzahl_automatisch' => 0]);
             $bekannt = Bankbuchung::whereIn('bankreferenz', array_column($daten['buchungen'], 'bankreferenz'))->pluck('bankreferenz')->flip();
+            $allgemein = Kostenstelle::allgemein()?->id;
 
             foreach ($daten['buchungen'] as $zeile) {
                 if ($bekannt->has($zeile['bankreferenz'])) {
@@ -48,7 +50,10 @@ class Zuordnung
                     continue;
                 }
                 $bekannt[$zeile['bankreferenz']] = true;
-                $buchung = new Bankbuchung([...$zeile, 'kontoimport_id' => $import->id, 'status' => 'vorgeschlagen']);
+                $buchung = new Bankbuchung([
+                    ...$zeile, 'kontoimport_id' => $import->id, 'status' => 'vorgeschlagen',
+                    'kostenstelle_id' => $zeile['richtung'] === 'gutschrift' ? $allgemein : null,
+                ]);
                 $this->ordneZu($buchung, $org);
                 $import->anzahl_neu++;
                 if ($buchung->status === 'automatisch') {
@@ -267,7 +272,7 @@ class Zuordnung
      * Confirms an entry from the review list: contact plus split into fee, donation and credit.
      * The IBAN is remembered, so the next payment from this account is recognised.
      *
-     * @param  array{beitrag?: int, beitragsrechnung_id?: int, spende?: int, guthaben?: int, zweck?: string}  $aufteilung
+     * @param  array{beitrag?: int, beitragsrechnung_id?: int, spende?: int, guthaben?: int, zweck?: string, kostenstelle_id?: ?int}  $aufteilung
      */
     public function bestaetige(Bankbuchung $b, Kontakt $kontakt, array $aufteilung): void
     {
@@ -281,7 +286,11 @@ class Zuordnung
                 throw new RuntimeException("Die Buchung ist in {$b->waehrung}. Leg sie ohne Zuordnung ab und erfasse den gutgeschriebenen Betrag in ".Betrag::waehrung().' von Hand beim Kontakt.');
             }
             $dank = $this->hebeAuf($b, protokollieren: false) ?? ($b->vorschlag['dank'] ?? null);
-            $b->fill(['status' => 'bestaetigt', 'kontakt_id' => $kontakt->id, 'hinweis' => null, 'vorschlag' => null])->save();
+            $b->fill(['status' => 'bestaetigt', 'kontakt_id' => $kontakt->id, 'hinweis' => null, 'vorschlag' => null]);
+            if (array_key_exists('kostenstelle_id', $aufteilung)) {
+                $b->kostenstelle_id = $aufteilung['kostenstelle_id'];
+            }
+            $b->save();
             $this->verbuche($b, $aufteilung);
             // A payment that was already thanked must not be thanked a second time after re-booking.
             if ($dank) {
@@ -363,9 +372,12 @@ class Zuordnung
             $rechnung->aktualisiereStatus();
         }
         if (($aufteilung['spende'] ?? 0) > 0) {
+            $zweck = $aufteilung['zweck'] ?? null;
             Spende::create([
                 'kontakt_id' => $b->kontakt_id, 'betrag_rappen' => $aufteilung['spende'], 'datum' => $datum, 'zahlungsart' => 'bank',
-                'zweck' => $aufteilung['zweck'] ?? null, 'vermerk' => $b->mitteilung ? mb_substr($b->mitteilung, 0, 255) : null,
+                // A purpose that names a cost centre keeps deciding, as for donations entered by hand.
+                'kostenstelle_id' => Kostenstelle::ausZweck($zweck, $datum) ? null : $b->kostenstelle_id,
+                'zweck' => $zweck, 'vermerk' => $b->mitteilung ? mb_substr($b->mitteilung, 0, 255) : null,
                 'herkunft' => 'bank', 'bankbuchung_id' => $b->id,
             ]);
         }

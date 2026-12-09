@@ -25,6 +25,8 @@ type Buchung = {
     mitteilung: string | null;
     hinweis: string | null;
     kontakt: { id: number; name: string } | null;
+    kostenstelle: string;
+    kostenstelle_name: string | null;
     aufgehoben_durch: { id: number; text: string } | null;
     ergebnis: string[];
 };
@@ -32,6 +34,7 @@ type Buchung = {
 type Props = {
     buchung: Buchung;
     vorschlag: { beitrag: string; beitragsrechnung_id: number | null; spende: string; guthaben: string };
+    kostenstellen: Record<string, string>;
     kandidaten: { id: number; text: string }[];
     auszahlungen: Auszahlung[];
 };
@@ -50,8 +53,15 @@ function Zeile({ titel, children }: { titel: string; children: ReactNode }) {
     );
 }
 
-export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }: Props) {
+export default function Buchung({ buchung, vorschlag, kostenstellen, kandidaten, auszahlungen }: Props) {
     const offenFuerEntscheid = buchung.status === 'vorgeschlagen';
+
+    // The contact may have been edited in another window: show its current name on return.
+    useEffect(() => {
+        const neuLaden = () => router.reload({ only: ['buchung'] });
+        window.addEventListener('focus', neuLaden);
+        return () => window.removeEventListener('focus', neuLaden);
+    }, []);
     const titel = `${buchung.gutschrift ? 'Gutschrift' : 'Belastung'} ${waehrung()} ${buchung.betrag}`;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Zahlungen', href: `/zahlungen?status=${buchung.status}` },
@@ -87,6 +97,7 @@ export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }
                         </Zeile>
                     )}
                     {buchung.ergebnis.length > 0 && <Zeile titel="Verbucht als">{buchung.ergebnis.join(', ')}</Zeile>}
+                    {!offenFuerEntscheid && <Zeile titel="Kostenstelle">{buchung.kostenstelle_name}</Zeile>}
                     {buchung.aufgehoben_durch && (
                         <Zeile titel="Rückgebucht">
                             <Link href={`/zahlungen/${buchung.aufgehoben_durch.id}`} className="underline">
@@ -96,7 +107,9 @@ export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }
                     )}
                 </dl>
 
-                {offenFuerEntscheid && buchung.gutschrift && <Zuordnen key={buchung.kontakt?.id ?? 0} buchung={buchung} vorschlag={vorschlag} />}
+                {offenFuerEntscheid && buchung.gutschrift && (
+                    <Zuordnen key={buchung.kontakt?.id ?? 0} buchung={buchung} vorschlag={vorschlag} kostenstellen={kostenstellen} />
+                )}
                 {offenFuerEntscheid && !buchung.gutschrift && <Rueckbuchen buchung={buchung} kandidaten={kandidaten} />}
                 {offenFuerEntscheid && buchung.gutschrift && auszahlungen.length > 0 && (
                     <Sammelgutschrift buchung={buchung} auszahlungen={auszahlungen} />
@@ -138,7 +151,28 @@ export default function Buchung({ buchung, vorschlag, kandidaten, auszahlungen }
     );
 }
 
-function Zuordnen({ buchung, vorschlag }: { buchung: Buchung; vorschlag: Props['vorschlag'] }) {
+/**
+ * Creates the contact and opens it for editing in a new window. The window is opened within the click,
+ * so popup blockers allow it, and gets its address once the contact exists.
+ */
+function kontaktAnlegen(buchungId: number) {
+    const fenster = window.open('', '_blank');
+    router.post(
+        `/zahlungen/${buchungId}/kontakt`,
+        {},
+        {
+            preserveScroll: true,
+            onSuccess: (seite) => {
+                const kontakt = (seite.props as unknown as Props).buchung.kontakt;
+                if (fenster && kontakt) fenster.location.href = `/kontakte/${kontakt.id}/edit`;
+                else fenster?.close();
+            },
+            onError: () => fenster?.close(),
+        },
+    );
+}
+
+function Zuordnen({ buchung, vorschlag, kostenstellen }: { buchung: Buchung; vorschlag: Props['vorschlag']; kostenstellen: Props['kostenstellen'] }) {
     const darf = usePage<SharedData>().props.auth.darf;
     const { data, setData, post, processing, errors } = useForm({
         kontakt_id: buchung.kontakt?.id ?? (null as number | null),
@@ -147,6 +181,7 @@ function Zuordnen({ buchung, vorschlag }: { buchung: Buchung; vorschlag: Props['
         spende: vorschlag.spende,
         guthaben: vorschlag.guthaben,
         zweck: '',
+        kostenstelle_id: buchung.kostenstelle,
     });
     const [offene, setOffene] = useState<Offen[]>([]);
 
@@ -175,7 +210,10 @@ function Zuordnen({ buchung, vorschlag }: { buchung: Buchung; vorschlag: Props['
             <form onSubmit={absenden} noValidate className="grid gap-4">
                 {buchung.kontakt && (
                     <p className="text-sm">
-                        Vorschlag: <strong>{buchung.kontakt.name}</strong>
+                        Vorschlag: <strong>{buchung.kontakt.name}</strong>{' '}
+                        <a href={`/kontakte/${buchung.kontakt.id}/edit`} target="_blank" rel="noreferrer" className="underline">
+                            bearbeiten<span className="sr-only"> (öffnet ein neues Fenster)</span>
+                        </a>
                     </p>
                 )}
                 <KontaktAuswahl
@@ -187,13 +225,10 @@ function Zuordnen({ buchung, vorschlag }: { buchung: Buchung; vorschlag: Props['
                 {!buchung.kontakt && buchung.gegenpartei && darf?.bearbeiten && (
                     <p className="text-sm">
                         Noch nicht erfasst?{' '}
-                        <button
-                            type="button"
-                            className="underline"
-                            onClick={() => router.post(`/zahlungen/${buchung.id}/kontakt`, {}, { preserveScroll: true })}
-                        >
+                        <button type="button" className="underline" onClick={() => kontaktAnlegen(buchung.id)}>
                             «{buchung.gegenpartei}» als neuen Kontakt anlegen
-                        </button>
+                        </button>{' '}
+                        (öffnet ihn zum Bearbeiten in einem neuen Fenster)
                     </p>
                 )}
 
@@ -244,9 +279,18 @@ function Zuordnen({ buchung, vorschlag }: { buchung: Buchung; vorschlag: Props['
                         label="Zweck der Spende (optional)"
                         wert={data.zweck}
                         setze={(w) => setData('zweck', w)}
-                        hinweis="z.B. Ferienlager"
+                        hinweis="z.B. Ferienlager. Nennt der Zweck eine Kostenstelle, wird die Spende dort verbucht."
                     />
                 )}
+                <Auswahl
+                    id="kostenstelle_id"
+                    label="Kostenstelle"
+                    optionen={kostenstellen}
+                    leer="Keine"
+                    wert={data.kostenstelle_id}
+                    setze={(w) => setData('kostenstelle_id', w)}
+                    fehler={errors.kostenstelle_id}
+                />
                 <div>
                     <Button type="submit" disabled={processing}>
                         Bestätigen

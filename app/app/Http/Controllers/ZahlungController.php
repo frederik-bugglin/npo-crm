@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Bankbuchung;
 use App\Models\Beitragsrechnung;
 use App\Models\Kontakt;
+use App\Models\Kostenstelle;
 use App\Models\Spende;
 use App\Services\OnlineSpenden\OnlineSpenden;
 use App\Services\Zahlungen\Zuordnung;
@@ -81,8 +82,9 @@ class ZahlungController extends Controller
 
     public function show(Bankbuchung $buchung): Response
     {
-        $buchung->load(['kontakt', 'spenden', 'beitragszahlungen.beitragsrechnung', 'guthaben', 'aufgehobenDurch']);
+        $buchung->load(['kontakt', 'spenden', 'beitragszahlungen.beitragsrechnung', 'guthaben', 'aufgehobenDurch', 'kostenstelle']);
         $vorschlag = $buchung->vorschlag ?? [];
+        $offen = $buchung->istGutschrift() && $buchung->status === 'vorgeschlagen';
 
         return Inertia::render('zahlungen/show', [
             'buchung' => [
@@ -101,6 +103,8 @@ class ZahlungController extends Controller
                 'mitteilung' => $buchung->mitteilung,
                 'hinweis' => $buchung->hinweis,
                 'kontakt' => $buchung->kontakt ? ['id' => $buchung->kontakt->id, 'name' => $buchung->kontakt->anzeigename()] : null,
+                'kostenstelle' => $buchung->kostenstelle_id ? (string) $buchung->kostenstelle_id : '',
+                'kostenstelle_name' => $buchung->kostenstelle?->bezeichnung(),
                 'aufgehoben_durch' => $buchung->aufgehobenDurch ? ['id' => $buchung->aufgehobenDurch->id, 'text' => $buchung->aufgehobenDurch->protokollBezeichnung()] : null,
                 'ergebnis' => [
                     ...$buchung->beitragszahlungen->map(fn ($z) => 'Beitrag '.$z->beitragsrechnung->jahr.': '.Betrag::mitWaehrung($z->betrag_rappen)),
@@ -114,9 +118,10 @@ class ZahlungController extends Controller
                 'spende' => isset($vorschlag['spende']) ? Betrag::formatiere($vorschlag['spende']) : '',
                 'guthaben' => isset($vorschlag['guthaben']) ? Betrag::formatiere($vorschlag['guthaben']) : '',
             ],
+            'kostenstellen' => $offen ? $this->kostenstellen($buchung) : [],
             'kandidaten' => $buchung->istGutschrift() ? [] : $this->kandidatenFuerRueckbuchung($buchung),
             // A credit may be a provider's payout of online donations; matching amounts first.
-            'auszahlungen' => $buchung->istGutschrift() && $buchung->status === 'vorgeschlagen'
+            'auszahlungen' => $offen
                 ? app(OnlineSpenden::class)->offeneAuszahlungen()->sortBy(fn ($a) => $a['netto'] === $buchung->betrag_rappen ? 0 : 1)->values()
                     ->map(fn ($a) => OnlineSpendeController::auszahlung($a))
                 : [],
@@ -140,7 +145,8 @@ class ZahlungController extends Controller
             'spende' => ['nullable', 'string', 'max:20'],
             'guthaben' => ['nullable', 'string', 'max:20'],
             'zweck' => ['nullable', 'string', 'max:100'],
-        ], ['kontakt_id.required' => 'Wähle einen Kontakt.']);
+            'kostenstelle_id' => ['nullable', 'string', Rule::in(array_keys($this->kostenstellen($buchung)))],
+        ], ['kontakt_id.required' => 'Wähle einen Kontakt.', 'kostenstelle_id.in' => 'Wähle eine Kostenstelle aus der Liste.']);
 
         $teile = [];
         foreach (['beitrag', 'spende', 'guthaben'] as $k) {
@@ -166,6 +172,9 @@ class ZahlungController extends Controller
             $teile['beitragsrechnung_id'] = $rechnung->id;
         }
         $teile['zweck'] = $daten['zweck'] ?? null;
+        if ($request->has('kostenstelle_id')) {
+            $teile['kostenstelle_id'] = filled($daten['kostenstelle_id']) ? (int) $daten['kostenstelle_id'] : null;
+        }
 
         try {
             $this->zuordnung->bestaetige($buchung, Kontakt::findOrFail($daten['kontakt_id']), $teile);
@@ -232,7 +241,7 @@ class ZahlungController extends Controller
         $kontakt = DB::transaction(fn () => Kontakt::create($daten));
         $buchung->update(['kontakt_id' => $kontakt->id, 'hinweis' => 'Neu angelegter Kontakt, bitte zuordnen.']);
 
-        return back()->with('status', "Kontakt «{$kontakt->anzeigename()}» angelegt. Prüfe die Angaben später im Kontakt.");
+        return back()->with('status', "Kontakt «{$kontakt->anzeigename()}» angelegt und im neuen Fenster zum Bearbeiten geöffnet.");
     }
 
     private function kandidatenFuerRueckbuchung(Bankbuchung $b): array
@@ -246,6 +255,14 @@ class ZahlungController extends Controller
             ->with('kontakt')->orderByDesc('valuta')->limit(20)->get()
             ->map(fn (Bankbuchung $g) => ['id' => $g->id, 'text' => $g->valuta->format('d.m.Y').', '.Betrag::mitWaehrung($g->betrag_rappen).', '.($g->kontakt?->anzeigename() ?? $g->gegenpartei_name)])
             ->all();
+    }
+
+    /** @return array<string, string> cost centres valid on the value date, keyed by id: the active ones and the entry's own */
+    private function kostenstellen(Bankbuchung $b): array
+    {
+        return Kostenstelle::orderBy('nummer')->orderBy('name')->get()
+            ->filter(fn (Kostenstelle $k) => ($k->aktiv || $k->id === $b->kostenstelle_id) && $k->gilt($b->valuta))
+            ->mapWithKeys(fn (Kostenstelle $k) => [(string) $k->id => $k->bezeichnung()])->all();
     }
 
     /** After a decision, go straight to the next entry of the review list. */
