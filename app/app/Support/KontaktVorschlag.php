@@ -2,6 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\Bankbuchung;
+use App\Models\Kontakt;
+use App\Models\Organisation;
+
 /** Contact attributes guessed from a payer's name and address as the bank delivers them. */
 class KontaktVorschlag
 {
@@ -11,16 +15,30 @@ class KontaktVorschlag
     /** Organisation words that also count at the end of a compound ("Musikverein", "Kirchgemeinde"). */
     private const ORGANISATIONSWOERTER = '/(verein|verband|stiftung|genossenschaft|gesellschaft|gemeinschaft|gemeinde|kirche|pfarrei|club|klub)(?![\p{L}\p{N}])/iu';
 
+    /** Old postal country prefixes in front of a postcode ("D-10115 Berlin"). */
+    private const PLZ_PRAEFIXE = ['CH' => 'CH', 'FL' => 'LI', 'LI' => 'LI', 'D' => 'DE', 'DE' => 'DE', 'A' => 'AT', 'AT' => 'AT', 'F' => 'FR', 'FR' => 'FR', 'I' => 'IT', 'IT' => 'IT'];
+
+    private const PLZ_STELLEN = ['CH' => 4, 'LI' => 4, 'AT' => 4, 'DE' => 5, 'FR' => 5, 'IT' => 5];
+
+    private const SPRACHE_NACH_LAND = ['FR' => 'fr', 'IT' => 'it'];
+
     /** @return array<string, string|null>|null null without a name */
-    public static function ausZahlung(?string $name, ?string $adresse): ?array
+    public static function ausBuchung(Bankbuchung $b): ?array
+    {
+        return self::ausZahlung($b->gegenpartei_name, $b->gegenpartei_adresse, $b->gegenpartei_iban, Organisation::aktuelle()?->land ?? 'CH');
+    }
+
+    /** @return array<string, string|null>|null null without a name */
+    public static function ausZahlung(?string $name, ?string $adresse, ?string $iban = null, string $standardLand = 'CH'): ?array
     {
         $name = trim((string) $name);
         if ($name === '') {
             return null;
         }
-        [$strasse, $plz, $ort] = self::zerlegeAdresse($adresse);
+        [$strasse, $plz, $ort, $praefixLand] = self::zerlegeAdresse($adresse);
+        $land = $praefixLand ?? self::landAusIban($iban, $plz) ?? $standardLand;
+        $anschrift = ['strasse' => $strasse, 'plz' => $plz, 'ort' => $ort, 'land' => $land, 'sprache' => self::SPRACHE_NACH_LAND[$land] ?? 'de'];
         $teile = preg_split('/\s+/u', $name);
-        $anschrift = ['strasse' => $strasse, 'plz' => $plz, 'ort' => $ort, 'land' => 'CH', 'sprache' => 'de'];
 
         // Bank names are "Firstname Lastname" or an organisation; a single word is never a full person name.
         if (count($teile) === 1 || preg_match(self::RECHTSFORMEN, $name) || preg_match(self::ORGANISATIONSWOERTER, $name)) {
@@ -30,20 +48,32 @@ class KontaktVorschlag
         return ['typ' => 'person', 'vorname' => implode(' ', array_slice($teile, 0, -1)), 'nachname' => end($teile), ...$anschrift];
     }
 
-    /** @return array{0: ?string, 1: ?string, 2: ?string} street, postcode, place */
+    /** The account's country, unless the postcode clearly belongs elsewhere (a German account of someone living in Zurich). */
+    private static function landAusIban(?string $iban, ?string $plz): ?string
+    {
+        $land = strtoupper(substr(preg_replace('/\s+/', '', (string) $iban), 0, 2));
+        if (! array_key_exists($land, Kontakt::LAENDER)) {
+            return null;
+        }
+
+        return $plz === null || strlen($plz) === self::PLZ_STELLEN[$land] ? $land : null;
+    }
+
+    /** @return array{0: ?string, 1: ?string, 2: ?string, 3: ?string} street, postcode, place, country from a postcode prefix */
     private static function zerlegeAdresse(?string $adresse): array
     {
         $strasse = null;
         $plz = null;
         $ort = null;
+        $land = null;
         foreach (array_map('trim', explode(',', (string) $adresse)) as $teil) {
-            if (preg_match('/^(\d{4,5})\s+(.+)$/u', $teil, $m)) {
-                [$plz, $ort] = [$m[1], $m[2]];
+            if (preg_match('/^(?:([A-Z]{1,2})-)?(\d{4,5})\s+(.+)$/u', $teil, $m)) {
+                [$land, $plz, $ort] = [self::PLZ_PRAEFIXE[$m[1]] ?? null, $m[2], $m[3]];
             } elseif ($teil !== '' && ! $strasse) {
                 $strasse = $teil;
             }
         }
 
-        return [$strasse, $plz, $ort];
+        return [$strasse, $plz, $ort, $land];
     }
 }

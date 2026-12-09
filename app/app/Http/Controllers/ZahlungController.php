@@ -227,7 +227,7 @@ class ZahlungController extends Controller
     /** New contact from the payer's details, then back to the entry with this contact chosen. */
     public function kontaktAnlegen(Bankbuchung $buchung): RedirectResponse
     {
-        $daten = KontaktVorschlag::ausZahlung($buchung->gegenpartei_name, $buchung->gegenpartei_adresse);
+        $daten = KontaktVorschlag::ausBuchung($buchung);
         abort_if($daten === null, 422);
         $kontakt = DB::transaction(fn () => Kontakt::create($daten));
         $buchung->update(['kontakt_id' => $kontakt->id, 'hinweis' => 'Neu angelegter Kontakt, bitte zuordnen.']);

@@ -212,6 +212,17 @@ class ZahlungTest extends TestCase
         $this->assertSame(3000, (int) $kontakt->spenden()->sum('betrag_rappen'));
     }
 
+    public function test_new_contact_from_a_foreign_account_gets_its_country_and_language(): void
+    {
+        $this->importiere([['betrag' => '30.00', 'name' => 'Léa Exemple', 'iban' => 'FR1420041010050500013M02606', 'adresse' => ['1 rue Modèle', '75001', 'Paris'], 'ref' => 'K2']]);
+        $b = Bankbuchung::where('bankreferenz', 'K2')->first();
+
+        $this->post("/zahlungen/{$b->id}/kontakt");
+
+        $kontakt = Kontakt::where('nachname', 'Exemple')->firstOrFail();
+        $this->assertSame(['FR', 'fr', '75001'], [$kontakt->land, $kontakt->sprache, $kontakt->plz]);
+    }
+
     public function test_manual_donations_and_contacts_with_financial_records_are_kept(): void
     {
         $kontakt = Kontakt::factory()->create();
