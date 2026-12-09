@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bankbuchung;
 use App\Models\Buchungszeile;
+use App\Models\Eingangsrechnung;
 use App\Models\Eroeffnungssaldo;
 use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
@@ -42,7 +44,49 @@ class BuchhaltungController extends Controller
             'eroeffnung' => $this->buchhaltung->erstesJahr()->eroeffnungssalden()->exists(),
             'debitoren' => $o->debitoren_fuehren,
             'freigabeZwei' => (bool) $o->freigabe_zwei,
+            'naechstes' => auth()->user()->darfBearbeiten() ? $this->naechstes() : [],
         ]);
+    }
+
+    /** What is waiting for the treasurer, most urgent first; only entries with something to do. */
+    private function naechstes(): array
+    {
+        $rechnungen = fn () => Eingangsrechnung::query();
+        $mehrzahl = fn (int $n, string $eins, string $mehr) => $n === 1 ? $eins : $mehr;
+        $eintraege = [];
+
+        $ueberfaellig = $rechnungen()->whereIn('status', ['offen', 'freigegeben'])->whereDate('faellig_am', '<', today())->count();
+        if ($ueberfaellig) {
+            $eintraege[] = ['href' => '/buchhaltung/rechnungen', 'anzahl' => $ueberfaellig, 'dringend' => true,
+                'titel' => $mehrzahl($ueberfaellig, 'Rechnung überfällig', 'Rechnungen überfällig'), 'text' => 'Fälligkeit verpasst, bald bezahlen.'];
+        }
+        $ungeklaert = Bankbuchung::pruefliste()->count();
+        if ($ungeklaert) {
+            $eintraege[] = ['href' => '/zahlungen', 'anzahl' => $ungeklaert, 'dringend' => false,
+                'titel' => $mehrzahl($ungeklaert, 'Zahlung ungeklärt', 'Zahlungen ungeklärt'), 'text' => 'Aus dem Kontoauszug, noch keiner Person oder keinem Zweck zugeordnet.'];
+        }
+        $spesen = $rechnungen()->where('status', 'eingereicht')->count();
+        if ($spesen) {
+            $eintraege[] = ['href' => '/buchhaltung/rechnungen', 'anzahl' => $spesen, 'dringend' => false,
+                'titel' => $mehrzahl($spesen, 'Spesenabrechnung zu prüfen', 'Spesenabrechnungen zu prüfen'), 'text' => 'Eingereicht über den persönlichen Link, Quittungen ansehen und buchen.'];
+        }
+        $freigabe = $rechnungen()->where('status', 'offen')->count();
+        if ($freigabe) {
+            $eintraege[] = ['href' => '/buchhaltung/rechnungen', 'anzahl' => $freigabe, 'dringend' => false,
+                'titel' => $mehrzahl($freigabe, 'Rechnung zur Freigabe', 'Rechnungen zur Freigabe'), 'text' => 'Erfasst, aber noch nicht zum Bezahlen freigegeben.'];
+        }
+        $zahlbar = $rechnungen()->where('status', 'freigegeben')->whereNotNull('iban');
+        $anzahl = (clone $zahlbar)->count();
+        if ($anzahl) {
+            $eintraege[] = ['href' => '/buchhaltung/rechnungen', 'anzahl' => $anzahl, 'dringend' => false,
+                'titel' => $mehrzahl($anzahl, 'Zahlung bereit', 'Zahlungen bereit'), 'text' => 'Freigegeben, zusammen '.Betrag::mitWaehrung((int) $zahlbar->sum('betrag_rappen')).'. Zahlungsdatei für das E-Banking erstellen.'];
+        }
+        if (! $this->buchhaltung->erstesJahr()->eroeffnungssalden()->exists()) {
+            $eintraege[] = ['href' => '/buchhaltung/eroeffnung', 'anzahl' => null, 'dringend' => false,
+                'titel' => 'Anfangsbestände erfassen', 'text' => 'Bank, Kasse und weitere Bestände zu Beginn des ersten Geschäftsjahrs.'];
+        }
+
+        return $eintraege;
     }
 
     public function einrichten(Request $request): RedirectResponse
@@ -61,22 +105,24 @@ class BuchhaltungController extends Controller
     {
         $d = $request->validate(['debitoren' => ['boolean'], 'freigabe_zwei' => ['boolean']]);
         $o = Organisation::aktuelle();
+        $meldungen = [];
         if (array_key_exists('freigabe_zwei', $d)) {
             // Only the administration decides how many people release a payment, not the cashier it binds.
             abort_unless($request->user()->istAdministration(), 403);
-            $o->update(['freigabe_zwei' => (bool) $d['freigabe_zwei']]);
-
-            return back()->with('status', $o->freigabe_zwei ? 'Zahlungen brauchen jetzt die Freigabe von zwei Personen.' : 'Zahlungen brauchen jetzt eine Freigabe.');
+            if ((bool) $d['freigabe_zwei'] !== (bool) $o->freigabe_zwei) {
+                $o->update(['freigabe_zwei' => (bool) $d['freigabe_zwei']]);
+                $meldungen[] = $o->freigabe_zwei ? 'Zahlungen brauchen jetzt die Freigabe von zwei Personen.' : 'Zahlungen brauchen jetzt eine Freigabe.';
+            }
         }
-        $neu = (bool) ($d['debitoren'] ?? false);
-        if ($o->debitoren_fuehren === $neu) {
-            return back();
+        if (array_key_exists('debitoren', $d) && (bool) $d['debitoren'] !== $o->debitoren_fuehren) {
+            $o->update(['debitoren_fuehren' => (bool) $d['debitoren']]);
+            // Membership fees in open years are booked again the new way; closed years stay as they are.
+            $z = app(Verbuchung::class)->alles();
+            $meldungen[] = ($o->debitoren_fuehren ? 'Offene Beiträge stehen jetzt als Debitoren in der Bilanz.' : 'Beiträge werden jetzt erst bei der Zahlung gebucht.')
+                ." {$z['gebucht']} Buchungen nachgeführt.";
         }
-        $o->update(['debitoren_fuehren' => $neu]);
-        // Membership fees in open years are booked again the new way; closed years stay as they are.
-        $z = app(Verbuchung::class)->alles();
 
-        return back()->with('status', "Einstellung gespeichert. {$z['gebucht']} Buchungen nachgeführt.");
+        return back()->with('status', $meldungen ? implode(' ', $meldungen) : 'Nichts geändert.');
     }
 
     public function konten(): Response
