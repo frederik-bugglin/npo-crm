@@ -22,6 +22,7 @@ import {
     PaperPlaneTiltIcon as Send,
     UploadSimpleIcon as Upload,
     UserCheckIcon as UserCheck,
+    UserGearIcon as UserGear,
     UsersIcon as Users,
 } from '@phosphor-icons/react';
 import AppLogo from './app-logo';
@@ -65,6 +66,7 @@ export function AppSidebar() {
               { title: 'Mitgliedschaftsarten', url: '/mitgliedschaftstypen', icon: BadgeCheck },
               { title: 'Daten importieren', url: '/umzug', icon: Upload },
               { title: 'Organisation', url: '/organisation', icon: Building2 },
+              { title: 'Benutzer', url: '/benutzer', icon: UserGear },
               { title: 'Jahreskalender', url: '/jahreskalender', icon: CalendarDays },
               { title: 'Vorlagen', url: '/vorlagen', icon: FileText },
               { title: 'Protokoll', url: '/protokoll', icon: History },

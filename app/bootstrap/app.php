@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AktualisierungAusstehend;
+use App\Http\Middleware\GesperrteAbmelden;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\KeinReferer;
 use App\Http\Middleware\RevisionBeschraenken;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             AktualisierungAusstehend::class,
+            GesperrteAbmelden::class,
             RevisionBeschraenken::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

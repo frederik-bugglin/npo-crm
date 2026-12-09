@@ -53,6 +53,7 @@ class User extends Authenticatable
             'rolle' => Rolle::class,
             'gueltig_bis' => 'date',
             'einladung_angenommen_am' => 'datetime',
+            'gesperrt_am' => 'datetime',
         ];
     }
 
@@ -90,6 +91,6 @@ class User extends Authenticatable
 
     public function protokollBezeichnung(): string
     {
-        return 'Revisionszugang '.$this->name;
+        return ($this->istRevision() ? 'Revisionszugang ' : 'Zugang ').$this->name;
     }
 }

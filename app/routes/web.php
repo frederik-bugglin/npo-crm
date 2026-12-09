@@ -4,6 +4,7 @@ use App\Http\Controllers\AufbewahrungController;
 use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeitragController;
 use App\Http\Controllers\BelegController;
+use App\Http\Controllers\BenutzerController;
 use App\Http\Controllers\BerichtController;
 use App\Http\Controllers\BescheinigungController;
 use App\Http\Controllers\Betrieb\AktualisierungController;
@@ -55,8 +56,10 @@ Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
     Route::post('s/{token}', [SpesenOeffentlichController::class, 'einreichen'])->middleware('throttle:10,1');
 });
 
-// Auditors accept their invitation with a signed personal link.
+// People and auditors accept their invitation with a signed personal link.
 Route::middleware(['guest', 'throttle:20,1', 'kein-referer'])->group(function () {
+    Route::get('einladung/{user}', [BenutzerController::class, 'einladung'])->name('benutzer.einladung');
+    Route::post('einladung/{user}', [BenutzerController::class, 'annehmen'])->middleware('throttle:10,1');
     Route::get('revision/einladung/{user}', [RevisionController::class, 'einladung'])->name('revision.einladung');
     Route::post('revision/einladung/{user}', [RevisionController::class, 'annehmen'])->middleware('throttle:10,1');
 });
@@ -248,6 +251,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('jahreskalender/{schritt}/edit', [JahreskalenderController::class, 'edit'])->name('jahreskalender.edit');
         Route::put('jahreskalender/{schritt}', [JahreskalenderController::class, 'update'])->name('jahreskalender.update');
         Route::delete('jahreskalender/{schritt}', [JahreskalenderController::class, 'destroy'])->name('jahreskalender.destroy');
+        Route::get('benutzer', [BenutzerController::class, 'index'])->name('benutzer.index');
+        Route::post('benutzer', [BenutzerController::class, 'store'])->name('benutzer.store');
+        Route::put('benutzer/{user}', [BenutzerController::class, 'update'])->name('benutzer.update');
+        Route::post('benutzer/{user}/sperren', [BenutzerController::class, 'sperren'])->name('benutzer.sperren');
+        Route::post('benutzer/{user}/entsperren', [BenutzerController::class, 'entsperren'])->name('benutzer.entsperren');
+        Route::post('benutzer/{user}/link', [BenutzerController::class, 'linkNeu'])->name('benutzer.link');
         Route::get('revisionszugang', [RevisionController::class, 'index'])->name('revision.index');
         Route::post('revisionszugang', [RevisionController::class, 'store'])->name('revision.store');
         Route::post('revisionszugang/{user}/link', [RevisionController::class, 'linkNeu'])->name('revision.link');

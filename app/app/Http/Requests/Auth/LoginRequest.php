@@ -50,6 +50,13 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (Auth::user()?->gesperrt_am) {
+            Auth::guard('web')->logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages(['email' => 'Dieser Zugang ist gesperrt. Wende dich an die Administration deines Vereins.']);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
