@@ -77,8 +77,8 @@ function Karte({ p }: { p: Pruefung }) {
                                 <strong>{a.neu || 'leer'}</strong>
                             </p>
                             {a.aktuell !== null && (
-                                <p className="pl-7 text-sm text-amber-800 dark:text-amber-300">
-                                    Inzwischen im CRM geändert auf «{a.aktuell || 'leer'}».
+                                <p className="pl-7 text-sm">
+                                    <strong className="font-semibold">Achtung:</strong> Inzwischen im CRM geändert auf «{a.aktuell || 'leer'}».
                                 </p>
                             )}
                         </li>

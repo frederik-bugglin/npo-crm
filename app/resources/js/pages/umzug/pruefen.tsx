@@ -109,7 +109,7 @@ export default function UmzugPruefen({ datei, art, artName, kopf, beispiel, zuor
                             <summary className="cursor-pointer font-medium">So sehen die ersten Einträge aus</summary>
                             <ul className="mt-3 grid gap-2 text-sm">
                                 {vorschau.map((v, i) => (
-                                    <li key={i} className="bg-muted/50 rounded p-2 break-words">
+                                    <li key={i} className="bg-muted/50 p-2 break-words">
                                         {Object.entries(v)
                                             .map(([feld, wert]) => `${ziele[feld] ?? feld}: ${wert}`)
                                             .join(' · ')}

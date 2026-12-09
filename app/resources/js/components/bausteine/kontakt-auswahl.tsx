@@ -66,7 +66,7 @@ export function KontaktAuswahl({
                 <fieldset className="grid gap-1 rounded-md border p-2">
                     <legend className="sr-only">Treffer</legend>
                     {treffer.map((t) => (
-                        <label key={t.id} className="hover:bg-muted flex min-h-9 items-center gap-2 rounded px-2 text-sm">
+                        <label key={t.id} className="hover:bg-muted flex min-h-9 items-center gap-2 px-2 text-sm">
                             <input
                                 type="radio"
                                 name={`${id}-treffer`}

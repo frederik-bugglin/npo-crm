@@ -59,7 +59,7 @@ export default function Zusammenfuehren({ bleibt, dublette, felder }: Props) {
                                     {felder[feld]}
                                 </span>
                                 {(['bleibt', 'dublette'] as const).map((quelle) => (
-                                    <label key={quelle} className="hover:bg-muted flex min-h-9 items-center gap-2 rounded px-2 text-sm">
+                                    <label key={quelle} className="hover:bg-muted flex min-h-9 items-center gap-2 px-2 text-sm">
                                         <input
                                             type="radio"
                                             name={`wahl-${feld}`}

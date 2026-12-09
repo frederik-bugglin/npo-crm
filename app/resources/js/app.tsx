@@ -34,7 +34,8 @@ createInertiaApp({
         );
     },
     progress: {
-        color: '#4B5563',
+        // Inertia writes this into its stylesheet, so a CSS variable follows the theme.
+        color: 'var(--foreground)',
     },
 });
 

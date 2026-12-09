@@ -13,14 +13,16 @@ export default function AppearanceToggleTab({ className = '', ...props }: HTMLAt
     ];
 
     return (
-        <div className={cn('bg-background inline-flex gap-1 rounded-lg p-1', className)} {...props}>
+        <div role="group" aria-label="Darstellung" className={cn('inline-flex gap-1 border p-1', className)} {...props}>
             {tabs.map(({ value, icon: Icon, label }) => (
                 <button
                     key={value}
+                    type="button"
+                    aria-pressed={appearance === value}
                     onClick={() => updateAppearance(value)}
                     className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                        appearance === value ? 'bg-white shadow-xs' : 'text-foreground hover:bg-foreground hover:text-background hover:text-black',
+                        'focus-visible:ring-ring flex min-h-9 items-center px-3.5 py-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                        appearance === value ? 'bg-foreground text-background' : 'text-foreground hover:bg-muted',
                     )}
                 >
                     <Icon className="-ml-1 h-4 w-4" />
