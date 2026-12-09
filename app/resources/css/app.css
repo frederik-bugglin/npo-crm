@@ -30,10 +30,21 @@
     outline: none;
     transition:
         border-color 150ms,
+        background-color 150ms,
         box-shadow 150ms;
+    /*
+     * The active field lifts onto the card white. Shadows widen white and line by 0.5rem on each
+     * side without moving the text; the line is drawn by shadows only, so its ends line up.
+     */
     &:focus-visible {
-        border-bottom-color: var(--foreground);
-        box-shadow: 0 1px 0 0 var(--foreground);
+        border-bottom-color: var(--card);
+        background-color: var(--card);
+        box-shadow:
+            -0.5rem 0 0 0 var(--card),
+            0.5rem 0 0 0 var(--card),
+            0 2px 0 0 var(--foreground),
+            -0.5rem 2px 0 0 var(--foreground),
+            0.5rem 2px 0 0 var(--foreground);
     }
     &[aria-invalid='true'] {
         border-bottom-color: var(--destructive);
