@@ -8,6 +8,7 @@ use App\Models\Beitragszahlung;
 use App\Models\Buchung;
 use App\Models\Eingangsrechnung;
 use App\Models\Guthaben;
+use App\Models\Kasse;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
 use App\Models\OnlineSpende;
@@ -241,7 +242,7 @@ class Verbuchung
             return null;
         }
         $datum = CarbonImmutable::parse($s->datum);
-        $geld = $this->konto($s->zahlungsart === 'bar' ? 'kasse' : 'ungeklaert');
+        $geld = $s->zahlungsart === 'bar' ? $this->kasse($s->kasse_id) : $this->konto('ungeklaert');
 
         return [$datum, $s->zahlungsart === 'bar' ? 'Barspende' : 'Spende', [
             ['konto' => $geld, 'soll' => $s->betrag_rappen],
@@ -255,7 +256,7 @@ class Verbuchung
         if ($z->storniert_am || $z->bankbuchung_id || $z->betrag_rappen <= 0) {
             return null;
         }
-        $aus = $z->guthaben_id ? $this->konto('guthaben') : $this->konto('kasse');
+        $aus = $z->guthaben_id ? $this->konto('guthaben') : $this->kasse($z->kasse_id);
 
         return [CarbonImmutable::parse($z->datum), $z->guthaben_id ? 'Mitgliederbeitrag aus Guthaben' : 'Mitgliederbeitrag bar', [
             ['konto' => $aus, 'soll' => $z->betrag_rappen],
@@ -341,6 +342,12 @@ class Verbuchung
         $this->konten ??= Konto::whereNotNull('rolle')->get()->keyBy('rolle');
 
         return $this->konten[$rolle] ?? throw new BuchungAbgelehnt("Im Kontenplan fehlt das Konto für «{$rolle}».");
+    }
+
+    /** The account of the chosen cash box, otherwise the main cash account. */
+    private function kasse(?int $kasseId): Konto
+    {
+        return ($kasseId ? Kasse::kontoFuer($kasseId) : null) ?? $this->konto('kasse');
     }
 
     /** The cost centre assigned to the donation, otherwise the one its purpose names. */

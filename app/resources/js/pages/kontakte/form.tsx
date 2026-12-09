@@ -7,7 +7,7 @@ import { Meldung } from '@/components/bausteine/meldung';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { betrag, datum } from '@/lib/format';
+import { betrag, datum, kassenAuswahl } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, ReactNode, useState } from 'react';
@@ -72,6 +72,7 @@ type Props = {
         kategorien: Record<string, string>;
         zahlungsarten: Record<string, string>;
         kostenstellen: Record<string, string>;
+        kassen: Record<string, string>;
         haushalte: Record<string, string>;
     };
 };
@@ -339,6 +340,7 @@ export default function KontaktFormular({
                             guthaben={guthaben}
                             zahlungsarten={optionen.zahlungsarten}
                             kostenstellen={optionen.kostenstellen}
+                            kassen={optionen.kassen}
                             darfBearbeiten={darfBearbeiten}
                         />
                         <section className="grid gap-2 border-t pt-6" aria-labelledby="dokumente">
@@ -729,6 +731,7 @@ function SpendenBereich({
     guthaben,
     zahlungsarten,
     kostenstellen,
+    kassen,
     darfBearbeiten,
 }: {
     kontaktId: number;
@@ -737,6 +740,7 @@ function SpendenBereich({
     guthaben: string;
     zahlungsarten: Record<string, string>;
     kostenstellen: Record<string, string>;
+    kassen: Record<string, string>;
     darfBearbeiten: boolean;
 }) {
     const [offen, setOffen] = useState(false);
@@ -747,6 +751,7 @@ function SpendenBereich({
         zahlungsart: 'bar',
         zweck: '',
         kostenstelle: '',
+        kasse: '',
         vermerk: '',
     });
     const absenden = (e: FormEvent) => {
@@ -803,6 +808,16 @@ function SpendenBereich({
                         setze={(w) => setData('zahlungsart', w)}
                         fehler={errors.zahlungsart}
                     />
+                    {data.zahlungsart === 'bar' && Object.keys(kassen).length > 1 && (
+                        <Auswahl
+                            id="spende_kasse"
+                            label="Kasse"
+                            {...kassenAuswahl(kassen)}
+                            wert={data.kasse}
+                            setze={(w) => setData('kasse', w)}
+                            fehler={errors.kasse}
+                        />
+                    )}
                     <Textfeld id="spende_zweck" label="Zweck (optional)" wert={data.zweck} setze={(w) => setData('zweck', w)} fehler={errors.zweck} />
                     {Object.keys(kostenstellen).length > 0 && (
                         <Auswahl

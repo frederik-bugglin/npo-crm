@@ -12,7 +12,7 @@ class Beitragszahlung extends Model
 
     protected $table = 'beitragszahlungen';
 
-    protected $fillable = ['beitragsrechnung_id', 'bankbuchung_id', 'guthaben_id', 'betrag_rappen', 'datum', 'herkunft', 'storniert_am'];
+    protected $fillable = ['beitragsrechnung_id', 'bankbuchung_id', 'guthaben_id', 'betrag_rappen', 'datum', 'herkunft', 'storniert_am', 'kasse_id'];
 
     protected function casts(): array
     {

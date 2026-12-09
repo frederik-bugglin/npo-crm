@@ -3,6 +3,7 @@
 namespace App\Services\Buchhaltung;
 
 use App\Models\Geschaeftsjahr;
+use App\Models\Kasse;
 use App\Models\Konto;
 use App\Models\Organisation;
 use Carbon\CarbonImmutable;
@@ -32,7 +33,10 @@ class Buchhaltung
         return DB::transaction(function () use ($o, $erstesJahr, $beginnMonat) {
             $o->update(['geschaeftsjahr_beginn_monat' => $beginnMonat]);
             foreach (Kontenplan::standard() as [$nummer, $name, $art, $rolle]) {
-                Konto::create(['organisation_id' => $o->id, 'nummer' => $nummer, 'name' => $name, 'art' => $art, 'rolle' => $rolle]);
+                $konto = Konto::create(['organisation_id' => $o->id, 'nummer' => $nummer, 'name' => $name, 'art' => $art, 'rolle' => $rolle]);
+                if ($rolle === 'kasse') {
+                    Kasse::create(['organisation_id' => $o->id, 'konto_id' => $konto->id, 'name' => 'Handkasse']);
+                }
             }
             $beginn = CarbonImmutable::create($erstesJahr, $beginnMonat, 1);
 

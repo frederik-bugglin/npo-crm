@@ -119,6 +119,7 @@ class SpendeController extends Controller
             'vermerk' => ['nullable', 'string', 'max:255'],
         ], ['datum.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.']);
         $daten['kostenstelle_id'] = $this->kostenstelleAusAnfrage($request);
+        $daten['kasse_id'] = $daten['zahlungsart'] === 'bar' ? self::kasseAusAnfrage($request) : null;
         unset($daten['kostenstelle']);
         $rappen = Betrag::lies($daten['betrag']);
         if (! $rappen || $rappen <= 0) {
@@ -127,6 +128,16 @@ class SpendeController extends Controller
         unset($daten['betrag']);
 
         return [...$daten, 'betrag_rappen' => $rappen];
+    }
+
+    /** The cash box a cash payment goes into; empty means the main cash box. */
+    public static function kasseAusAnfrage(Request $request): ?int
+    {
+        $request->validate(['kasse' => ['nullable', 'integer',
+            Rule::exists('kassen', 'id')->where('organisation_id', Organisation::aktuelleId())->where('aktiv', true)]],
+            ['kasse.exists' => 'Bitte eine Kasse aus der Liste wählen.']);
+
+        return $request->integer('kasse') ?: null;
     }
 
     private function kostenstelleAusAnfrage(Request $request): ?int

@@ -7,6 +7,7 @@ use App\Models\Beitragsrechnung;
 use App\Models\Beitragszahlung;
 use App\Models\Beziehungsart;
 use App\Models\Haushalt;
+use App\Models\Kasse;
 use App\Models\Kategorie;
 use App\Models\Kontakt;
 use App\Models\Kostenstelle;
@@ -256,6 +257,7 @@ class KontaktController extends Controller
                 'beziehungsarten' => $arten,
                 'kategorien' => Kategorie::optionen(),
                 'zahlungsarten' => collect(Spende::ZAHLUNGSARTEN)->except('bank')->all(),
+                'kassen' => Kasse::optionen(),
                 'kostenstellen' => Kostenstelle::where('aktiv', true)->orderBy('nummer')->orderBy('name')->get()
                     ->mapWithKeys(fn (Kostenstelle $k) => [(string) $k->id => $k->bezeichnung()])->all(),
                 'haushalte' => Haushalt::orderBy('name')->pluck('name', 'id'),

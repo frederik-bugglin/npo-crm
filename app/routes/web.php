@@ -17,6 +17,7 @@ use App\Http\Controllers\DublettenController;
 use App\Http\Controllers\EingangsrechnungController;
 use App\Http\Controllers\EinzahlungsscheinController;
 use App\Http\Controllers\JahreskalenderController;
+use App\Http\Controllers\KasseController;
 use App\Http\Controllers\KontaktController;
 use App\Http\Controllers\KostenstelleController;
 use App\Http\Controllers\MitgliedschaftController;
@@ -194,6 +195,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('buchhaltung/belege/{beleg}', [BelegController::class, 'show'])->name('buchhaltung.beleg');
     Route::get('buchhaltung/rechnungen', [EingangsrechnungController::class, 'index'])->name('buchhaltung.rechnungen');
     Route::get('buchhaltung/spenden', [SpendeController::class, 'index'])->name('buchhaltung.spenden');
+    Route::get('buchhaltung/kassen', [KasseController::class, 'index'])->name('buchhaltung.kassen');
+    Route::get('buchhaltung/kassen/{kasse}', [KasseController::class, 'show'])->name('buchhaltung.kasse');
     Route::get('buchhaltung/zahlungslaeufe/{zahlungslauf}/datei', [EingangsrechnungController::class, 'datei'])->name('buchhaltung.zahlungslauf.datei');
     Route::middleware('can:bearbeiten')->group(function () {
         Route::post('buchhaltung/einrichten', [BuchhaltungController::class, 'einrichten'])->name('buchhaltung.einrichten');
@@ -217,6 +220,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('buchhaltung/buchungen/{buchungseintrag}/belege', [BelegController::class, 'store'])->name('buchhaltung.belege.speichern');
         Route::delete('buchhaltung/belege/{beleg}', [BelegController::class, 'destroy'])->name('buchhaltung.belege.entfernen');
         Route::get('buchhaltung/spesen', [SpesenController::class, 'index'])->name('buchhaltung.spesen');
+        Route::post('buchhaltung/kassen', [KasseController::class, 'store'])->name('buchhaltung.kassen.store');
+        Route::put('buchhaltung/kassen/{kasse}', [KasseController::class, 'update'])->name('buchhaltung.kassen.update');
+        Route::post('buchhaltung/kassen/{kasse}/buchungen', [KasseController::class, 'buchen'])->name('buchhaltung.kassen.buchen');
         Route::post('buchhaltung/spesen', [SpesenController::class, 'store'])->name('buchhaltung.spesen.store');
         Route::post('buchhaltung/spesen/{spesenzugang}/link', [SpesenController::class, 'linkNeu'])->name('buchhaltung.spesen.link');
         Route::post('buchhaltung/spesen/{spesenzugang}/beenden', [SpesenController::class, 'beenden'])->name('buchhaltung.spesen.beenden');

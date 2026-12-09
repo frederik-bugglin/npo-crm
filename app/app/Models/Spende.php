@@ -22,7 +22,7 @@ class Spende extends Model
 
     public const DANK = ['vorgeschlagen' => 'Dank offen', 'verschickt' => 'Verdankt', 'persoenlich' => 'Persönlich verdankt', 'nicht_noetig' => 'Kein Dank nötig'];
 
-    protected $fillable = ['kontakt_id', 'betrag_rappen', 'datum', 'zahlungsart', 'zweck', 'vermerk', 'herkunft', 'bankbuchung_id', 'online_spende_id', 'transaktions_id', 'dank_status', 'verdankung_id', 'storniert_am', 'kostenstelle_id'];
+    protected $fillable = ['kontakt_id', 'betrag_rappen', 'datum', 'zahlungsart', 'zweck', 'vermerk', 'herkunft', 'bankbuchung_id', 'online_spende_id', 'transaktions_id', 'dank_status', 'verdankung_id', 'storniert_am', 'kostenstelle_id', 'kasse_id'];
 
     protected function casts(): array
     {

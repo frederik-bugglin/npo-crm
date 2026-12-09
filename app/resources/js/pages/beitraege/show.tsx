@@ -1,9 +1,9 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
-import { Textfeld } from '@/components/bausteine/felder';
+import { Auswahl, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum } from '@/lib/format';
+import { datum, kassenAuswahl } from '@/lib/format';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FormEvent, ReactNode } from 'react';
@@ -27,6 +27,7 @@ type Props = {
         zahlungen: { id: number; datum: string; betrag: string; herkunft: string; bankbuchung_id: number | null }[];
     };
     heute: string;
+    kassen: Record<string, string>;
 };
 
 function Zeile({ titel, children }: { titel: string; children: ReactNode }) {
@@ -38,13 +39,13 @@ function Zeile({ titel, children }: { titel: string; children: ReactNode }) {
     );
 }
 
-export default function Rechnung({ rechnung: r, heute }: Props) {
+export default function Rechnung({ rechnung: r, heute, kassen }: Props) {
     const titel = `Beitrag ${r.jahr}: ${r.kontakt.name}`;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Beiträge', href: `/beitraege?jahr=${r.jahr}` },
         { title: titel, href: '#' },
     ];
-    const bar = useForm({ betrag: r.offen, datum: heute });
+    const bar = useForm({ betrag: r.offen, datum: heute, kasse: '' });
     const verbuchen = (e: FormEvent) => {
         e.preventDefault();
         bar.post(`/beitraege/${r.id}/barzahlung`, { preserveScroll: true });
@@ -142,6 +143,16 @@ export default function Rechnung({ rechnung: r, heute }: Props) {
                                 fehler={bar.errors.datum}
                                 pflicht
                             />
+                            {Object.keys(kassen).length > 1 && (
+                                <Auswahl
+                                    id="kasse"
+                                    label="Kasse"
+                                    {...kassenAuswahl(kassen)}
+                                    wert={bar.data.kasse}
+                                    setze={(w) => bar.setData('kasse', w)}
+                                    fehler={bar.errors.kasse}
+                                />
+                            )}
                             <div className="sm:col-span-2">
                                 <Button type="submit" disabled={bar.processing}>
                                     Verbuchen

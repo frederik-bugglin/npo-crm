@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Beitragsrechnung;
 use App\Models\Beitragszahlung;
+use App\Models\Kasse;
 use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Sendung;
@@ -166,6 +167,7 @@ class BeitragController extends Controller
                 ]),
             ],
             'heute' => today()->format('Y-m-d'),
+            'kassen' => Kasse::optionen(),
         ]);
     }
 
@@ -221,8 +223,9 @@ class BeitragController extends Controller
         if ($rappen === null || $rappen <= 0 || $rappen > $rechnung->offenRappen()) {
             return back()->withErrors(['betrag' => 'Der Betrag muss grösser als 0 und höchstens CHF '.Betrag::formatiere($rechnung->offenRappen()).' sein.']);
         }
-        DB::transaction(function () use ($rechnung, $rappen, $d) {
-            Beitragszahlung::create(['beitragsrechnung_id' => $rechnung->id, 'betrag_rappen' => $rappen, 'datum' => $d['datum'], 'herkunft' => 'manuell']);
+        $kasse = SpendeController::kasseAusAnfrage($request);
+        DB::transaction(function () use ($rechnung, $rappen, $d, $kasse) {
+            Beitragszahlung::create(['beitragsrechnung_id' => $rechnung->id, 'betrag_rappen' => $rappen, 'datum' => $d['datum'], 'herkunft' => 'manuell', 'kasse_id' => $kasse]);
             $rechnung->aktualisiereStatus();
             Protokoll::schreibe('bar bezahlt', $rechnung, ['betrag' => Betrag::formatiere($rappen)]);
         });

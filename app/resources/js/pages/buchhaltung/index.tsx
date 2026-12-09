@@ -59,6 +59,7 @@ export default function Buchhaltung({
                     />
                     <Eintrag href="/buchhaltung/berichte" titel="Jahresrechnung" text="Bilanz, Erfolgsrechnung, Fonds, Abschluss und Export." />
                     <Eintrag href="/buchhaltung/rechnungen" titel="Rechnungen" text="Rechnungen und Spesen zum Bezahlen, mit Beleg und Fälligkeit." />
+                    <Eintrag href="/buchhaltung/kassen" titel="Kassenbuch" text="Bargeld in Handkasse und Anlasskassen, mit Bestand und Belegen." />
                     <Eintrag
                         href="/buchhaltung/spenden"
                         titel="Spenden"
