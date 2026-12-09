@@ -123,12 +123,14 @@ class Dokument
                 }
             }
         }
+        $this->hausschriften($metriken, $organisation);
         $dompdf->addInfo('Title', $titel);
         $dompdf->addInfo('Author', $organisation->name);
         $dompdf->addInfo('Creator', 'npo-crm');
         // Remember where each letter starts, then head its continuation pages.
         $anfaenge = [];
         $links = ((int) $organisation->design()->rand + 5) * 72 / 25.4;
+        $kopfSchrift = array_key_first($organisation->design()->schriftfamilien()) ?? 'Liberation Sans';
         $dompdf->setCallbacks([
             ['event' => 'begin_frame', 'f' => function (Frame $frame, Canvas $canvas) use (&$anfaenge) {
                 $node = $frame->get_node();
@@ -137,11 +139,11 @@ class Dokument
                     $anfaenge[(int) $node->getAttribute('data-brief')] ??= ['seite' => $canvas->get_page_number(), 'text' => $node->getAttribute('data-kopfzeile'), 'format' => $node->getAttribute('data-seite') ?: 'Seite :seite von :total'];
                 }
             }],
-            ['event' => 'end_document', 'f' => function (int $seite, int $total, Canvas $canvas, FontMetrics $metriken) use (&$anfaenge, $links) {
+            ['event' => 'end_document', 'f' => function (int $seite, int $total, Canvas $canvas, FontMetrics $metriken) use (&$anfaenge, $links, $kopfSchrift) {
                 $text = Folgeseiten::kopfzeile(array_column(array_map(fn ($a) => [...$a, 'eintrag' => ['text' => $a['text'], 'format' => $a['format']]], $anfaenge), 'eintrag', 'seite'), $seite, $total);
                 if ($text !== null) {
                     // Aligned with the letter text, 9 mm from the top, inside the top margin of continuation pages.
-                    $canvas->text($links, 25.5, $text, $metriken->getFont('Liberation Sans'), 8, [0.33, 0.33, 0.33]);
+                    $canvas->text($links, 25.5, $text, $metriken->getFont($kopfSchrift), 8, [0.33, 0.33, 0.33]);
                 }
             }],
         ]);
@@ -149,6 +151,21 @@ class Dokument
         $dompdf->render();
 
         return (string) $dompdf->output();
+    }
+
+    /**
+     * The organisation's own fonts, under the family names its templates ask for. Italic falls back to the upright
+     * file: a style that is not registered would switch to the fallback font in the middle of a line.
+     */
+    private function hausschriften(FontMetrics $metriken, Organisation $organisation): void
+    {
+        foreach ($organisation->design()->schriftfamilien() as $familie => [$normal, $fett]) {
+            foreach ([['normal', $normal], ['bold', $fett]] as [$gewicht, $pfad]) {
+                foreach (['normal', 'italic'] as $schnitt) {
+                    $metriken->registerFont(['family' => $familie, 'weight' => $gewicht, 'style' => $schnitt], $pfad);
+                }
+            }
+        }
     }
 
     private function dompdfSchriften(): string

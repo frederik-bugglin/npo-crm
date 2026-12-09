@@ -44,10 +44,11 @@ class OrganisationController extends Controller
             ],
             'standardHinweis' => Bescheinigungslauf::STANDARD_HINWEIS,
             'design' => [
-                ...collect($d->alle())->except(['logo', 'schrift_titel', 'schrift_text'])->all(),
+                ...collect($d->alle())->except(['logo', 'schrift_titel', 'schrift_text', 'schrift_text_fett'])->all(),
                 'hat_logo' => (bool) $d->datei('logo'),
                 'schrift_titel' => $d->datei('schrift_titel') ? basename($d->schrift_titel) : null,
                 'schrift_text' => $d->datei('schrift_text') ? basename($d->schrift_text) : null,
+                'schrift_text_fett' => $d->datei('schrift_text_fett') ? basename($d->schrift_text_fett) : null,
             ],
             'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get()
                 ->map(fn (Unterzeichnende $u) => ['id' => $u->id, 'name' => $u->name, 'funktion' => $u->funktion ?? '', 'bild' => $u->bildDataUri(), 'foto' => $u->fotoDataUri(true)]),
@@ -128,8 +129,9 @@ class OrganisationController extends Controller
             'logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg', 'max:2048'],
             'schrift_titel' => ['nullable', 'file', 'max:4096'],
             'schrift_text' => ['nullable', 'file', 'max:4096'],
+            'schrift_text_fett' => ['nullable', 'file', 'max:4096'],
             'entferne' => ['array'],
-            'entferne.*' => [Rule::in(['logo', 'schrift_titel', 'schrift_text'])],
+            'entferne.*' => [Rule::in(['logo', 'schrift_titel', 'schrift_text', 'schrift_text_fett'])],
         ], [
             'farbe.regex' => 'Gib die Farbe als Hex-Wert an, z.B. #1f2937.',
             'logo.mimes' => 'Das Logo muss eine PNG- oder JPG-Datei sein.',
@@ -148,7 +150,7 @@ class OrganisationController extends Controller
             }
             $werte[$k] = null;
         }
-        foreach (['logo', 'schrift_titel', 'schrift_text'] as $k) {
+        foreach (['logo', 'schrift_titel', 'schrift_text', 'schrift_text_fett'] as $k) {
             $datei = $request->file($k);
             if (! $datei) {
                 continue;

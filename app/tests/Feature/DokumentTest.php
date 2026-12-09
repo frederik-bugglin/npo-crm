@@ -131,15 +131,18 @@ class DokumentTest extends TestCase
             ...$basis,
             'logo' => UploadedFile::fake()->image('logo.png', 200, 80),
             'schrift_text' => UploadedFile::fake()->createWithContent('schrift.ttf', "\x00\x01\x00\x00rest"),
+            'schrift_text_fett' => UploadedFile::fake()->createWithContent('schrift-fett.ttf', "\x00\x01\x00\x00rest"),
         ])->assertSessionHasNoErrors();
 
         $design = $this->org->fresh()->design();
         $this->assertNotNull($design->datei('logo'));
         $this->assertNotNull($design->datei('schrift_text'));
+        $this->assertNotNull($design->datei('schrift_text_fett'));
         $this->assertSame('#204060', $design->farbe);
 
-        $this->post('/organisation/erscheinungsbild', [...$basis, 'entferne' => ['logo']])->assertSessionHasNoErrors();
+        $this->post('/organisation/erscheinungsbild', [...$basis, 'entferne' => ['logo', 'schrift_text_fett']])->assertSessionHasNoErrors();
         $this->assertNull($this->org->fresh()->design()->datei('logo'));
+        $this->assertNull($this->org->fresh()->design()->datei('schrift_text_fett'));
     }
 
     public function test_template_text_can_be_changed_previewed_and_reset(): void

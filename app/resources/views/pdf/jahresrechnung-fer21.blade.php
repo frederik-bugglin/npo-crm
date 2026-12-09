@@ -7,7 +7,8 @@
 <meta charset="utf-8">
 <style>
     @page { margin: 18mm 18mm 20mm; }
-    body { font-family: Helvetica, sans-serif; font-size: 9.5pt; color: #000; line-height: 1.35; }
+    body { font-family: {!! $organisation->design()->schrift('text') !!}; font-size: 9.5pt; color: #000; line-height: 1.35; }
+    h1, h2 { font-family: {!! $organisation->design()->schrift('titel') !!}; }
     h1 { font-size: 15pt; margin: 0 0 1mm; }
     .unter { margin: 0 0 6mm; }
     h2 { font-size: 11pt; margin: 7mm 0 2mm; page-break-after: avoid; }

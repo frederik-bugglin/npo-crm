@@ -45,6 +45,7 @@ type Design = {
     hat_logo: boolean;
     schrift_titel: string | null;
     schrift_text: string | null;
+    schrift_text_fett: string | null;
 };
 
 type Props = {
@@ -62,6 +63,12 @@ type Props = {
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Organisation', href: '/organisation' }];
 const seiten = { links: 'Links', rechts: 'Rechts' };
+const schriftLabel = { schrift_text: 'Schrift für Text', schrift_text_fett: 'Schrift für Text, fett', schrift_titel: 'Schrift für Titel' };
+const schriftHinweis = {
+    schrift_text: 'TrueType (.ttf). Ohne Datei: Helvetica.',
+    schrift_text_fett: 'Der fette Schnitt derselben Schrift. Ohne Datei: der normale Schnitt.',
+    schrift_titel: 'Ohne Datei: die Schrift für Text.',
+};
 
 export default function Organisation({
     organisation,
@@ -90,6 +97,7 @@ export default function Organisation({
         logo: null as File | null,
         schrift_titel: null as File | null,
         schrift_text: null as File | null,
+        schrift_text_fett: null as File | null,
         entferne: [] as string[],
     });
 
@@ -102,7 +110,7 @@ export default function Organisation({
         bild.post('/organisation/erscheinungsbild', {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => bild.reset('logo', 'schrift_titel', 'schrift_text', 'entferne'),
+            onSuccess: () => bild.reset('logo', 'schrift_titel', 'schrift_text', 'schrift_text_fett', 'entferne'),
         });
     };
     const entfernen = (schluessel: string, an: boolean) =>
@@ -301,15 +309,15 @@ export default function Organisation({
                         />
                     </Gruppe>
                     <Gruppe titel="Schriften">
-                        {(['schrift_titel', 'schrift_text'] as const).map((k) => (
+                        {(['schrift_text', 'schrift_text_fett', 'schrift_titel'] as const).map((k) => (
                             <div key={k} className="grid gap-2">
                                 <Dateifeld
                                     id={k}
-                                    label={k === 'schrift_titel' ? 'Schrift für Titel' : 'Schrift für Text'}
+                                    label={schriftLabel[k]}
                                     accept=".ttf"
                                     setze={(d) => bild.setData(k, d)}
                                     fehler={bild.errors[k]}
-                                    hinweis={design[k] ? `Aktuell: ${design[k]}` : 'TrueType (.ttf). Ohne Datei: Helvetica.'}
+                                    hinweis={design[k] ? `Aktuell: ${design[k]}` : schriftHinweis[k]}
                                 />
                                 {design[k] && (
                                     <Ankreuzfeld
@@ -322,7 +330,8 @@ export default function Organisation({
                             </div>
                         ))}
                         <p className="text-muted-foreground col-span-full text-sm">
-                            Prüft vorher, ob die Lizenz der Schrift das Einbetten in PDF-Dokumente erlaubt.
+                            Gilt für alle PDF-Dokumente ausser dem QR-Zahlteil, für den die Bankenvorgabe Arial oder Helvetica verlangt. Prüft vorher,
+                            ob die Lizenz der Schrift das Einbetten in PDF-Dokumente erlaubt.
                         </p>
                     </Gruppe>
                     <Gruppe titel="Farbe und Aufbau">

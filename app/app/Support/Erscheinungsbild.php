@@ -17,6 +17,7 @@ final class Erscheinungsbild
         'logo_breite' => 40,
         'schrift_titel' => null,
         'schrift_text' => null,
+        'schrift_text_fett' => null,
         'farbe' => '#1f2937',
         'adressfeld' => 'rechts',
         'rand' => 20,
@@ -54,6 +55,49 @@ final class Erscheinungsbild
         }
 
         return Storage::disk('local')->path($pfad);
+    }
+
+    /**
+     * The uploaded fonts for the PDF renderer: family name => [regular file, bold file]. A family is named after its
+     * files because dompdf caches fonts by family name for the life of the PHP process, across organisations and
+     * across uploads; a new file therefore gets a new name.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public function schriftfamilien(): array
+    {
+        $text = $this->datei('schrift_text');
+        $titel = $this->datei('schrift_titel');
+        $familien = [];
+        if ($text) {
+            $fett = $this->datei('schrift_text_fett') ?? $text;
+            $familien[$this->familienname($text, $fett)] = [$text, $fett];
+        }
+        if ($titel) {
+            $familien[$this->familienname($titel, $titel)] = [$titel, $titel];
+        }
+
+        return $familien;
+    }
+
+    /** CSS font-family list for body text ("text") or headings ("titel"), ending in Helvetica. */
+    public function schrift(string $rolle): string
+    {
+        $text = $this->datei('schrift_text');
+        $titel = $this->datei('schrift_titel');
+        $eigene = array_filter([
+            $rolle === 'titel' && $titel ? $this->familienname($titel, $titel) : null,
+            $text ? $this->familienname($text, $this->datei('schrift_text_fett') ?? $text) : null,
+        ]);
+
+        return implode(', ', [...array_map(fn ($f) => "'{$f}'", $eigene), 'Helvetica', 'Arial', 'sans-serif']);
+    }
+
+    private function familienname(string $normal, string $fett): string
+    {
+        $kennung = fn (string $pfad) => $pfad.'@'.filesize($pfad).'@'.filemtime($pfad);
+
+        return 'haus-'.substr(md5($kennung($normal).'|'.$kennung($fett)), 0, 16);
     }
 
     /** Logo as data URI, so the PDF renderer needs no file access outside its sandbox. */

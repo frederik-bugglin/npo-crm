@@ -1,7 +1,5 @@
 @php
     $rand = (int) $design->rand;
-    $titelSchrift = $design->datei('schrift_titel');
-    $textSchrift = $design->datei('schrift_text');
     // Swiss envelope windows (C5/C6): address field 50 mm from the top, left or right.
     $adresseLinks = $design->adressfeld === 'links' ? 22 : 118;
     $logo = $design->logoDataUri();
@@ -16,14 +14,7 @@
 <meta charset="utf-8">
 <style>
     @page { margin: {{ $oben }}mm 0 {{ $unten }}mm 0; size: A4 portrait; }
-    {{-- One uploaded file serves every weight; without the bold face the renderer would fall back to Helvetica. --}}
-    @foreach (['Titel' => $titelSchrift, 'Text' => $textSchrift] as $familie => $datei)
-        @if ($datei)
-            @font-face { font-family: '{{ $familie }}'; font-weight: normal; src: url('{{ $datei }}') format('truetype'); }
-            @font-face { font-family: '{{ $familie }}'; font-weight: bold; src: url('{{ $datei }}') format('truetype'); }
-        @endif
-    @endforeach
-    body { margin: 0; font-family: {!! $textSchrift ? "'Text', " : '' !!}Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.4; color: #111; }
+    body { margin: 0; font-family: {!! $design->schrift('text') !!}; font-size: 10.5pt; line-height: 1.4; color: #111; }
     {{-- A long letter flows onto further pages instead of being cut off. --}}
     .brief { page-break-before: always; }
     .brief.erster { page-break-before: auto; }
@@ -60,7 +51,7 @@
     .randfotos { float: right; width: 24mm; margin: 0 0 2mm 6mm; text-align: center; font-size: 8pt; color: #555; }
     .randfotos img { width: 24mm; height: 24mm; display: block; }
     .randname { margin: 1mm 0 3mm; }
-    h1 { font-family: {!! $titelSchrift ? "'Titel', " : '' !!}Helvetica, Arial, sans-serif; font-size: 13pt; font-weight: bold; color: {{ $design->farbe }}; margin: 0 0 5mm; }
+    h1 { font-family: {!! $design->schrift('titel') !!}; font-size: 13pt; font-weight: bold; color: {{ $design->farbe }}; margin: 0 0 5mm; }
     p { margin: 0 0 3.5mm; }
     .fusszeile { position: fixed; bottom: {{ 8 - $unten }}mm; left: {{ $rand + 5 }}mm; right: {{ $rand }}mm; font-size: 7.5pt; color: #666; border-top: 0.2mm solid #ccc; padding-top: 1.5mm; }
     {{-- Reserves the payment part's height; if the page is too full, it moves to a new page, always at the bottom edge. --}}
