@@ -68,7 +68,7 @@ class Installation
     /** @return list<array{text: string, ok: bool}> */
     public function voraussetzungen(): array
     {
-        $liste = [['text' => 'PHP 8.2 oder neuer (vorhanden: '.PHP_VERSION.')', 'ok' => version_compare(PHP_VERSION, '8.2.0', '>=')]];
+        $liste = [['text' => 'PHP 8.4 oder neuer (vorhanden: '.PHP_VERSION.')', 'ok' => version_compare(PHP_VERSION, '8.4.0', '>=')]];
         foreach (self::ERWEITERUNGEN as $e) {
             $liste[] = ['text' => "PHP-Erweiterung {$e}", 'ok' => extension_loaded($e)];
         }

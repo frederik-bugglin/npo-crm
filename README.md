@@ -37,7 +37,7 @@ npo-crm führt durch das Vereinsjahr und übernimmt diese Arbeiten:
 
 npo-crm läuft auf normalem Webhosting mit PHP, ohne Shell-Zugang.
 
-**Voraussetzungen:** PHP 8.2 oder neuer mit den üblichen Erweiterungen (u.a. gd, zip, mbstring, pdo_mysql), eine leere MySQL- oder MariaDB-Datenbank. Der Installer prüft alles und sagt, was fehlt.
+**Voraussetzungen:** PHP 8.4 oder neuer mit den üblichen Erweiterungen (u.a. gd, zip, mbstring, pdo_mysql), eine leere MySQL- oder MariaDB-Datenbank. Der Installer prüft alles und sagt, was fehlt.
 
 1. Das Paket `npo-crm-<version>.zip` von der Release-Seite herunterladen und entpacken.
 2. Den Ordner `npo-crm` per FTP hochladen. Den Webordner (Document Root) im Kundenbereich des Hosters auf `npo-crm/public` stellen. Geht das nicht, leitet die mitgelieferte `.htaccess` alles dorthin weiter.

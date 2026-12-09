@@ -6,7 +6,7 @@
     "keywords": ["laravel", "framework"],
     "license": "AGPL-3.0-or-later",
     "require": {
-        "php": "^8.2",
+        "php": "^8.4",
         "ddn/sapp": "^1.5",
         "dompdf/dompdf": "^3.1",
         "endroid/qr-code": "^6.1",
