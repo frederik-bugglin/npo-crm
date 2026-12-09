@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kontakt extends Model
@@ -30,6 +31,11 @@ class Kontakt extends Model
     public const ANREDEFORMEN = ['du' => 'du', 'sie' => 'Sie'];
 
     /** "du" or "sie" for letters: the contact's own choice, otherwise the organisation's default. */
+    public function kategorien(): BelongsToMany
+    {
+        return $this->belongsToMany(Kategorie::class, 'kategorie_kontakt');
+    }
+
     public function anredeformFuer(?Organisation $o = null): string
     {
         $form = $this->anredeform ?: ($o ?? Organisation::aktuelle())?->anredeform;

@@ -15,8 +15,6 @@ class Beziehung extends Model
 
     protected $fillable = ['kontakt_id', 'bezogener_kontakt_id', 'art'];
 
-    public const ARTEN = ['ansprechperson' => 'Ansprechperson', 'partner' => 'Partnerin/Partner', 'elternteil' => 'Elternteil', 'kind' => 'Kind', 'arbeitgeber' => 'Arbeitgeber', 'andere' => 'Andere'];
-
     public function kontakt(): BelongsTo
     {
         return $this->belongsTo(Kontakt::class);

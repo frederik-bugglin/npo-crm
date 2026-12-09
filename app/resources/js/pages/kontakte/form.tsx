@@ -37,6 +37,7 @@ type KontaktDaten = {
     email_ungueltig: boolean;
     adresse_ungueltig: boolean;
     notiz: string;
+    kategorien: string[];
 };
 
 type Mitgliedschaft = {
@@ -68,6 +69,7 @@ type Props = {
         anredeformStandard: string;
         mitgliedschaftstypen: Record<string, string>;
         beziehungsarten: Record<string, string>;
+        kategorien: Record<string, string>;
         zahlungsarten: Record<string, string>;
         haushalte: Record<string, string>;
     };
@@ -127,6 +129,7 @@ export default function KontaktFormular({
         email_ungueltig: Boolean(kontakt.email_ungueltig),
         adresse_ungueltig: Boolean(kontakt.adresse_ungueltig),
         notiz: text(kontakt.notiz),
+        kategorien: ((kontakt as { kategorien?: string[] }).kategorien ?? []).map(String),
     });
 
     const istOrganisation = data.typ === 'organisation';
@@ -270,6 +273,20 @@ export default function KontaktFormular({
                                 </p>
                             )}
                         </Gruppe>
+
+                        {Object.keys(optionen.kategorien).length > 0 && (
+                            <Gruppe titel="Kategorien">
+                                {Object.entries(optionen.kategorien).map(([id, name]) => (
+                                    <Ankreuzfeld
+                                        key={id}
+                                        id={`kategorie-${id}`}
+                                        label={name}
+                                        wert={data.kategorien.includes(id)}
+                                        setze={(w) => setData('kategorien', w ? [...data.kategorien, id] : data.kategorien.filter((k) => k !== id))}
+                                    />
+                                ))}
+                            </Gruppe>
+                        )}
 
                         <Textbereich label="Notiz" {...feld('notiz')} />
                     </fieldset>

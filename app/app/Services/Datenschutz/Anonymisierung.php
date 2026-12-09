@@ -54,6 +54,7 @@ class Anonymisierung
             ]);
 
             Bankverbindung::where('kontakt_id', $k->id)->delete();
+            DB::table('kategorie_kontakt')->where('kontakt_id', $k->id)->delete();
             Beziehung::where('kontakt_id', $k->id)->orWhere('bezogener_kontakt_id', $k->id)->delete();
             SelbstpflegeAnfrage::where('kontakt_id', $k->id)->delete();
             Sendung::where('kontakt_id', $k->id)->where('status', 'wartend')->delete();

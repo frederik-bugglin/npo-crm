@@ -1,4 +1,5 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
+import { Badge } from '@/components/ui/badge';
 import AppLayout from '@/layouts/app-layout';
 import { datum } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -15,13 +16,19 @@ type Kontakt = {
     mitgliedschaft: string | null;
     seit: string | null;
     letzte_zahlung: { datum: string; betrag: string } | null;
+    kategorien: string[];
 };
 
 type Props = {
     kontakte: Seite<Kontakt>;
     naechster: { titel: string; monat: string; faellig: boolean } | null;
     filter: ListenZustand;
-    optionen: { typen: Record<string, string>; laender: Record<string, string>; mitgliedschaften: Record<string, string> };
+    optionen: {
+        typen: Record<string, string>;
+        laender: Record<string, string>;
+        mitgliedschaften: Record<string, string>;
+        kategorien: Record<string, string>;
+    };
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Kontakte', href: '/kontakte' }];
@@ -46,6 +53,27 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
     const spalten: Spalte<Kontakt>[] = [
         { key: 'name', titel: 'Name', sortierung: 'text', karte: 'titel', inhalt: (k) => k.name },
         { key: 'mitgliedschaft', titel: 'Mitgliedschaft', karte: 'detail', inhalt: (k) => k.mitgliedschaft ?? '' },
+        ...(Object.keys(optionen.kategorien).length > 0
+            ? [
+                  {
+                      key: 'kategorien',
+                      titel: 'Kategorien',
+                      karte: 'detail' as const,
+                      inhalt: (k: Kontakt) =>
+                          k.kategorien.length > 0 ? (
+                              <span className="flex flex-wrap gap-x-2 gap-y-1">
+                                  {k.kategorien.map((n) => (
+                                      <Badge key={n} variant="secondary">
+                                          {n}
+                                      </Badge>
+                                  ))}
+                              </span>
+                          ) : (
+                              ''
+                          ),
+                  },
+              ]
+            : []),
         { key: 'email', titel: 'E-Mail', karte: 'detail', inhalt: (k) => mail(k.email) },
         {
             key: 'ort',
@@ -89,6 +117,7 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
                     { key: 'mitgliedschaft', titel: 'Mitgliedschaft', optionen: optionen.mitgliedschaften },
                     { key: 'typ', titel: 'Art', optionen: optionen.typen },
                     { key: 'land', titel: 'Land', optionen: optionen.laender },
+                    ...(Object.keys(optionen.kategorien).length > 0 ? [{ key: 'kategorie', titel: 'Kategorie', optionen: optionen.kategorien }] : []),
                 ]}
                 eintraege={kontakte}
                 zustand={filter}

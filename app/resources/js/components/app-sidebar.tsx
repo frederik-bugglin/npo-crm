@@ -20,6 +20,7 @@ import {
     SquaresFourIcon as LayoutGrid,
     ReceiptIcon as Receipt,
     PaperPlaneTiltIcon as Send,
+    TagIcon as Tag,
     UploadSimpleIcon as Upload,
     UserCheckIcon as UserCheck,
     UserGearIcon as UserGear,
@@ -64,6 +65,7 @@ export function AppSidebar() {
         ? [
               ...basis,
               { title: 'Mitgliedschaftsarten', url: '/mitgliedschaftstypen', icon: BadgeCheck },
+              { title: 'Stammdaten', url: '/stammdaten', icon: Tag },
               { title: 'Daten importieren', url: '/umzug', icon: Upload },
               { title: 'Organisation', url: '/organisation', icon: Building2 },
               { title: 'Benutzer', url: '/benutzer', icon: UserGear },

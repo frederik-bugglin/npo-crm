@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Beitragsrechnung;
 use App\Models\Beitragszahlung;
-use App\Models\Beziehung;
+use App\Models\Beziehungsart;
 use App\Models\Haushalt;
+use App\Models\Kategorie;
 use App\Models\Kontakt;
 use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
@@ -62,9 +63,10 @@ class KontaktController extends Controller
             ->suche($request->query('q'))
             ->when($request->query('typ'), fn ($q, $t) => $q->where('typ', $t))
             ->when($request->query('land'), fn ($q, $l) => $q->where('land', $l))
+            ->when($request->query('kategorie'), fn ($q, $id) => $q->whereHas('kategorien', fn ($k) => $k->whereKey($id)))
             ->when($typ === 'keine', fn ($q) => $q->whereDoesntHave('mitgliedschaften', fn ($m) => $m->aktivAm($heute)))
             ->when($typ && $typ !== 'keine', fn ($q) => $q->whereHas('mitgliedschaften', fn ($m) => $m->aktivAm($heute)->where('mitgliedschaftstyp_id', $typ)))
-            ->with(['mitgliedschaften' => fn ($m) => $m->aktivAm($heute)->with('typ:id,name')])
+            ->with(['kategorien:id,name', 'mitgliedschaften' => fn ($m) => $m->aktivAm($heute)->with('typ:id,name')])
             ->when($sort === 'name',
                 fn ($q) => $q->orderByRaw("COALESCE(nachname, firma) {$dir}")->orderBy('vorname', $dir),
                 fn ($q) => $q->orderBy('ort', $dir))
@@ -81,6 +83,7 @@ class KontaktController extends Controller
                 'land' => $k->land,
                 'mitgliedschaft' => $k->mitgliedschaften->first()?->typ?->name,
                 'seit' => $k->mitgliedschaften->first()?->beginn?->format('Y-m-d'),
+                'kategorien' => $k->kategorien->sortBy('name')->pluck('name')->values(),
             ]);
         $letzte = $this->letzteZahlungen($kontakte->getCollection()->pluck('id')->all());
         $kontakte->through(fn (array $k) => [...$k, 'letzte_zahlung' => $letzte[$k['id']] ?? null]);
@@ -95,6 +98,7 @@ class KontaktController extends Controller
                 'typ' => $request->query('typ', ''),
                 'mitgliedschaft' => (string) $request->query('mitgliedschaft', ''),
                 'land' => $request->query('land', ''),
+                'kategorie' => (string) $request->query('kategorie', ''),
                 'sort' => $sort,
                 'dir' => $dir,
                 'pro_seite' => $proSeite,
@@ -103,6 +107,7 @@ class KontaktController extends Controller
                 'typen' => Kontakt::TYPEN,
                 'laender' => Kontakt::LAENDER,
                 'mitgliedschaften' => ['keine' => 'Ohne Mitgliedschaft'] + Mitgliedschaftstyp::optionen(false),
+                'kategorien' => Kategorie::optionen(),
             ],
         ]);
     }
@@ -130,7 +135,13 @@ class KontaktController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $kontakt = DB::transaction(fn () => Kontakt::create($this->validiere($request)));
+        $daten = $this->validiere($request);
+        $kontakt = DB::transaction(function () use ($daten, $request) {
+            $kontakt = Kontakt::create($daten);
+            $kontakt->kategorien()->sync($request->input('kategorien', []));
+
+            return $kontakt;
+        });
 
         return to_route('kontakte.edit', $kontakt)->with('status', 'Kontakt erfasst. Mitgliedschaft und Bankverbindung kannst du unten ergänzen.');
     }
@@ -143,8 +154,9 @@ class KontaktController extends Controller
             // A new address has not bounced yet, whatever the form still says about the old one.
             $daten['email_ungueltig'] = false;
         }
-        $wieder = DB::transaction(function () use ($kontakt, $daten, $neueAdresse, $versand) {
+        $wieder = DB::transaction(function () use ($kontakt, $daten, $neueAdresse, $versand, $request) {
             $kontakt->update($daten);
+            $kontakt->kategorien()->sync($request->input('kategorien', []));
 
             return $neueAdresse ? $versand->nachEmailKorrektur($kontakt) : 0;
         });
@@ -172,7 +184,8 @@ class KontaktController extends Controller
 
     private function formular(Kontakt $kontakt): Response
     {
-        $kontakt->loadMissing(['mitgliedschaften.typ', 'bankverbindungen', 'beziehungen.bezogenerKontakt', 'beziehungenZuMir.kontakt', 'haushalt.mitglieder']);
+        $arten = Beziehungsart::optionen();
+        $kontakt->loadMissing(['kategorien:id', 'mitgliedschaften.typ', 'bankverbindungen', 'beziehungen.bezogenerKontakt', 'beziehungenZuMir.kontakt', 'haushalt.mitglieder']);
         $heute = today();
 
         return Inertia::render('kontakte/form', [
@@ -183,6 +196,7 @@ class KontaktController extends Controller
                 'name' => $kontakt->exists ? $kontakt->anzeigename() : null,
                 'hat_finanzdaten' => $kontakt->exists && $kontakt->hatFinanzdaten(),
                 'anonymisiert' => $kontakt->anonymisiert_am?->format('Y-m-d'),
+                'kategorien' => $kontakt->kategorien->pluck('id')->map(fn ($id) => (string) $id)->values(),
             ],
             'mitgliedschaften' => $kontakt->mitgliedschaften->sortByDesc('beginn')->values()->map(fn (Mitgliedschaft $m) => [
                 'id' => $m->id,
@@ -196,8 +210,8 @@ class KontaktController extends Controller
             ]),
             'bankverbindungen' => $kontakt->bankverbindungen->map(fn ($b) => ['id' => $b->id, 'iban' => Iban::formatiere($b->iban), 'inhaber' => $b->inhaber]),
             'beziehungen' => [
-                ...$kontakt->beziehungen->map(fn ($b) => ['id' => $b->id, 'art' => Beziehung::ARTEN[$b->art] ?? $b->art, 'kontakt_id' => $b->bezogener_kontakt_id, 'name' => $b->bezogenerKontakt?->anzeigename(), 'richtung' => 'von']),
-                ...$kontakt->beziehungenZuMir->map(fn ($b) => ['id' => $b->id, 'art' => Beziehung::ARTEN[$b->art] ?? $b->art, 'kontakt_id' => $b->kontakt_id, 'name' => $b->kontakt?->anzeigename(), 'richtung' => 'zu']),
+                ...$kontakt->beziehungen->map(fn ($b) => ['id' => $b->id, 'art' => $arten[$b->art] ?? $b->art, 'kontakt_id' => $b->bezogener_kontakt_id, 'name' => $b->bezogenerKontakt?->anzeigename(), 'richtung' => 'von']),
+                ...$kontakt->beziehungenZuMir->map(fn ($b) => ['id' => $b->id, 'art' => $arten[$b->art] ?? $b->art, 'kontakt_id' => $b->kontakt_id, 'name' => $b->kontakt?->anzeigename(), 'richtung' => 'zu']),
             ],
             'spenden' => $kontakt->exists ? $kontakt->spenden()->orderByDesc('datum')->orderByDesc('id')->limit(100)->get()->map(fn (Spende $sp) => [
                 'id' => $sp->id,
@@ -231,7 +245,8 @@ class KontaktController extends Controller
                 'anredeformen' => Kontakt::ANREDEFORMEN,
                 'anredeformStandard' => Kontakt::ANREDEFORMEN[Organisation::aktuelle()->anredeform] ?? 'du',
                 'mitgliedschaftstypen' => Mitgliedschaftstyp::optionen(),
-                'beziehungsarten' => Beziehung::ARTEN,
+                'beziehungsarten' => $arten,
+                'kategorien' => Kategorie::optionen(),
                 'zahlungsarten' => collect(Spende::ZAHLUNGSARTEN)->except('bank')->all(),
                 'haushalte' => Haushalt::orderBy('name')->pluck('name', 'id'),
             ],
@@ -265,6 +280,8 @@ class KontaktController extends Controller
             'email_ungueltig' => ['boolean'],
             'adresse_ungueltig' => ['boolean'],
             'notiz' => ['nullable', 'string', 'max:5000'],
+            'kategorien' => ['nullable', 'array'],
+            'kategorien.*' => ['integer', Rule::exists('kategorien', 'id')->where('organisation_id', $request->user()->organisation_id)],
         ], [
             'nachname.required_if' => 'Nachname ist ein Pflichtfeld.',
             'firma.required_if' => 'Name der Organisation ist ein Pflichtfeld.',
@@ -280,7 +297,7 @@ class KontaktController extends Controller
         if (filled($daten['haushalt_neu'] ?? null)) {
             $daten['haushalt_id'] = Haushalt::create(['name' => $daten['haushalt_neu']])->id;
         }
-        unset($daten['haushalt_neu']);
+        unset($daten['haushalt_neu'], $daten['kategorien']);
 
         if ($daten['typ'] === 'organisation') {
             $daten['anrede'] = null;

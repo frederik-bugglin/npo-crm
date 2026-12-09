@@ -66,6 +66,10 @@ class KontaktZusammenfuehrung
         return DB::transaction(function () use ($bleibt, $dublette, $werte) {
             $bleibt->fill(array_intersect_key($werte, array_flip(Kontakt::FELDER)))->save();
 
+            // Categories are a set: the remaining contact gets the union, without duplicate rows.
+            $bleibt->kategorien()->syncWithoutDetaching(DB::table('kategorie_kontakt')->where('kontakt_id', $dublette->id)->pluck('kategorie_id')->all());
+            DB::table('kategorie_kontakt')->where('kontakt_id', $dublette->id)->delete();
+
             foreach (self::VERWEISE as $tabelle => $spalten) {
                 foreach ($spalten as $spalte) {
                     DB::table($tabelle)->where($spalte, $dublette->id)->update([$spalte => $bleibt->id]);
