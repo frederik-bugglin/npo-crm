@@ -8,6 +8,7 @@ use App\Models\Unterzeichnende;
 use App\Rules\GueltigeIban;
 use App\Rules\Postleitzahl;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
+use App\Services\PdfSignatur;
 use App\Support\Betrag;
 use App\Support\Erscheinungsbild;
 use App\Support\Iban;
@@ -50,6 +51,7 @@ class OrganisationController extends Controller
             ],
             'unterzeichnende' => Unterzeichnende::orderBy('reihenfolge')->orderBy('id')->get()
                 ->map(fn (Unterzeichnende $u) => ['id' => $u->id, 'name' => $u->name, 'funktion' => $u->funktion ?? '', 'bild' => $u->bildDataUri(), 'foto' => $u->fotoDataUri(true)]),
+            'signatur' => app(PdfSignatur::class)->info($o),
             'bereit' => $o->kannZahlteilErstellen(),
             'laender' => Kontakt::LAENDER,
             'waehrungen' => Organisation::WAEHRUNGEN,

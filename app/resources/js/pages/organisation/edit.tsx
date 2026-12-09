@@ -1,6 +1,7 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Ankreuzfeld, Auswahl, Dateifeld, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
+import { Signatur, Zertifikat } from '@/components/organisation/signatur';
 import { Person, Unterzeichnende } from '@/components/organisation/unterzeichnende';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -50,6 +51,7 @@ type Props = {
     design: Design;
     standardHinweis: string;
     unterzeichnende: Person[];
+    signatur: Zertifikat | null;
     bereit: boolean;
     laender: Record<string, string>;
     waehrungen: Record<string, string>;
@@ -65,6 +67,7 @@ export default function Organisation({
     design,
     standardHinweis,
     unterzeichnende,
+    signatur,
     bereit,
     laender,
     waehrungen,
@@ -236,6 +239,8 @@ export default function Organisation({
                 </form>
 
                 <Unterzeichnende personen={unterzeichnende} />
+
+                <Signatur zertifikat={signatur} />
 
                 <form onSubmit={speichereBild} noValidate className="grid gap-6 border-t pt-8">
                     <div className="grid gap-1">

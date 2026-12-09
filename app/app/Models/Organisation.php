@@ -17,8 +17,13 @@ class Organisation extends Model
 
     protected $fillable = [
         'name', 'land', 'waehrung', 'zahlenformat', 'adresszusatz', 'strasse', 'plz', 'ort', 'email', 'telefon', 'website', 'uid',
-        'iban', 'qr_iban', 'anredeform', 'unterschriften', 'foto_platz', 'erscheinungsbild', 'auto_spende', 'mail_limit_stunde', 'kalender_start', 'bescheinigung_minimum_rappen', 'bescheinigung_hinweis', 'dank_ab_rappen', 'dank_persoenlich_ab_rappen', 'geschaeftsjahr_beginn_monat', 'debitoren_fuehren', 'freigabe_zwei',
+        'iban', 'qr_iban', 'anredeform', 'unterschriften', 'foto_platz', 'erscheinungsbild', 'auto_spende', 'mail_limit_stunde', 'kalender_start', 'bescheinigung_minimum_rappen', 'bescheinigung_hinweis', 'dank_ab_rappen', 'dank_persoenlich_ab_rappen', 'geschaeftsjahr_beginn_monat', 'debitoren_fuehren', 'freigabe_zwei', 'signatur',
     ];
+
+    // The private key never leaves the server: not to the browser, not into the audit log.
+    protected $hidden = ['signatur'];
+
+    protected array $protokollOhne = ['signatur'];
 
     public const WAEHRUNGEN = ['CHF' => 'Franken (CHF)', 'EUR' => 'Euro (EUR)'];
 
@@ -68,7 +73,7 @@ class Organisation extends Model
 
     protected function casts(): array
     {
-        return ['erscheinungsbild' => 'array', 'unterschriften' => 'array', 'foto_platz' => 'array', 'auto_spende' => 'boolean', 'debitoren_fuehren' => 'boolean', 'freigabe_zwei' => 'boolean', 'geschaeftsjahr_beginn_monat' => 'integer'];
+        return ['erscheinungsbild' => 'array', 'unterschriften' => 'array', 'foto_platz' => 'array', 'auto_spende' => 'boolean', 'debitoren_fuehren' => 'boolean', 'freigabe_zwei' => 'boolean', 'geschaeftsjahr_beginn_monat' => 'integer', 'signatur' => 'encrypted:array'];
     }
 
     protected static function booted(): void

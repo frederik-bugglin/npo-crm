@@ -11,6 +11,7 @@ use App\Models\Protokoll;
 use App\Models\Spende;
 use App\Models\Vorlage;
 use App\Services\Dokument;
+use App\Services\PdfSignatur;
 use App\Support\Betrag;
 use App\Support\StandardVorlagen;
 use Illuminate\Support\Collection;
@@ -25,7 +26,7 @@ class Bescheinigungslauf
 {
     public const STANDARD_HINWEIS = 'Für die Zuwendungen wurden keine Gegenleistungen erbracht. Der Verein ist wegen Gemeinnützigkeit von den Steuern befreit; Zuwendungen können im Rahmen der gesetzlichen Bestimmungen vom steuerbaren Einkommen abgezogen werden.';
 
-    public function __construct(private Dokument $dokument) {}
+    public function __construct(private Dokument $dokument, private PdfSignatur $signatur) {}
 
     /**
      * Donations of one year, per contact.
@@ -212,6 +213,10 @@ class Bescheinigungslauf
         $liste = new \Illuminate\Database\Eloquent\Collection($bescheinigungen->all());
         $liste->loadMissing('kontakt');
 
-        return $this->dokument->briefe($o, $liste->map(fn (Bescheinigung $b) => $this->brief($b, $o))->all());
+        $briefe = $liste->map(fn (Bescheinigung $b) => $this->brief($b, $o))->all();
+        $pdf = $this->dokument->briefe($o, $briefe);
+
+        // A single receipt goes out as a file and is signed; a whole run is for printing only.
+        return count($briefe) === 1 ? $this->signatur->signiere($pdf, $o, $briefe[0]['betreff']) : $pdf;
     }
 }

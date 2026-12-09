@@ -28,6 +28,7 @@ use App\Http\Controllers\ProtokollController;
 use App\Http\Controllers\RevisionController;
 use App\Http\Controllers\SelbstpflegeController;
 use App\Http\Controllers\SelbstpflegeOeffentlichController;
+use App\Http\Controllers\SignaturController;
 use App\Http\Controllers\SpendeController;
 use App\Http\Controllers\SpesenController;
 use App\Http\Controllers\SpesenOeffentlichController;
@@ -292,6 +293,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('organisation', [OrganisationController::class, 'edit'])->name('organisation.edit');
         Route::put('organisation', [OrganisationController::class, 'update'])->name('organisation.update');
         Route::post('organisation/erscheinungsbild', [OrganisationController::class, 'design'])->name('organisation.design');
+        Route::post('organisation/signatur/erzeugen', [SignaturController::class, 'erzeugen'])->name('signatur.erzeugen');
+        Route::post('organisation/signatur/hochladen', [SignaturController::class, 'hochladen'])->name('signatur.hochladen');
+        Route::delete('organisation/signatur', [SignaturController::class, 'destroy'])->name('signatur.destroy');
         Route::post('unterzeichnende', [UnterzeichnendeController::class, 'store'])->name('unterzeichnende.store');
         Route::post('unterzeichnende/{unterzeichnende}', [UnterzeichnendeController::class, 'update'])->name('unterzeichnende.update');
         Route::delete('unterzeichnende/{unterzeichnende}', [UnterzeichnendeController::class, 'destroy'])->name('unterzeichnende.destroy');

@@ -13,6 +13,7 @@ use App\Models\Verdankung;
 use App\Services\Beitraege\Beitragslauf;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
 use App\Services\Dokument;
+use App\Services\PdfSignatur;
 use App\Services\Selbstpflege\Selbstpflege;
 use App\Services\Verdankungen\Verdankungen;
 use Illuminate\Support\Collection;
@@ -180,7 +181,11 @@ class Versand
         }
         try {
             $brief = $this->dokument->mitUnterschriften($this->brief($s, $o), $o);
-            Mail::to($s->email, $s->kontakt->anzeigename())->send(new BriefMail($o, $brief, $this->dokument->brief($o, $brief), $s->art));
+            $pdf = $this->dokument->brief($o, $brief);
+            if (in_array($s->art, PdfSignatur::ARTEN, true)) {
+                $pdf = app(PdfSignatur::class)->signiere($pdf, $o, $brief['betreff']);
+            }
+            Mail::to($s->email, $s->kontakt->anzeigename())->send(new BriefMail($o, $brief, $pdf, $s->art));
         } catch (RfcComplianceException) {
             // The address itself is invalid: remember it and print the letter instead.
             $s->kontakt->update(['email_ungueltig' => true]);
