@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Anrede;
 use App\Models\Beitragsrechnung;
 use App\Models\Beitragszahlung;
 use App\Models\Beziehungsart;
@@ -244,7 +245,7 @@ class KontaktController extends Controller
             ] : null,
             'optionen' => [
                 'typen' => Kontakt::TYPEN,
-                'anreden' => Kontakt::ANREDEN,
+                'anreden' => Anrede::optionen(),
                 'laender' => Kontakt::LAENDER,
                 'sprachen' => Kontakt::SPRACHEN,
                 'anredeformen' => Kontakt::ANREDEFORMEN,
@@ -280,7 +281,7 @@ class KontaktController extends Controller
     {
         $daten = $request->validate([
             'typ' => ['required', Rule::in(array_keys(Kontakt::TYPEN))],
-            'anrede' => ['nullable', Rule::in(array_keys(Kontakt::ANREDEN))],
+            'anrede' => ['nullable', Rule::in(array_keys(Anrede::optionen()))],
             'titel' => ['nullable', 'string', 'max:40'],
             'vorname' => ['nullable', 'string', 'max:100'],
             'nachname' => ['nullable', 'required_if:typ,person', 'string', 'max:100'],

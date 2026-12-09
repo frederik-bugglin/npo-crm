@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Anrede;
 use App\Models\Kontakt;
 use App\Models\SelbstpflegeAnfrage;
 use App\Rules\Postleitzahl;
@@ -78,7 +79,7 @@ class SelbstpflegeOeffentlichController extends Controller
 
         $istPerson = $k->typ !== 'organisation';
         $daten = $request->validate([
-            'anrede' => [Rule::excludeIf(! $istPerson), 'nullable', Rule::in(array_keys(Kontakt::ANREDEN))],
+            'anrede' => [Rule::excludeIf(! $istPerson), 'nullable', Rule::in(array_keys(Anrede::optionen()))],
             'titel' => [Rule::excludeIf(! $istPerson), 'nullable', 'string', 'max:40'],
             'vorname' => [Rule::excludeIf(! $istPerson), 'nullable', 'string', 'max:70'],
             'nachname' => [Rule::excludeIf(! $istPerson), 'required', 'string', 'max:70'],
@@ -141,6 +142,14 @@ class SelbstpflegeOeffentlichController extends Controller
             return is_array($wert) ? array_map($fuelle, $wert) : strtr($wert, $ersatz);
         };
 
-        return $fuelle([...__('selbstpflege.allgemein', [], $sprache), ...__("selbstpflege.{$form}", [], $sprache)]);
+        $texte = $fuelle([...__('selbstpflege.allgemein', [], $sprache), ...__("selbstpflege.{$form}", [], $sprache)]);
+        if ($a) {
+            // The organisation's salutations, labelled with their address line in the member's language.
+            $texte['anreden'] = Anrede::withoutGlobalScopes()->where('organisation_id', $a->organisation_id)->orderBy('id')->get()
+                ->mapWithKeys(fn (Anrede $an) => [$an->schluessel => $an->text('anschrift', $sprache)
+                    ?: ($texte['anreden'][$an->schluessel] ?? $an->name)])->all();
+        }
+
+        return $texte;
     }
 }

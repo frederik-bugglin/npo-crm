@@ -259,6 +259,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('stammdaten/beziehungsarten', [StammdatenController::class, 'artStore'])->name('stammdaten.arten.store');
         Route::put('stammdaten/beziehungsarten/{beziehungsart}', [StammdatenController::class, 'artUpdate'])->name('stammdaten.arten.update');
         Route::delete('stammdaten/beziehungsarten/{beziehungsart}', [StammdatenController::class, 'artDestroy'])->name('stammdaten.arten.destroy');
+        Route::post('stammdaten/anreden', [StammdatenController::class, 'anredeStore'])->name('stammdaten.anreden.store');
+        Route::put('stammdaten/anreden/{anrede}', [StammdatenController::class, 'anredeUpdate'])->name('stammdaten.anreden.update');
+        Route::delete('stammdaten/anreden/{anrede}', [StammdatenController::class, 'anredeDestroy'])->name('stammdaten.anreden.destroy');
         Route::get('benutzer', [BenutzerController::class, 'index'])->name('benutzer.index');
         Route::post('benutzer', [BenutzerController::class, 'store'])->name('benutzer.store');
         Route::put('benutzer/{user}', [BenutzerController::class, 'update'])->name('benutzer.update');

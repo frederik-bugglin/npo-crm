@@ -45,8 +45,6 @@ class Kontakt extends Model
 
     public const TYPEN = ['person' => 'Person', 'organisation' => 'Organisation'];
 
-    public const ANREDEN = ['frau' => 'Frau', 'herr' => 'Herr', 'divers' => 'Ohne Anrede'];
-
     public const LAENDER = ['CH' => 'Schweiz', 'LI' => 'Liechtenstein', 'DE' => 'Deutschland', 'AT' => 'Österreich', 'FR' => 'Frankreich', 'IT' => 'Italien'];
 
     public const SPRACHEN = ['de' => 'Deutsch', 'fr' => 'Französisch', 'it' => 'Italienisch', 'en' => 'Englisch'];
@@ -103,9 +101,7 @@ class Kontakt extends Model
                 $zeilen[] = trim("{$this->vorname} {$this->nachname}");
             }
         } else {
-            if (in_array($this->anrede, ['frau', 'herr'], true)) {
-                $zeilen[] = __("brief.anschrift.{$this->anrede}", [], StandardVorlagen::sprache($this->sprache));
-            }
+            $zeilen[] = Anrede::fuer($this)?->text('anschrift', StandardVorlagen::sprache($this->sprache));
             $zeilen[] = trim("{$this->titel} {$this->vorname} {$this->nachname}");
         }
         $zeilen[] = $this->adresszusatz;

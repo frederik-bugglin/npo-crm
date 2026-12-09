@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Anrede;
 use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\SelbstpflegeAnfrage;
@@ -123,7 +124,7 @@ class SelbstpflegeController extends Controller
     private function anzeige(string $feld, string $wert): string
     {
         return match ($feld) {
-            'anrede' => Kontakt::ANREDEN[$wert] ?? $wert,
+            'anrede' => Anrede::optionen()[$wert] ?? $wert,
             'land' => Kontakt::LAENDER[$wert] ?? $wert,
             default => $wert,
         };

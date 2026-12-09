@@ -2,6 +2,7 @@
 
 namespace App\Services\Datenschutz;
 
+use App\Models\Anrede;
 use App\Models\Bankbuchung;
 use App\Models\Beitragsrechnung;
 use App\Models\Bescheinigung;
@@ -29,7 +30,7 @@ class Auskunft
         $ja = fn (bool $wert) => $wert ? 'ja' : 'nein';
 
         $stammdaten = [
-            ['Typ', Kontakt::TYPEN[$k->typ] ?? $k->typ], ['Anrede', Kontakt::ANREDEN[$k->anrede] ?? $k->anrede], ['Titel', $k->titel],
+            ['Typ', Kontakt::TYPEN[$k->typ] ?? $k->typ], ['Anrede', Anrede::optionen()[$k->anrede] ?? $k->anrede], ['Titel', $k->titel],
             ['Vorname', $k->vorname], ['Nachname', $k->nachname], ['Firma', $k->firma], ['Adresszusatz', $k->adresszusatz],
             ['Strasse', $k->strasse], ['Postfach', $k->postfach], ['PLZ', $k->plz], ['Ort', $k->ort], ['Land', $k->land],
             ['E-Mail', $k->email], ['Telefon', $k->telefon], ['Sprache', $k->sprache], ['Geburtsdatum', $d($k->geburtsdatum)],

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Rolle;
 use App\Mail\BriefMail;
+use App\Models\Anrede;
 use App\Models\Kontakt;
 use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
@@ -115,6 +116,21 @@ class SelbstpflegeTest extends TestCase
 
         $this->assertNotNull($a->fresh()->geoeffnet_am);
         $this->get('/p/falsch')->assertInertia(fn (AssertableInertia $p) => $p->component('selbstpflege/ungueltig')->where('grund', 'unbekannt'));
+    }
+
+    public function test_the_public_page_lists_the_organisations_salutations_in_the_members_language(): void
+    {
+        $familie = Anrede::create(['name' => 'Familie', 'texte' => ['fr' => ['anschrift' => 'Famille']]]);
+        Anrede::create(['name' => 'Ohne Text', 'texte' => []]);
+        $k = $this->mitglied(['sprache' => 'fr']);
+        $this->starten();
+        $a = $this->anfrage($k);
+        auth()->logout();
+        Organisation::setzeAktuelle(null);
+
+        $this->get('/p/'.$a->token)->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('texte.anreden.frau', 'Madame')->where('texte.anreden.divers', 'Sans civilité')
+            ->where("texte.anreden.{$familie->schluessel}", 'Famille')->has('texte.anreden', 5));
     }
 
     public function test_letter_code_opens_the_page_in_any_spelling(): void

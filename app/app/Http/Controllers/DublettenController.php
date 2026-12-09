@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Anrede;
 use App\Models\Kontakt;
 use App\Services\KontaktZusammenfuehrung;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,7 @@ class DublettenController extends Controller
         // Values as people read them (Frau, Schweiz), not as stored (frau, CH).
         $lesbar = fn (Kontakt $k) => [
             'typ' => Kontakt::TYPEN[$k->typ] ?? $k->typ,
-            'anrede' => Kontakt::ANREDEN[$k->anrede] ?? $k->anrede,
+            'anrede' => Anrede::optionen()[$k->anrede] ?? $k->anrede,
             'land' => Kontakt::LAENDER[$k->land] ?? $k->land,
             'sprache' => Kontakt::SPRACHEN[$k->sprache] ?? $k->sprache,
             'geburtsdatum' => $k->geburtsdatum?->format('d.m.Y'),

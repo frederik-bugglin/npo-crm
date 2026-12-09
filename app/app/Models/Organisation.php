@@ -27,7 +27,10 @@ class Organisation extends Model
 
     protected static function booted(): void
     {
-        static::created(fn (self $o) => Beziehungsart::legeStandardAn($o));
+        static::created(function (self $o) {
+            Beziehungsart::legeStandardAn($o);
+            Anrede::legeStandardAn($o);
+        });
         static::saving(function (self $o) {
             $o->iban = $o->iban ? Iban::normalisiere($o->iban) : null;
             $o->qr_iban = $o->qr_iban ? Iban::normalisiere($o->qr_iban) : null;

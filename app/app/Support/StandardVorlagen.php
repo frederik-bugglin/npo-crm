@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Anrede;
 use App\Models\Kontakt;
 use App\Models\Organisation;
 
@@ -108,10 +109,11 @@ final class StandardVorlagen
             $anrede = $gruss('anrede', 'organisation');
             $du = $gruss('anrede_du', 'organisation');
         } else {
-            $fall = in_array($k->anrede, ['frau', 'herr'], true) ? $k->anrede : 'person';
-            $anrede = $gruss('anrede', $fall, $werte);
+            // The organisation's own wording first; a blank text falls back to the neutral greeting.
+            $a = Anrede::fuer($k);
+            $anrede = $a?->text('sie', $sprache, $werte) ?: $gruss('anrede', 'person', $werte);
             // Without a first name the informal greeting would read oddly, so the formal one stays.
-            $du = blank($k->vorname) ? $anrede : $gruss('anrede_du', $fall, $werte);
+            $du = blank($k->vorname) ? $anrede : ($a?->text('du', $sprache, $werte) ?: $gruss('anrede_du', 'person', $werte));
         }
 
         return ['anrede' => $anrede, 'anrede_du' => $du, ...$werte, 'name' => $k->anzeigename()];

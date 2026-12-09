@@ -2,6 +2,7 @@
 
 namespace App\Services\Umzug;
 
+use App\Models\Anrede;
 use App\Models\Haushalt;
 use App\Models\Kontakt;
 use App\Models\Mitgliedschaft;
@@ -123,6 +124,9 @@ class CsvImport
         return $zuordnung;
     }
 
+    /** The organisation's salutations, loaded once per import. */
+    private ?array $anreden = null;
+
     private function normalisiere(string $text): string
     {
         return preg_replace('/[^a-z0-9äöüß]/u', '', mb_strtolower($text));
@@ -212,13 +216,26 @@ class CsvImport
         return mb_strtolower(trim($name)).'|'.($w['plz'] ?? '');
     }
 
+    /** Matches a salutation by its usual spellings or by the name the organisation gave it. */
+    private function anrede(string $roh): ?string
+    {
+        $optionen = $this->anreden ??= Anrede::optionen();
+        $schluessel = self::ANREDEN[$this->normalisiere($roh)] ?? null;
+        if ($schluessel && isset($optionen[$schluessel])) {
+            return $schluessel;
+        }
+        $treffer = array_search(mb_strtolower(trim($roh)), array_map('mb_strtolower', $optionen), true);
+
+        return $treffer !== false ? $treffer : (isset($optionen['divers']) ? 'divers' : null);
+    }
+
     private function kontaktWerte(array $roh): array
     {
         $fehler = [];
         $w = array_map(fn ($v) => $v === '' ? null : $v, $roh);
         $w['typ'] = blank($w['nachname'] ?? null) && filled($w['firma'] ?? null) ? 'organisation' : 'person';
         if (isset($w['anrede'])) {
-            $w['anrede'] = self::ANREDEN[$this->normalisiere($w['anrede'])] ?? 'divers';
+            $w['anrede'] = $this->anrede($w['anrede']);
         }
         $w['land'] = isset($w['land']) ? (self::LAENDER[mb_strtolower(trim($w['land']))] ?? null) : 'CH';
         if ($w['land'] === null) {
