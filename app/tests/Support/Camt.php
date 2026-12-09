@@ -6,7 +6,7 @@ namespace Tests\Support;
 final class Camt
 {
     /**
-     * @param  list<array{ref?: string, betrag: string, richtung?: string, name?: string, iban?: string, referenz?: string, mitteilung?: string, valuta?: string, rueck?: bool, adresse?: array}>  $buchungen
+     * @param  list<array{ref?: string, betrag: string, richtung?: string, name?: string, iban?: string, referenz?: string, mitteilung?: string, valuta?: string, rueck?: bool, adresse?: array, e2e?: string, instd?: array{0: string, 1: string}}>  $buchungen
      */
     public static function auszug(array $buchungen, string $art = '053'): string
     {
@@ -25,14 +25,17 @@ final class Camt
             $valuta = $b['valuta'] ?? '2026-03-15';
             $ref = $b['ref'] ?? 'BANKREF'.($i + 1);
             $ccy = $b['waehrung'] ?? 'CHF';
+            $e2e = $b['e2e'] ?? 'NOTPROVIDED';
+            // A payment sent in another currency: the bank reports the amount it sent next to the debit.
+            $instd = isset($b['instd']) ? '<AmtDtls><InstdAmt><Amt Ccy="'.$b['instd'][1].'">'.$b['instd'][0].'</Amt></InstdAmt></AmtDtls>' : '';
             $eintraege .= <<<XML
                 <Ntry>
                     <Amt Ccy="{$ccy}">{$b['betrag']}</Amt><CdtDbtInd>{$richtung}</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
                     <BookgDt><Dt>{$valuta}</Dt></BookgDt><ValDt><Dt>{$valuta}</Dt></ValDt>
                     <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>AUTT</SubFmlyCd></Fmly></Domn></BkTxCd>
                     <NtryDtls><TxDtls>
-                        <Refs><AcctSvcrRef>{$ref}</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
-                        <Amt Ccy="{$ccy}">{$b['betrag']}</Amt><CdtDbtInd>{$richtung}</CdtDbtInd>
+                        <Refs><AcctSvcrRef>{$ref}</AcctSvcrRef><EndToEndId>{$e2e}</EndToEndId></Refs>
+                        <Amt Ccy="{$ccy}">{$b['betrag']}</Amt><CdtDbtInd>{$richtung}</CdtDbtInd>{$instd}
                         <RltdPties>{$partei}{$konto}</RltdPties>
                         <RmtInf>{$ustrd}{$strd}</RmtInf>{$rueck}
                     </TxDtls></NtryDtls>

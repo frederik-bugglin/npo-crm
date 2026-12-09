@@ -84,7 +84,8 @@ class EingangsrechnungTest extends TestCase
         $this->assertNull(QrZahlteil::lies($this->qr('', 'CHF'))['betrag']);
 
         $this->postJson('/buchhaltung/rechnungen/qr', ['text' => $this->qr()])->assertOk()->assertJsonPath('vorschlag', null);
-        $this->postJson('/buchhaltung/rechnungen/qr', ['text' => $this->qr('10.00', 'EUR')])->assertStatus(422);
+        // Euro invoices are taken too; the rate is entered in the form.
+        $this->postJson('/buchhaltung/rechnungen/qr', ['text' => $this->qr('10.00', 'EUR')])->assertOk()->assertJsonPath('waehrung', 'EUR');
         $this->postJson('/buchhaltung/rechnungen/qr', ['text' => 'irgendwas'])->assertStatus(422);
     }
 

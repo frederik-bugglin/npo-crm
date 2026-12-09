@@ -39,6 +39,7 @@ class Konto extends Model
         'spenden' => 'Spenden',
         'gebuehren' => 'Bank- und Zahlungsgebühren',
         'kassendifferenzen' => 'Kassendifferenzen',
+        'kursdifferenzen' => 'Kursdifferenzen',
     ];
 
     protected function casts(): array
@@ -65,5 +66,14 @@ class Konto extends Model
     public static function mitRolle(string $rolle): ?self
     {
         return self::where('rolle', $rolle)->first();
+    }
+
+    /** Exchange differences on foreign-currency invoices; books set up before it existed get it on first use. */
+    public static function kursdifferenzen(): self
+    {
+        return self::mitRolle('kursdifferenzen') ?? self::create([
+            'nummer' => self::where('nummer', '6940')->exists() ? '6941' : '6940',
+            'name' => 'Kursdifferenzen', 'art' => 'aufwand', 'rolle' => 'kursdifferenzen',
+        ]);
     }
 }

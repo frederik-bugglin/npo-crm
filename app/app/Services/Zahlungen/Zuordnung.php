@@ -14,9 +14,11 @@ use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Spende;
 use App\Models\Zahlungslauf;
+use App\Services\Kreditoren\Zahlungsdatei;
 use App\Support\Betrag;
 use App\Support\Iban;
 use App\Support\Referenz;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -146,10 +148,10 @@ class Zuordnung
 
             return;
         }
-        if (! $b->ist_rueckbuchung && ($lauf = $this->bezahlterLauf($b))) {
-            $b->fill(['status' => 'belastung', 'hinweis' => "Bezahlt: Zahlungsdatei vom {$lauf->created_at->format('d.m.Y')} ({$lauf->anzahl} Rechnungen)"])->save();
+        if (! $b->ist_rueckbuchung && ([$lauf, $rechnungen] = $this->bezahlterLauf($b))) {
+            $b->fill(['status' => 'belastung', 'hinweis' => "Bezahlt: Zahlungsdatei vom {$lauf->created_at->format('d.m.Y')} ({$rechnungen->count()} Rechnungen)"])->save();
             // One by one, so each invoice fires its events and gets booked.
-            foreach ($lauf->rechnungen as $r) {
+            foreach ($rechnungen as $r) {
                 $r->update(['status' => 'bezahlt', 'bankbuchung_id' => $b->id, 'bezahlt_am' => $b->valuta ?? $b->buchungsdatum]);
             }
 
@@ -165,43 +167,71 @@ class Zuordnung
         $b->save();
     }
 
-    /** An unpaid invoice with the same amount and the same reference, or failing that the same IBAN; only if exactly one fits. */
+    /**
+     * The invoice a debit pays: first by our own transaction id from the payment file, then by the same amount
+     * (in the organisation's currency, or for a foreign-currency invoice the amount the bank sent) together with
+     * the same reference or IBAN, or as the only invoice paid by hand; only if exactly one fits.
+     */
     private function bezahlteRechnung(Bankbuchung $b): ?Eingangsrechnung
     {
         if (($b->waehrung ?? Betrag::waehrung()) !== Betrag::waehrung()) {
             return null;
         }
         // Submitted expenses are not checked yet and have no category: paying them here would book no expense.
-        $offen = Eingangsrechnung::whereIn('status', array_diff(Eingangsrechnung::UNBEZAHLT, ['eingereicht']))
+        $basis = fn () => Eingangsrechnung::whereIn('status', array_diff(Eingangsrechnung::UNBEZAHLT, ['eingereicht']))
             ->whereNotNull('konto_id')
-            ->where('betrag_rappen', $b->betrag_rappen)
             ->whereNull('bankbuchung_id');
-        foreach ([['referenz', $b->referenz], ['iban', $b->gegenpartei_iban]] as [$feld, $wert]) {
-            if (! $wert) {
-                continue;
+
+        if ($b->end_to_end_id && preg_match('/-R(\d+)$/', $b->end_to_end_id, $m)) {
+            $r = $basis()->whereKey((int) $m[1])->whereNotNull('zahlungslauf_id')->with('zahlungslauf')->first();
+            if ($r && Zahlungsdatei::endToEndId((string) $r->zahlungslauf?->msg_id, $r) === $b->end_to_end_id) {
+                return $r;
             }
-            $treffer = (clone $offen)->where($feld, $feld === 'iban' ? Iban::normalisiere($wert) : $wert)->limit(2)->get();
+        }
+
+        $kandidaten = [$basis()->where(fn ($q) => $q->whereNull('waehrung')->orWhere('waehrung', Betrag::waehrung()))->where('betrag_rappen', $b->betrag_rappen)];
+        if ($b->instd_waehrung && $b->instd_waehrung !== Betrag::waehrung() && $b->instd_betrag_rappen) {
+            $kandidaten[] = $basis()->where('waehrung', $b->instd_waehrung)->where('fremdbetrag_rappen', $b->instd_betrag_rappen);
+        }
+        foreach ($kandidaten as $offen) {
+            foreach ([['referenz', $b->referenz], ['iban', $b->gegenpartei_iban]] as [$feld, $wert]) {
+                if (! $wert) {
+                    continue;
+                }
+                $treffer = (clone $offen)->where($feld, $feld === 'iban' ? Iban::normalisiere($wert) : $wert)->limit(2)->get();
+                if ($treffer->count() === 1) {
+                    return $treffer->first();
+                }
+            }
+            // Paid by card or in the e-banking by hand: such debits often carry neither reference nor IBAN.
+            $treffer = (clone $offen)->where('status', 'in_zahlung')->whereNull('zahlungslauf_id')->limit(2)->get();
             if ($treffer->count() === 1) {
                 return $treffer->first();
             }
         }
-        // Paid by card or in the e-banking by hand: such debits often carry neither reference nor IBAN.
-        $treffer = (clone $offen)->where('status', 'in_zahlung')->whereNull('zahlungslauf_id')->limit(2)->get();
 
-        return $treffer->count() === 1 ? $treffer->first() : null;
+        return null;
     }
 
-    /** Banks often debit a payment file as one batch: a run whose open invoices add up to the amount, if exactly one fits. */
-    private function bezahlterLauf(Bankbuchung $b): ?Zahlungslauf
+    /**
+     * Banks often debit the domestic payments of a file as one batch: a run whose open domestic invoices in the
+     * organisation's currency add up to the amount, if exactly one fits. Foreign-currency payments are debited one by one.
+     *
+     * @return array{0: Zahlungslauf, 1: Collection<int, Eingangsrechnung>}|null
+     */
+    private function bezahlterLauf(Bankbuchung $b): ?array
     {
         if (($b->waehrung ?? Betrag::waehrung()) !== Betrag::waehrung()) {
             return null;
         }
-        $laeufe = Zahlungslauf::where('summe_rappen', $b->betrag_rappen)->where('anzahl', '>', 1)->latest()->limit(5)->get()
-            ->filter(fn (Zahlungslauf $l) => $l->rechnungen()->count() === $l->anzahl
-                && $l->rechnungen()->where('status', 'in_zahlung')->whereNull('bankbuchung_id')->count() === $l->anzahl);
+        $treffer = Zahlungslauf::where('anzahl', '>', 1)->latest()->limit(5)->get()
+            ->map(fn (Zahlungslauf $l) => [$l, $l->rechnungen()->get()
+                ->filter(fn (Eingangsrechnung $r) => ! $r->istFremdwaehrung() && Zahlungsdatei::art($r) === 'inland')->values()])
+            ->filter(fn (array $x) => $x[1]->count() > 1
+                && $x[1]->sum('betrag_rappen') === $b->betrag_rappen
+                && $x[1]->every(fn (Eingangsrechnung $r) => $r->status === 'in_zahlung' && $r->bankbuchung_id === null));
 
-        return $laeufe->count() === 1 ? $laeufe->first() : null;
+        return $treffer->count() === 1 ? $treffer->first() : null;
     }
 
     private function kontaktNachName(Bankbuchung $b): ?Kontakt

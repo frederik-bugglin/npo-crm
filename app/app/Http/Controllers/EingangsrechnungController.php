@@ -26,6 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -50,6 +51,7 @@ class EingangsrechnungController extends Controller
                 'lieferant' => $r->lieferant,
                 'text' => $r->text,
                 'betrag' => Betrag::formatiere($r->betrag_rappen),
+                'fremd' => $r->istFremdwaehrung() ? $r->zahlwaehrung().' '.Betrag::formatiere($r->zahlbetragRappen()) : null,
                 'faellig' => $r->faellig_am->format('d.m.Y'),
                 'status' => Eingangsrechnung::STATUS[$r->status],
                 'ueberfaellig' => $r->istUeberfaellig(),
@@ -89,8 +91,8 @@ class EingangsrechnungController extends Controller
         if (! $daten) {
             return response()->json(['fehler' => 'Kein gültiger QR-Zahlteil. Bitte die Angaben von Hand eintragen.'], 422);
         }
-        if ($daten['waehrung'] !== Betrag::waehrung()) {
-            return response()->json(['fehler' => "Die Rechnung lautet auf {$daten['waehrung']}. Zurzeit lassen sich nur Rechnungen in ".Betrag::waehrung().' erfassen.'], 422);
+        if (! in_array($daten['waehrung'], self::waehrungen(), true)) {
+            return response()->json(['fehler' => "Die Rechnung lautet auf {$daten['waehrung']}. Erfassen lassen sich Rechnungen in ".implode(' und ', self::waehrungen()).'.'], 422);
         }
 
         return response()->json($daten + ['vorschlag' => $this->vorschlag($daten['iban'], $daten['lieferant'])]);
@@ -303,7 +305,10 @@ class EingangsrechnungController extends Controller
                 'plz' => (string) $r->plz,
                 'ort' => (string) $r->ort,
                 'land' => (string) $r->land,
-                'betrag' => Betrag::formatiere($r->betrag_rappen),
+                'betrag' => Betrag::formatiere($r->zahlbetragRappen()),
+                'waehrung' => $r->zahlwaehrung(),
+                'kurs' => $r->istFremdwaehrung() ? self::kursText((float) $r->kurs) : '',
+                'buchwert' => Betrag::mitWaehrung($r->betrag_rappen),
                 'rechnungsdatum' => $r->rechnungsdatum->toDateString(),
                 'faellig_am' => $r->faellig_am->toDateString(),
                 'text' => $r->text,
@@ -340,7 +345,14 @@ class EingangsrechnungController extends Controller
                 ->mapWithKeys(fn (Kostenstelle $k) => [(string) $k->id => $k->bezeichnung()]),
             'heute' => today()->toDateString(),
             'kassen' => $r?->istZahlbar() ? Kasse::optionen() : [],
+            'waehrungen' => self::waehrungen(),
+            'letzterKurs' => self::kursText((float) Eingangsrechnung::where('waehrung', 'EUR')->whereNotNull('kurs')->latest('id')->value('kurs')),
         ]);
+    }
+
+    private static function kursText(float $kurs): string
+    {
+        return $kurs > 0 ? rtrim(rtrim(number_format($kurs, 6, '.', ''), '0'), '.') : '';
     }
 
     private function pruefe(Request $request): array
@@ -356,6 +368,8 @@ class EingangsrechnungController extends Controller
             'ort' => ['nullable', 'string', 'max:35', 'required_with:strasse,plz'],
             'land' => ['nullable', 'string', 'size:2', 'alpha', 'required_with:ort'],
             'betrag' => ['required', 'string', 'max:20'],
+            'waehrung' => ['nullable', 'string', Rule::in(self::waehrungen())],
+            'kurs' => ['nullable', 'string', 'max:20'],
             'rechnungsdatum' => ['required', 'date'],
             'faellig_am' => ['nullable', 'date', 'after_or_equal:rechnungsdatum'],
             'text' => ['required', 'string', 'max:200'],
@@ -370,6 +384,19 @@ class EingangsrechnungController extends Controller
         if ($rappen === null || $rappen <= 0) {
             throw ValidationException::withMessages(['betrag' => 'Bitte einen Betrag grösser als null eingeben, z.B. 120 oder 120.50.']);
         }
+        $waehrung = ($d['waehrung'] ?? null) ?: Betrag::waehrung();
+        $fremd = null;
+        $kurs = null;
+        if ($waehrung !== Betrag::waehrung()) {
+            // The amount entered is what the supplier gets; the book value follows from the rate.
+            $kurs = self::liesKurs($d['kurs'] ?? null);
+            if ($kurs === null) {
+                throw ValidationException::withMessages(['kurs' => 'Bitte den Kurs eingeben: wie viel '.Betrag::waehrung()." ein {$waehrung} kostet, z.B. 0.94."]);
+            }
+            $fremd = $rappen;
+            $rappen = (int) round($fremd * $kurs);
+        }
+        $this->pruefeAusland($d['iban'] ?? null, $waehrung, $d['ort'] ?? null);
         $konto = Konto::where('aktiv', true)->where('art', 'aufwand')->find($d['konto'])
             ?? throw ValidationException::withMessages(['konto' => 'Bitte eine Kategorie aus der Liste wählen.']);
         $kostenstelle = ($d['kostenstelle'] ?? null) ? Kostenstelle::where('aktiv', true)->find($d['kostenstelle']) : null;
@@ -401,6 +428,9 @@ class EingangsrechnungController extends Controller
             'ort' => $d['ort'] ?? null,
             'land' => ($d['land'] ?? null) ? strtoupper($d['land']) : null,
             'betrag_rappen' => $rappen,
+            'waehrung' => $fremd !== null ? $waehrung : null,
+            'fremdbetrag_rappen' => $fremd,
+            'kurs' => $kurs,
             'rechnungsdatum' => $datum->toDateString(),
             // Without a due date the usual 30 days apply.
             'faellig_am' => $d['faellig_am'] ?? $datum->copy()->addDays(30)->toDateString(),
@@ -412,6 +442,41 @@ class EingangsrechnungController extends Controller
 
     /** @return array{konto: string, kostenstelle: string}|null */
     /** A category per expense item; empty means the category of the whole claim. */
+    /** The organisation's own currency, and for a Swiss organisation euro invoices too. */
+    public static function waehrungen(): array
+    {
+        return array_values(array_unique([Betrag::waehrung(), 'EUR']));
+    }
+
+    /** A rate like 0.94 or 0,9412: how much of the organisation's currency one unit of the foreign currency costs. */
+    public static function liesKurs(?string $text): ?float
+    {
+        $text = str_replace([',', ' ', "'"], ['.', '', ''], trim((string) $text));
+        if (! preg_match('/^\d{1,4}(\.\d{1,6})?$/', $text) || (float) $text <= 0) {
+            return null;
+        }
+
+        return (float) $text;
+    }
+
+    /** The payment file pays abroad only by SEPA: in euro, to a SEPA country, with the supplier's town and country. */
+    private function pruefeAusland(?string $iban, string $waehrung, ?string $ort): void
+    {
+        if (! $iban || Iban::istInland($iban)) {
+            return;
+        }
+        $hinweis = ' Lass die IBAN leer, bezahle im E-Banking und erfasse die Rechnung danach als bezahlt.';
+        if (! Iban::istSepa($iban)) {
+            throw ValidationException::withMessages(['iban' => 'Dieses Land gehört nicht zum SEPA-Raum, die Zahlungsdatei kann dorthin nicht zahlen.'.$hinweis]);
+        }
+        if ($waehrung !== 'EUR') {
+            throw ValidationException::withMessages(['waehrung' => 'Ins Ausland zahlt die Zahlungsdatei nur in Euro (SEPA).'.$hinweis]);
+        }
+        if (! $ort) {
+            throw ValidationException::withMessages(['ort' => 'Für eine Zahlung ins Ausland braucht die Bank Ort und Land des Rechnungsstellers.']);
+        }
+    }
+
     /** Banks reject a payment whose reference does not fit the account: QR-IBAN only with a QR reference, and the reverse. */
     private function pruefeReferenz(?string $referenz, ?string $iban): void
     {

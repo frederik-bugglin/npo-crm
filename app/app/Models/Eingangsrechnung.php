@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\GehoertZurOrganisation;
 use App\Models\Concerns\WirdProtokolliert;
+use App\Support\Betrag;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,7 +16,7 @@ class Eingangsrechnung extends Model
 
     protected $table = 'eingangsrechnungen';
 
-    protected $fillable = ['lieferant', 'iban', 'referenz', 'mitteilung', 'betrag_rappen', 'rechnungsdatum', 'faellig_am', 'text', 'konto_id', 'kostenstelle_id', 'status', 'erfasst_von', 'freigabe1_von', 'freigabe1_am', 'freigabe2_von', 'freigabe2_am', 'zahlungslauf_id', 'bankbuchung_id', 'bezahlt_am', 'spesenzugang_id', 'zahlung_buchung_id', 'positionen', 'strasse', 'hausnummer', 'plz', 'ort', 'land'];
+    protected $fillable = ['lieferant', 'iban', 'referenz', 'mitteilung', 'betrag_rappen', 'rechnungsdatum', 'faellig_am', 'text', 'konto_id', 'kostenstelle_id', 'status', 'erfasst_von', 'freigabe1_von', 'freigabe1_am', 'freigabe2_von', 'freigabe2_am', 'zahlungslauf_id', 'bankbuchung_id', 'bezahlt_am', 'spesenzugang_id', 'zahlung_buchung_id', 'positionen', 'strasse', 'hausnummer', 'plz', 'ort', 'land', 'waehrung', 'fremdbetrag_rappen', 'kurs'];
 
     public const STATUS = ['eingereicht' => 'zu prüfen', 'offen' => 'offen', 'freigegeben' => 'freigegeben', 'in_zahlung' => 'in Zahlung', 'bezahlt' => 'bezahlt', 'storniert' => 'storniert'];
 
@@ -24,7 +25,24 @@ class Eingangsrechnung extends Model
 
     protected function casts(): array
     {
-        return ['rechnungsdatum' => 'date', 'faellig_am' => 'date', 'betrag_rappen' => 'integer', 'freigabe1_am' => 'datetime', 'freigabe2_am' => 'datetime', 'bezahlt_am' => 'date', 'positionen' => 'array'];
+        return ['rechnungsdatum' => 'date', 'faellig_am' => 'date', 'betrag_rappen' => 'integer', 'freigabe1_am' => 'datetime', 'freigabe2_am' => 'datetime', 'bezahlt_am' => 'date', 'positionen' => 'array', 'fremdbetrag_rappen' => 'integer', 'kurs' => 'decimal:6'];
+    }
+
+    /** The currency the supplier is paid in; book values stay in the organisation's currency. */
+    public function zahlwaehrung(): string
+    {
+        return $this->waehrung ?: Betrag::waehrung();
+    }
+
+    public function istFremdwaehrung(): bool
+    {
+        return $this->zahlwaehrung() !== Betrag::waehrung();
+    }
+
+    /** The amount owed to the supplier, in the currency the supplier is paid in. */
+    public function zahlbetragRappen(): int
+    {
+        return $this->istFremdwaehrung() ? (int) $this->fremdbetrag_rappen : $this->betrag_rappen;
     }
 
     public function protokollBezeichnung(): string

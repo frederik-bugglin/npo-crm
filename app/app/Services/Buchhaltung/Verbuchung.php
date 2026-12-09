@@ -234,7 +234,19 @@ class Verbuchung
         $datum = CarbonImmutable::parse($b->valuta ?? $b->buchungsdatum);
         $bank = $this->konto('bank');
         if (! $b->istGutschrift()) {
-            $bezahlt = (int) Eingangsrechnung::where('bankbuchung_id', $b->id)->where('status', 'bezahlt')->sum('betrag_rappen');
+            $rechnungen = Eingangsrechnung::where('bankbuchung_id', $b->id)->where('status', 'bezahlt')->get();
+            $bezahlt = (int) $rechnungen->sum('betrag_rappen');
+            if ($bezahlt > 0 && ! $b->ist_rueckbuchung && $rechnungen->contains(fn (Eingangsrechnung $r) => $r->istFremdwaehrung())) {
+                // Paid in a foreign currency: the payable goes out at its book value, the bank's rate makes the difference.
+                $differenz = $b->betrag_rappen - $bezahlt;
+                $kurs = $differenz === 0 ? [] : [['konto' => $this->konto('kursdifferenzen'), $differenz > 0 ? 'soll' : 'haben' => abs($differenz)]];
+
+                return [$datum, 'Zahlung Rechnung in Fremdwährung (Kontoauszug)', [
+                    ['konto' => $this->konto('verbindlichkeiten'), 'soll' => $bezahlt],
+                    ...$kurs,
+                    ['konto' => $bank, 'haben' => $b->betrag_rappen],
+                ]];
+            }
             if ($bezahlt > 0 && ! $b->ist_rueckbuchung) {
                 $zeilen = [['konto' => $this->konto('verbindlichkeiten'), 'soll' => min($bezahlt, $b->betrag_rappen)]];
                 if ($b->betrag_rappen > $bezahlt) {
@@ -405,6 +417,9 @@ class Verbuchung
     private function konto(string $rolle): Konto
     {
         $this->konten ??= Konto::whereNotNull('rolle')->get()->keyBy('rolle');
+        if ($rolle === 'kursdifferenzen' && ! isset($this->konten[$rolle])) {
+            $this->konten[$rolle] = Konto::kursdifferenzen();
+        }
 
         return $this->konten[$rolle] ?? throw new BuchungAbgelehnt("Im Kontenplan fehlt das Konto für «{$rolle}».");
     }

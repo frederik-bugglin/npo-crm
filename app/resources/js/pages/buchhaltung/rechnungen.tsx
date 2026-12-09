@@ -8,7 +8,16 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react';
 
-type Eintrag = { id: number; lieferant: string; text: string; betrag: string; faellig: string; status: string; ueberfaellig: boolean };
+type Eintrag = {
+    id: number;
+    lieferant: string;
+    text: string;
+    betrag: string;
+    fremd: string | null;
+    faellig: string;
+    status: string;
+    ueberfaellig: boolean;
+};
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Buchhaltung', href: '/buchhaltung' },
@@ -161,7 +170,16 @@ export default function Rechnungen({
                                         {r.lieferant}
                                     </Link>
                                     <span className="tabular-nums">
-                                        {waehrung()} {r.betrag}
+                                        {r.fremd ? (
+                                            <>
+                                                {r.fremd}{' '}
+                                                <span className="text-muted-foreground">
+                                                    (gebucht {waehrung()} {r.betrag})
+                                                </span>
+                                            </>
+                                        ) : (
+                                            `${waehrung()} ${r.betrag}`
+                                        )}
                                     </span>
                                 </div>
                                 <span className="text-muted-foreground">{r.text}</span>

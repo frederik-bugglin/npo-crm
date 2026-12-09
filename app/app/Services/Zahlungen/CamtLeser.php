@@ -83,6 +83,11 @@ class CamtLeser
                 : 'fp:'.sha1(implode('|', [$valuta, $richtung, $betrag, $iban, $referenz, $mitteilung, $this->text($tx, 'Refs/EndToEndId'), $index]));
         }
 
+        // A payment in another currency: the amount the bank sent, next to the debit in the account's currency.
+        $instdBetrag = $this->text($tx, 'AmtDtls/InstdAmt/Amt');
+        $instdWaehrung = $this->attribut($tx, 'AmtDtls/InstdAmt/Amt', 'Ccy');
+        $endToEnd = $this->text($tx, 'Refs/EndToEndId');
+
         if ($betrag === null || ! $valuta) {
             throw new RuntimeException("Eine Buchung ohne Betrag oder Valuta lässt sich nicht lesen (Referenz {$bankreferenz}).");
         }
@@ -100,6 +105,9 @@ class CamtLeser
             'gegenpartei_iban' => $iban ? Iban::normalisiere($iban) : null,
             'referenz' => $referenz ? mb_substr(preg_replace('/\s+/', '', $referenz), 0, 35) : null,
             'mitteilung' => $mitteilung !== '' ? $mitteilung : null,
+            'end_to_end_id' => $endToEnd && $endToEnd !== 'NOTPROVIDED' ? mb_substr($endToEnd, 0, 35) : null,
+            'instd_betrag_rappen' => $instdBetrag !== null && $instdWaehrung ? (int) round(((float) $instdBetrag) * 100) : null,
+            'instd_waehrung' => $instdBetrag !== null && $instdWaehrung ? strtoupper($instdWaehrung) : null,
         ];
     }
 

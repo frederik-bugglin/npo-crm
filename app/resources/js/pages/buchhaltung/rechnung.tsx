@@ -16,7 +16,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
-import { betrag, datum, waehrung } from '@/lib/format';
+import { betrag, datum, liesBetrag, waehrung } from '@/lib/format';
 import { qrLesen } from '@/lib/qr-lesen';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -38,6 +38,9 @@ type Rechnung = {
     ort: string;
     land: string;
     betrag: string;
+    waehrung: string;
+    kurs: string;
+    buchwert: string;
     rechnungsdatum: string;
     faellig_am: string;
     text: string;
@@ -59,12 +62,22 @@ type Rechnung = {
     buchung: { id: number; nummer: number } | null;
     belege: BelegEintrag[];
 };
-type Props = { rechnung: Rechnung | null; konten: Liste; pflichtKonten: string[]; kostenstellen: Liste; heute: string; kassen: Liste };
+type Props = {
+    rechnung: Rechnung | null;
+    konten: Liste;
+    pflichtKonten: string[];
+    kostenstellen: Liste;
+    heute: string;
+    kassen: Liste;
+    waehrungen: string[];
+    letzterKurs: string;
+};
 
 type QrAntwort = {
     iban: string;
     lieferant: string;
     betrag: string | null;
+    waehrung: string;
     referenz: string | null;
     mitteilung: string | null;
     adresse: { strasse: string; hausnummer: string; plz: string; ort: string; land: string };
@@ -163,8 +176,8 @@ function VonHandBezahlt({ rechnung, kassen, heute }: { rechnung: Rechnung; kasse
                                     fehler={errors.kasse}
                                 />
                             )}
-                            <p className="text-muted-foreground text-sm col-span-full">
-                                Die App bucht {waehrung()} {rechnung.betrag} aus der Kasse. Danach ist die Rechnung bezahlt.
+                            <p className="text-muted-foreground col-span-full text-sm">
+                                Die App bucht {rechnung.buchwert} aus der Kasse. Danach ist die Rechnung bezahlt.
                             </p>
                         </div>
                     ) : (
@@ -294,7 +307,7 @@ function Freigabe({ rechnung, bearbeiten, kassen, heute }: { rechnung: Rechnung;
     );
 }
 
-export default function RechnungFormular({ rechnung, konten, pflichtKonten, kostenstellen, heute, kassen }: Props) {
+export default function RechnungFormular({ rechnung, konten, pflichtKonten, kostenstellen, heute, kassen, waehrungen, letzterKurs }: Props) {
     const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
     const bearbeitbar = Boolean(darf) && (rechnung === null || rechnung.veraenderbar);
     const titel = rechnung ? `Rechnung von ${rechnung.lieferant}` : 'Rechnung erfassen';
@@ -314,6 +327,8 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
         ort: rechnung?.ort ?? '',
         land: rechnung?.land ?? '',
         betrag: rechnung?.betrag ?? '',
+        waehrung: rechnung?.waehrung ?? waehrung(),
+        kurs: rechnung?.kurs ?? '',
         rechnungsdatum: rechnung?.rechnungsdatum ?? heute,
         faellig_am: rechnung?.faellig_am ?? '',
         text: rechnung?.text ?? '',
@@ -327,6 +342,11 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
     const [zahlungOffen, setZahlungOffen] = useState(rechnung === null || Boolean(rechnung.iban));
     const belegFehler = Object.entries(errors).find(([k]) => k.startsWith('belege'))?.[1];
     const kostenstellePflicht = pflichtKonten.includes(data.konto);
+    // A foreign-currency invoice is booked at the rate entered; the preview shows that book value.
+    const fremd = data.waehrung !== waehrung();
+    const fremdRappen = liesBetrag(data.betrag);
+    const kurs = Number(data.kurs.replace(',', '.'));
+    const buchwert = fremd && fremdRappen !== null && kurs > 0 ? Math.round(fremdRappen * kurs) / 100 : null;
 
     // Reads the QR code of the first chosen file and fills in what it finds; nothing is sent until saved.
     const waehleBelege = async (dateien: File[]) => {
@@ -356,6 +376,8 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                 lieferant: qr.lieferant || d.lieferant,
                 iban: qr.iban,
                 betrag: qr.betrag ?? d.betrag,
+                waehrung: qr.waehrung,
+                kurs: qr.waehrung === waehrung() ? '' : d.kurs || letzterKurs,
                 referenz: qr.referenz ?? '',
                 mitteilung: qr.mitteilung ?? '',
                 ...qr.adresse,
@@ -518,13 +540,39 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                             />
                             <Textfeld
                                 id="betrag"
-                                label={`Betrag (${waehrung()})`}
+                                label={`Betrag (${data.waehrung})`}
                                 pflicht
                                 inputMode="decimal"
                                 wert={data.betrag}
                                 setze={(w) => setData('betrag', w)}
                                 fehler={errors.betrag}
                             />
+                            {waehrungen.length > 1 && (
+                                <Auswahl
+                                    id="waehrung"
+                                    label="Währung"
+                                    optionen={Object.fromEntries(waehrungen.map((w) => [w, w]))}
+                                    wert={data.waehrung}
+                                    setze={(w) => setData((d) => ({ ...d, waehrung: w, kurs: w === waehrung() ? '' : d.kurs || letzterKurs }))}
+                                    fehler={errors.waehrung}
+                                />
+                            )}
+                            {fremd && (
+                                <Textfeld
+                                    id="kurs"
+                                    label={`Kurs (${waehrung()} je ${data.waehrung})`}
+                                    pflicht
+                                    inputMode="decimal"
+                                    wert={data.kurs}
+                                    setze={(w) => setData('kurs', w)}
+                                    fehler={errors.kurs}
+                                    hinweis={
+                                        buchwert !== null
+                                            ? `Gebucht als ${waehrung()} ${betrag(buchwert)}. Was die Bank am Ende belastet, gleicht die App als Kursdifferenz aus.`
+                                            : 'Kurs des Tages, z.B. aus dem E-Banking.'
+                                    }
+                                />
+                            )}
                             <Textfeld
                                 id="rechnungsdatum"
                                 label="Rechnungsdatum"

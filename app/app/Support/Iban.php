@@ -30,6 +30,23 @@ final class Iban
         return self::mod97(substr($iban, 4).substr($iban, 0, 4)) === 1;
     }
 
+    /** Countries in the SEPA scheme with their own IBAN prefix: EU, EEA, Switzerland, UK, the microstates and the Crown Dependencies. */
+    public const SEPA = [
+        'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL',
+        'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'CH', 'GB', 'MC', 'SM', 'VA', 'AD', 'GI', 'JE', 'GG', 'IM',
+    ];
+
+    /** A Swiss or Liechtenstein account: a domestic payment in the Swiss Payment Standards. */
+    public static function istInland(?string $iban): bool
+    {
+        return in_array(substr(self::normalisiere($iban), 0, 2), ['CH', 'LI'], true);
+    }
+
+    public static function istSepa(?string $iban): bool
+    {
+        return in_array(substr(self::normalisiere($iban), 0, 2), self::SEPA, true);
+    }
+
     /** QR-IBAN: Swiss/Liechtenstein IBAN whose institution id is 30000–31999; requires a QR reference. */
     public static function istQrIban(?string $iban): bool
     {
