@@ -16,7 +16,7 @@ final class Camt
         foreach ($buchungen as $i => $b) {
             $richtung = ($b['richtung'] ?? 'gutschrift') === 'gutschrift' ? 'CRDT' : 'DBIT';
             $seite = $richtung === 'CRDT' ? 'Dbtr' : 'Cdtr';
-            $adresse = isset($b['adresse']) ? '<PstlAdr><StrtNm>'.$b['adresse'][0].'</StrtNm><PstCd>'.$b['adresse'][1].'</PstCd><TwnNm>'.$b['adresse'][2].'</TwnNm><Ctry>CH</Ctry></PstlAdr>' : '';
+            $adresse = isset($b['adresse']) ? '<PstlAdr><StrtNm>'.$b['adresse'][0].'</StrtNm><PstCd>'.$b['adresse'][1].'</PstCd><TwnNm>'.$b['adresse'][2].'</TwnNm><Ctry>'.($b['adresse'][3] ?? 'CH').'</Ctry></PstlAdr>' : '';
             $partei = isset($b['name']) ? "<{$seite}><Pty><Nm>{$b['name']}</Nm>{$adresse}</Pty></{$seite}>" : '';
             $konto = isset($b['iban']) ? "<{$seite}Acct><Id><IBAN>{$b['iban']}</IBAN></Id></{$seite}Acct>" : '';
             $strd = isset($b['referenz']) ? '<Strd><CdtrRefInf><Tp><CdOrPrtry><Prtry>QRR</Prtry></CdOrPrtry></Tp><Ref>'.$b['referenz'].'</Ref></CdtrRefInf></Strd>' : '';

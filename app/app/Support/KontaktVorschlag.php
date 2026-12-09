@@ -25,18 +25,23 @@ class KontaktVorschlag
     /** @return array<string, string|null>|null null without a name */
     public static function ausBuchung(Bankbuchung $b): ?array
     {
-        return self::ausZahlung($b->gegenpartei_name, $b->gegenpartei_adresse, $b->gegenpartei_iban, Organisation::aktuelle()?->land ?? 'CH');
+        return self::ausZahlung($b->gegenpartei_name, $b->gegenpartei_adresse, $b->gegenpartei_iban, Organisation::aktuelle()?->land ?? 'CH', $b->gegenpartei_land);
     }
 
-    /** @return array<string, string|null>|null null without a name */
-    public static function ausZahlung(?string $name, ?string $adresse, ?string $iban = null, string $standardLand = 'CH'): ?array
+    /**
+     * Country order: the address's country as the bank reports it, a postcode prefix, the account's country, the organisation's.
+     *
+     * @return array<string, string|null>|null null without a name
+     */
+    public static function ausZahlung(?string $name, ?string $adresse, ?string $iban = null, string $standardLand = 'CH', ?string $adressLand = null): ?array
     {
         $name = trim((string) $name);
         if ($name === '') {
             return null;
         }
         [$strasse, $plz, $ort, $praefixLand] = self::zerlegeAdresse($adresse);
-        $land = $praefixLand ?? self::landAusIban($iban, $plz) ?? $standardLand;
+        $adressLand = array_key_exists((string) $adressLand, Kontakt::LAENDER) ? $adressLand : null;
+        $land = $adressLand ?? $praefixLand ?? self::landAusIban($iban, $plz) ?? $standardLand;
         $sprache = self::SPRACHE_NACH_LAND[$land] ?? 'de';
         // A Swiss or Liechtenstein place from the official directory settles the country and, in Switzerland, the language.
         if (in_array($land, ['CH', 'LI'], true) && ($ortschaft = Ortschaften::finde($plz, $ort))) {

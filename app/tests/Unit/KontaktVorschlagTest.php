@@ -47,6 +47,17 @@ class KontaktVorschlagTest extends TestCase
         $this->assertSame('CH', $land(null, null));
     }
 
+    public function test_the_reported_address_country_comes_first(): void
+    {
+        $land = fn (?string $adressLand, ?string $adresse = 'Gasse 1, 10115 Berlin') => KontaktVorschlag::ausZahlung('Lea Beispiel', $adresse, 'CH5604835012345678009', 'CH', $adressLand)['land'];
+
+        $this->assertSame('DE', $land('DE'));
+        $this->assertSame('AT', $land('AT', 'Gasse 1, D-10115 Berlin'));
+        // Countries the app does not know fall through to the other sources.
+        $this->assertSame('CH', $land('NL', 'Gasse 1, 8000 Zürich'));
+        $this->assertSame('CH', $land(null));
+    }
+
     public function test_language_follows_the_country(): void
     {
         $this->assertSame('fr', KontaktVorschlag::ausZahlung('Léa Exemple', '1 rue Modèle, 75001 Paris', 'FR1420041010050500013M02606')['sprache']);

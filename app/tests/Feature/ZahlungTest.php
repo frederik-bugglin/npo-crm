@@ -50,6 +50,7 @@ class ZahlungTest extends TestCase
         $this->assertSame('gutschrift', $b['richtung']);
         $this->assertSame('Anna Muster', $b['gegenpartei_name']);
         $this->assertSame('Gasse 1, 8000 Zürich', $b['gegenpartei_adresse']);
+        $this->assertSame('CH', $b['gegenpartei_land']);
         $this->assertSame('CH5604835012345678009', $b['gegenpartei_iban']);
         $this->assertSame('Spende Ferienlager', $b['mitteilung']);
         $this->assertSame('2026-03-15', $b['valuta']);
@@ -212,9 +213,10 @@ class ZahlungTest extends TestCase
         $this->assertSame(3000, (int) $kontakt->spenden()->sum('betrag_rappen'));
     }
 
-    public function test_new_contact_from_a_foreign_account_gets_its_country_and_language(): void
+    public function test_new_contact_gets_country_and_language_from_the_reported_address_before_the_account(): void
     {
-        $this->importiere([['betrag' => '30.00', 'name' => 'Léa Exemple', 'iban' => 'FR1420041010050500013M02606', 'adresse' => ['1 rue Modèle', '75001', 'Paris'], 'ref' => 'K2']]);
+        // A Swiss account of someone living in France.
+        $this->importiere([['betrag' => '30.00', 'name' => 'Léa Exemple', 'iban' => 'CH5604835012345678009', 'adresse' => ['1 rue Modèle', '75001', 'Paris', 'FR'], 'ref' => 'K2']]);
         $b = Bankbuchung::where('bankreferenz', 'K2')->first();
 
         $this->post("/zahlungen/{$b->id}/kontakt");

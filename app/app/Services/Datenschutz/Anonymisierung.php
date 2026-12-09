@@ -67,7 +67,7 @@ class Anonymisierung
             Spende::where('kontakt_id', $k->id)->where('dank_status', 'vorgeschlagen')->update(['dank_status' => 'nicht_noetig']);
             Spende::where('kontakt_id', $k->id)->update(['vermerk' => null]);
             Verdankung::where('kontakt_id', $k->id)->update(['notiz' => null]);
-            Bankbuchung::where('kontakt_id', $k->id)->update(['gegenpartei_name' => self::NAME, 'gegenpartei_adresse' => null, 'gegenpartei_iban' => null, 'mitteilung' => null, 'vorschlag' => null]);
+            Bankbuchung::where('kontakt_id', $k->id)->update(['gegenpartei_name' => self::NAME, 'gegenpartei_adresse' => null, 'gegenpartei_land' => null, 'gegenpartei_iban' => null, 'mitteilung' => null, 'vorschlag' => null]);
             OnlineSpende::where('kontakt_id', $k->id)->update([
                 'vorname' => null, 'nachname' => self::NAME, 'firma' => null, 'email' => null,
                 'strasse' => null, 'plz' => null, 'ort' => null, 'zweck' => null, 'hinweis' => null,

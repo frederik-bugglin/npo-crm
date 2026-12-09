@@ -26,7 +26,7 @@ class Bankbuchung extends Model
 
     protected $fillable = [
         'kontoimport_id', 'bankreferenz', 'richtung', 'ist_rueckbuchung', 'betrag_rappen', 'waehrung', 'valuta', 'buchungsdatum',
-        'gegenpartei_name', 'gegenpartei_adresse', 'gegenpartei_iban', 'referenz', 'mitteilung', 'status', 'hinweis', 'kontakt_id',
+        'gegenpartei_name', 'gegenpartei_adresse', 'gegenpartei_land', 'gegenpartei_iban', 'referenz', 'mitteilung', 'status', 'hinweis', 'kontakt_id',
         'vorschlag', 'aufgehoben_durch_id', 'end_to_end_id', 'instd_betrag_rappen', 'instd_waehrung',
     ];
 

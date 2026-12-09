@@ -102,6 +102,7 @@ class CamtLeser
             'buchungsdatum' => $buchungsdatum ?: null,
             'gegenpartei_name' => $name ? mb_substr($name, 0, 255) : null,
             'gegenpartei_adresse' => $this->adresse($partei),
+            'gegenpartei_land' => $this->land($partei),
             'gegenpartei_iban' => $iban ? Iban::normalisiere($iban) : null,
             'referenz' => $referenz ? mb_substr(preg_replace('/\s+/', '', $referenz), 0, 35) : null,
             'mitteilung' => $mitteilung !== '' ? $mitteilung : null,
@@ -121,6 +122,13 @@ class CamtLeser
         $zeilen = array_filter([$strasse, $ort, ...array_map('strval', $this->alle($partei, 'PstlAdr/AdrLine'))]);
 
         return $zeilen ? mb_substr(implode(', ', $zeilen), 0, 255) : null;
+    }
+
+    private function land(?SimpleXMLElement $partei): ?string
+    {
+        $land = strtoupper((string) $this->text($partei, 'PstlAdr/Ctry'));
+
+        return preg_match('/^[A-Z]{2}$/', $land) ? $land : null;
     }
 
     /** @return list<SimpleXMLElement> */
