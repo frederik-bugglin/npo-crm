@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react';
 
 type Typ = { id: number; name: string; beitrag: string; zaehlt_als_spende: boolean; aktiv: boolean; mitglieder: number };
 

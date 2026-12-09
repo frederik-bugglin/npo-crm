@@ -150,7 +150,7 @@ export default function VorlageBearbeiten({
                         />
                     )}
                     <fieldset className="grid gap-2" aria-describedby="unterzeichnende-hinweis">
-                        <legend className="mb-1 text-sm font-medium">Unterschrift</legend>
+                        <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">Unterschrift</legend>
                         {unterzeichnende.length === 0 ? (
                             <p id="unterzeichnende-hinweis" className="text-muted-foreground text-sm">
                                 Der Brief endet mit dem Vereinsnamen. Personen, die unterschreiben, erfasst du unter{' '}

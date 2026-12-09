@@ -8,13 +8,46 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Type roles: one family, three heading steps. Width carries the hierarchy as much as size. */
+/* Type roles: one family, three heading steps. Sections speak in tracked capitals, like the Sera style. */
+/* Sera field: no box, one line underneath. The line is dark enough to read as a field (3:1);
+   focus doubles it in the ink colour. */
+@utility feld {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 2.5rem;
+    padding: 0.25rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--input);
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--foreground);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: normal;
+    text-transform: none;
+    outline: none;
+    transition:
+        border-color 150ms,
+        box-shadow 150ms;
+    &:focus-visible {
+        border-bottom-color: var(--foreground);
+        box-shadow: 0 1px 0 0 var(--foreground);
+    }
+    &[aria-invalid='true'] {
+        border-bottom-color: var(--destructive);
+    }
+    @media (width >= 48rem) {
+        font-size: 0.875rem;
+    }
+}
+
 @utility titel-seite {
     font-size: 1.5rem;
     line-height: 1.08;
     font-weight: 600;
     letter-spacing: -0.02em;
-    font-stretch: 125%;
     text-wrap: balance;
     @media (width >= 40rem) {
         font-size: 1.875rem;
@@ -22,10 +55,11 @@
 }
 
 @utility titel-abschnitt {
-    font-size: 1.125rem;
-    line-height: 1.2;
+    font-size: 1rem;
+    line-height: 1.3;
     font-weight: 600;
-    font-stretch: 115%;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     text-wrap: balance;
 }
 
@@ -38,19 +72,11 @@
 
 @theme {
     --font-sans:
-        'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        'Figtree Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: max(0px, calc(var(--radius) - 2px));
     --radius-sm: max(0px, calc(var(--radius) - 4px));
-
-    /* Lines instead of shadows. */
-    --shadow-2xs: none;
-    --shadow-xs: none;
-    --shadow-sm: none;
-    --shadow-md: none;
-    --shadow-lg: none;
-    --shadow-xl: none;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -116,80 +142,78 @@
 
 :root {
     color-scheme: light;
-    /* Data field: pure white ground, near-black ink (#161616), no greys; hierarchy comes from size, weight and width. */
-    --background: #ffffff;
-    --foreground: #161616;
-    --card: #ffffff;
-    --card-foreground: #161616;
-    --popover: #ffffff;
-    --popover-foreground: #161616;
-    --primary: #161616;
-    --primary-foreground: #ffffff;
-    --secondary: #ffffff;
-    --secondary-foreground: #161616;
-    /* Muted surfaces stay white; secondary text stays black and steps down in size instead of colour. */
-    --muted: #ffffff;
-    --muted-foreground: #161616;
-    /* Hover and focus in menus invert, the world's one state language. */
-    --accent: #161616;
-    --accent-foreground: #ffffff;
-    /* Dark enough for white text and for red text on a light red surface (WCAG AA); colour only for errors. */
+    /* Mist: cool blue-grey neutrals. Input and ring darker than the preset so field lines and focus reach 3:1. */
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.148 0.004 228.8);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.148 0.004 228.8);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.148 0.004 228.8);
+    --primary: oklch(0.218 0.008 223.9);
+    --primary-foreground: oklch(0.987 0.002 197.1);
+    --secondary: oklch(0.963 0.002 197.1);
+    --secondary-foreground: oklch(0.218 0.008 223.9);
+    --muted: oklch(0.963 0.002 197.1);
+    --muted-foreground: oklch(0.5 0.021 213.5);
+    --accent: oklch(0.963 0.002 197.1);
+    --accent-foreground: oklch(0.218 0.008 223.9);
+    /* Dark enough for small text on white and on its own light tint (WCAG AA). */
     --destructive: hsl(0, 72%, 42%);
-    --destructive-foreground: #ffffff;
-    --border: #161616;
-    --input: #161616;
-    --ring: #161616;
-    --chart-1: #161616;
-    --chart-2: #161616;
-    --chart-3: #161616;
-    --chart-4: #161616;
-    --chart-5: #161616;
+    --destructive-foreground: oklch(0.987 0.002 197.1);
+    --border: oklch(0.925 0.005 214.3);
+    --input: oklch(0.56 0.021 213.5);
+    --ring: oklch(0.45 0.017 213.2);
+    --chart-1: oklch(0.872 0.007 219.6);
+    --chart-2: oklch(0.56 0.021 213.5);
+    --chart-3: oklch(0.45 0.017 213.2);
+    --chart-4: oklch(0.378 0.015 216);
+    --chart-5: oklch(0.275 0.011 216.9);
     --radius: 0px;
-    --sidebar-background: #ffffff;
-    --sidebar-foreground: #161616;
-    --sidebar-primary: #161616;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #161616;
-    --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: #161616;
-    --sidebar-ring: #161616;
+    --sidebar-background: oklch(0.987 0.002 197.1);
+    --sidebar-foreground: oklch(0.148 0.004 228.8);
+    --sidebar-primary: oklch(0.218 0.008 223.9);
+    --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
+    --sidebar-accent: oklch(0.963 0.002 197.1);
+    --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
+    --sidebar-border: oklch(0.925 0.005 214.3);
+    --sidebar-ring: oklch(0.45 0.017 213.2);
 }
 
 /* Dark appearance is the same field inverted. */
 .dark {
     color-scheme: dark;
-    --background: #161616;
-    --foreground: #ffffff;
-    --card: #161616;
-    --card-foreground: #ffffff;
-    --popover: #161616;
-    --popover-foreground: #ffffff;
-    --primary: #ffffff;
-    --primary-foreground: #161616;
-    --secondary: #161616;
-    --secondary-foreground: #ffffff;
-    --muted: #161616;
-    --muted-foreground: #ffffff;
-    --accent: #ffffff;
-    --accent-foreground: #161616;
+    --background: oklch(0.148 0.004 228.8);
+    --foreground: oklch(0.987 0.002 197.1);
+    --card: oklch(0.218 0.008 223.9);
+    --card-foreground: oklch(0.987 0.002 197.1);
+    --popover: oklch(0.218 0.008 223.9);
+    --popover-foreground: oklch(0.987 0.002 197.1);
+    --primary: oklch(0.925 0.005 214.3);
+    --primary-foreground: oklch(0.218 0.008 223.9);
+    --secondary: oklch(0.275 0.011 216.9);
+    --secondary-foreground: oklch(0.987 0.002 197.1);
+    --muted: oklch(0.275 0.011 216.9);
+    --muted-foreground: oklch(0.723 0.014 214.4);
+    --accent: oklch(0.275 0.011 216.9);
+    --accent-foreground: oklch(0.987 0.002 197.1);
     --destructive: hsl(0, 84%, 64%);
-    --destructive-foreground: #161616;
-    --border: #ffffff;
-    --input: #ffffff;
-    --ring: #ffffff;
-    --chart-1: #ffffff;
-    --chart-2: #ffffff;
-    --chart-3: #ffffff;
-    --chart-4: #ffffff;
-    --chart-5: #ffffff;
-    --sidebar-background: #161616;
-    --sidebar-foreground: #ffffff;
-    --sidebar-primary: #ffffff;
-    --sidebar-primary-foreground: #161616;
-    --sidebar-accent: #ffffff;
-    --sidebar-accent-foreground: #161616;
-    --sidebar-border: #ffffff;
-    --sidebar-ring: #ffffff;
+    --destructive-foreground: oklch(0.148 0.004 228.8);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(0.6 0.014 214.4);
+    --ring: oklch(0.723 0.014 214.4);
+    --chart-1: oklch(0.872 0.007 219.6);
+    --chart-2: oklch(0.56 0.021 213.5);
+    --chart-3: oklch(0.45 0.017 213.2);
+    --chart-4: oklch(0.378 0.015 216);
+    --chart-5: oklch(0.275 0.011 216.9);
+    --sidebar-background: oklch(0.218 0.008 223.9);
+    --sidebar-foreground: oklch(0.987 0.002 197.1);
+    --sidebar-primary: oklch(0.925 0.005 214.3);
+    --sidebar-primary-foreground: oklch(0.218 0.008 223.9);
+    --sidebar-accent: oklch(0.275 0.011 216.9);
+    --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.723 0.014 214.4);
 }
 
 @layer base {
@@ -204,12 +228,9 @@
         scrollbar-color: var(--foreground) var(--background);
     }
 
-    /* Hints stay black but thin and narrow, so they never read like a typed value. */
     ::placeholder {
-        color: var(--foreground);
+        color: var(--muted-foreground);
         opacity: 1;
-        font-weight: 300;
-        font-stretch: 87.5%;
     }
 
     /* Running text keeps a readable measure and avoids lone last words. */
@@ -227,11 +248,21 @@
         appearance: none;
         min-width: 0;
     }
+    /* Own chevron so the select text lines up with the other fields (browsers add their own inset otherwise). */
+    select {
+        -webkit-appearance: none;
+        appearance: none;
+        padding-right: 1.5rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%237b868c' d='M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32Z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.125rem center;
+        background-size: 0.875rem;
+    }
     ::-webkit-date-and-time-value {
         text-align: left;
     }
 
-    /* Checkboxes and radios in the same ink as everything else, also where iOS ignores accent-color.
+    /* Checkboxes and radios drawn the same everywhere, also where iOS ignores accent-color.
        Size comes from the element's own classes; 1rem is the fallback. */
     input[type='checkbox'],
     input[type='radio'] {
@@ -242,8 +273,8 @@
         width: 1rem;
         height: 1rem;
         margin: 0;
-        border: 1px solid var(--foreground);
-        background: var(--background);
+        border: 1px solid var(--input);
+        background: transparent;
         flex-shrink: 0;
     }
     input[type='radio'] {
@@ -253,7 +284,7 @@
         content: '';
         width: 0.625rem;
         height: 0.625rem;
-        background: var(--background);
+        background: var(--primary-foreground);
         clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
         transform: scale(0);
     }
@@ -262,11 +293,12 @@
         width: 0.5rem;
         height: 0.5rem;
         border-radius: 9999px;
-        background: var(--foreground);
+        background: var(--primary);
         transform: scale(0);
     }
     input[type='checkbox']:checked {
-        background: var(--foreground);
+        background: var(--primary);
+        border-color: var(--primary);
     }
     input[type='checkbox']:checked::before,
     input[type='radio']:checked::before {

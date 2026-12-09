@@ -2,7 +2,7 @@ import { Meldung } from '@/components/bausteine/meldung';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react';
 
 type Art = { art: string; titel: string; beschreibung: string; angepasst: boolean };
 

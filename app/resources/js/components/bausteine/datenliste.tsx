@@ -3,7 +3,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Link, router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
+import {
+    ArrowDownIcon as ArrowDown,
+    ArrowUpIcon as ArrowUp,
+    ArrowsDownUpIcon as ArrowUpDown,
+    CaretRightIcon as ChevronRight,
+    MagnifyingGlassIcon as Search,
+    SlidersHorizontalIcon as SlidersHorizontal,
+} from '@phosphor-icons/react';
 import { FormEvent, ReactNode, useState } from 'react';
 import { Meldung } from './meldung';
 

@@ -4,14 +4,14 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-    'inline-flex items-center rounded-sm border px-2 py-0.5 text-xs font-medium transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2',
+    'inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap text-[0.6875rem] font-semibold uppercase tracking-widest transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2',
     {
         variants: {
             variant: {
-                default: 'border-primary bg-primary text-primary-foreground',
-                secondary: 'border-foreground bg-background text-foreground',
-                destructive: 'border-destructive bg-background text-destructive',
-                outline: 'border-foreground border-dashed text-foreground',
+                default: 'text-foreground',
+                secondary: 'text-muted-foreground',
+                destructive: 'text-destructive',
+                outline: 'text-foreground',
             },
         },
         defaultVariants: {

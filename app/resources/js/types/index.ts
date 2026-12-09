@@ -1,4 +1,4 @@
-import { LucideIcon } from 'lucide-react';
+import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 export interface Auth {
     user: User;
@@ -18,7 +18,7 @@ export interface NavGroup {
 export interface NavItem {
     title: string;
     url: string;
-    icon?: LucideIcon | null;
+    icon?: PhosphorIcon | null;
     isActive?: boolean;
 }
 

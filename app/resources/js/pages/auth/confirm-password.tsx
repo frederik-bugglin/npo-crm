@@ -1,6 +1,6 @@
 // Components
 import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { CircleNotchIcon as LoaderCircle } from '@phosphor-icons/react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';

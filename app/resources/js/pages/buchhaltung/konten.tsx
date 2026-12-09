@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react';
 
 type Konto = { id: number; nummer: string; name: string; aktiv: boolean; rolle: string | null; pflicht: boolean };
 type Gruppe = { art: string; titel: string; konten: Konto[] };

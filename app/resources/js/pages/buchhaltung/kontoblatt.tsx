@@ -26,12 +26,12 @@ export default function Kontoblatt({ konto, jahr, jahre, eroeffnung, zeilen, sch
             <div className="grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-4 p-4">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <h1 className="titel-seite">{titel}</h1>
-                    <label className="grid gap-1 text-sm font-medium">
+                    <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
                         Geschäftsjahr
                         <select
                             value={jahr}
                             onChange={(e) => router.get(`/buchhaltung/konten/${konto.id}/blatt`, { jahr: e.target.value })}
-                            className="border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden md:text-sm"
+                            className="feld w-auto pr-6"
                         >
                             {Object.entries(jahre).map(([id, name]) => (
                                 <option key={id} value={id}>

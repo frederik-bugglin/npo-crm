@@ -66,7 +66,7 @@ export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute
                 <FehlerUebersicht fehler={errors} />
                 <form onSubmit={absenden} noValidate className="grid gap-4">
                     <fieldset className="grid gap-2">
-                        <legend className="mb-1 text-sm font-medium">Art</legend>
+                        <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">Art</legend>
                         <div className="flex flex-wrap gap-2">
                             {Object.entries(arten).map(([art, name]) => (
                                 <label

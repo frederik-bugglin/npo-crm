@@ -23,7 +23,7 @@ function beschreibung(id: string, fehler?: string, hinweis?: ReactNode) {
 
 function Rahmen({ id, label, fehler, pflicht, hinweis, className, children }: Basis & { children: ReactNode }) {
     return (
-        <div className={cn('grid min-w-0 content-start gap-1', className)}>
+        <div className={cn('grid min-w-0 content-start gap-1.5', className)}>
             <Label htmlFor={id}>
                 {label}
                 {pflicht && <span aria-hidden="true"> *</span>}
@@ -79,7 +79,7 @@ export function Textbereich({ wert, setze, zeilen = 4, ...basis }: Basis & { wer
                 rows={zeilen}
                 value={wert}
                 onChange={(e) => setze(e.target.value)}
-                className="border-input bg-background focus-visible:ring-ring rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:outline-hidden md:text-sm"
+                className="feld h-auto min-h-16 py-3"
                 {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
             />
         </Rahmen>
@@ -101,7 +101,7 @@ export function Auswahl({
                 value={wert}
                 onChange={(e) => setze(e.target.value)}
                 required={basis.pflicht}
-                className="border-input bg-background focus-visible:ring-ring h-9 w-full min-w-0 rounded-md border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden disabled:opacity-50 md:text-sm"
+                className="feld disabled:opacity-50"
                 {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
             >
                 {leer !== undefined && <option value="">{leer}</option>}
@@ -140,7 +140,9 @@ export function Ankreuzfeld({
                 aria-describedby={hinweis ? `${id}-hinweis` : undefined}
             />
             <div className="grid gap-0.5">
-                <Label htmlFor={id}>{label}</Label>
+                <Label htmlFor={id} className="text-sm font-normal tracking-normal normal-case">
+                    {label}
+                </Label>
                 {hinweis && (
                     <p id={`${id}-hinweis`} className="text-muted-foreground text-sm">
                         {hinweis}

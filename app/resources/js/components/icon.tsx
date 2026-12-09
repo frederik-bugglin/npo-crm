@@ -1,8 +1,8 @@
 import { cn } from '@/lib/utils';
-import { type LucideProps } from 'lucide-react';
+import { type IconProps as PhosphorIconProps } from '@phosphor-icons/react';
 
-interface IconProps extends Omit<LucideProps, 'ref'> {
-    iconNode: React.ComponentType<LucideProps>;
+interface IconProps extends Omit<PhosphorIconProps, 'ref'> {
+    iconNode: React.ComponentType<PhosphorIconProps>;
 }
 
 export function Icon({ iconNode: IconComponent, className, ...props }: IconProps) {

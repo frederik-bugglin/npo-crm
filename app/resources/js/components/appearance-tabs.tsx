@@ -1,12 +1,12 @@
 import { Appearance, useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
-import { LucideIcon, Monitor, Moon, Sun } from 'lucide-react';
+import { type Icon as PhosphorIcon, MonitorIcon as Monitor, MoonIcon as Moon, SunIcon as Sun } from '@phosphor-icons/react';
 import { HTMLAttributes } from 'react';
 
 export default function AppearanceToggleTab({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
     const { appearance, updateAppearance } = useAppearance();
 
-    const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
+    const tabs: { value: Appearance; icon: PhosphorIcon; label: string }[] = [
         { value: 'light', icon: Sun, label: 'Hell' },
         { value: 'dark', icon: Moon, label: 'Dunkel' },
         { value: 'system', icon: Monitor, label: 'System' },

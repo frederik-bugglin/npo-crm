@@ -97,12 +97,12 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                             {jahr.zeitraum}, {jahr.abgeschlossen ? 'abgeschlossen' : 'offen'}
                         </p>
                     </div>
-                    <label className="grid gap-1 text-sm font-medium">
+                    <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
                         Geschäftsjahr
                         <select
                             value={String(jahr.id)}
                             onChange={(e) => router.get('/buchhaltung/berichte', { jahr: e.target.value })}
-                            className="border-input bg-background focus-visible:ring-ring h-10 border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden md:text-sm"
+                            className="feld w-auto pr-6"
                         >
                             {Object.entries(jahre).map(([id, name]) => (
                                 <option key={id} value={id}>

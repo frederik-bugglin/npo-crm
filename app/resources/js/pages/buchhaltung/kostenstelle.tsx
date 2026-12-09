@@ -50,12 +50,12 @@ export default function KostenstelleFormular({
                             <h2 id="ergebnis-titel" className="titel-abschnitt">
                                 Ergebnis
                             </h2>
-                            <label className="grid gap-1 text-sm font-medium">
+                            <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
                                 Geschäftsjahr
                                 <select
                                     value={auswertung.jahr}
                                     onChange={(e) => router.get(`/buchhaltung/kostenstellen/${kostenstelle.id}`, { jahr: e.target.value })}
-                                    className="border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden md:text-sm"
+                                    className="feld w-auto pr-6"
                                 >
                                     {Object.entries(auswertung.jahre).map(([id, name]) => (
                                         <option key={id} value={id}>

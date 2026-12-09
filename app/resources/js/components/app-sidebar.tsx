@@ -5,25 +5,25 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import {
-    Archive,
-    BadgeCheck,
-    Banknote,
-    BookOpen,
-    Building2,
-    CalendarDays,
-    FileCheck,
-    FileText,
-    Globe,
-    HeartHandshake,
-    History,
-    Hourglass,
-    LayoutGrid,
-    Receipt,
-    Send,
-    Upload,
-    UserCheck,
-    Users,
-} from 'lucide-react';
+    ArchiveIcon as Archive,
+    SealCheckIcon as BadgeCheck,
+    MoneyIcon as Banknote,
+    BookOpenIcon as BookOpen,
+    BuildingsIcon as Building2,
+    CalendarDotsIcon as CalendarDays,
+    CertificateIcon as FileCheck,
+    FileTextIcon as FileText,
+    GlobeIcon as Globe,
+    HandHeartIcon as HeartHandshake,
+    ClockCounterClockwiseIcon as History,
+    HourglassIcon as Hourglass,
+    SquaresFourIcon as LayoutGrid,
+    ReceiptIcon as Receipt,
+    PaperPlaneTiltIcon as Send,
+    UploadSimpleIcon as Upload,
+    UserCheckIcon as UserCheck,
+    UsersIcon as Users,
+} from '@phosphor-icons/react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
