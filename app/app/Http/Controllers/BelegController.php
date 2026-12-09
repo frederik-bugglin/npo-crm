@@ -55,6 +55,10 @@ class BelegController extends Controller
     {
         abort_unless($beleg->entfernbar(), 403, 'Belege eines abgeschlossenen Geschäftsjahrs bleiben unverändert.');
         $beleg->delete();
+        // A partial release covered the removed receipt; it has to be given again.
+        if ($beleg->eingangsrechnung?->freigabe1_von) {
+            $beleg->eingangsrechnung->freigabeZuruecknehmen();
+        }
 
         return back()->with('status', "Beleg {$beleg->dateiname} entfernt.");
     }

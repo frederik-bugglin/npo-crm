@@ -79,7 +79,8 @@ class Beleg extends Model
     public function entfernbar(): bool
     {
         if ($this->eingangsrechnung) {
-            return $this->eingangsrechnung->istOffen() && ! app(Buchhaltung::class)->jahrFuer($this->eingangsrechnung->rechnungsdatum)?->istAbgeschlossen();
+            // Once released, the receipt is part of what was approved and stays.
+            return $this->eingangsrechnung->status === 'offen' && ! app(Buchhaltung::class)->jahrFuer($this->eingangsrechnung->rechnungsdatum)?->istAbgeschlossen();
         }
 
         return ! $this->buchung?->geschaeftsjahr?->istAbgeschlossen();
