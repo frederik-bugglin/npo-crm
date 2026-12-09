@@ -52,6 +52,8 @@ class HandleInertiaRequests extends Middleware
                     'verwalten' => (bool) $request->user()?->istAdministration(),
                     'sichern' => (bool) $request->user()?->can('sichern'),
                 ],
+                // Auditors see only the books, until this day.
+                'revisionBis' => $request->user()?->istRevision() ? $request->user()->gueltig_bis?->format('d.m.Y') : null,
             ],
             'status' => fn () => $request->session()->get('status'),
             // Letters per collective PDF, derived from the host's memory limit.

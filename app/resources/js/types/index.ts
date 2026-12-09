@@ -3,6 +3,8 @@ import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 export interface Auth {
     user: User;
     darf?: { bearbeiten: boolean; verwalten: boolean; sichern: boolean };
+    /** Set for auditors: the last day of their read access. */
+    revisionBis?: string | null;
 }
 
 export interface BreadcrumbItem {

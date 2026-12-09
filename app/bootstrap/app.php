@@ -3,6 +3,7 @@
 use App\Http\Middleware\AktualisierungAusstehend;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\KeinReferer;
+use App\Http\Middleware\RevisionBeschraenken;
 use App\Http\Middleware\VertrauenswuerdigeProxies;
 use App\Http\Middleware\ZurInstallation;
 use Illuminate\Foundation\Application;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             AktualisierungAusstehend::class,
+            RevisionBeschraenken::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

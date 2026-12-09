@@ -57,9 +57,8 @@ export function AppSidebar() {
     const { auth } = usePage<SharedData>().props;
     // Settings and the audit log are for administrators only.
     // Read-only roles still see the books.
-    const basis = auth.darf?.bearbeiten
-        ? [...mainNavItems, ...kasseNavItems]
-        : [...mainNavItems, { title: 'Buchhaltung', url: '/buchhaltung', icon: BookOpen }];
+    const buecher = [{ title: 'Buchhaltung', url: '/buchhaltung', icon: BookOpen }];
+    const basis = auth.revisionBis ? buecher : auth.darf?.bearbeiten ? [...mainNavItems, ...kasseNavItems] : [...mainNavItems, ...buecher];
     const eintraege = auth.darf?.verwalten
         ? [
               ...basis,

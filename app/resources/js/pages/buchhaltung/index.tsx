@@ -34,7 +34,8 @@ export default function Buchhaltung({
     eroeffnung: boolean;
     debitoren: boolean;
 }) {
-    const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
+    const { auth } = usePage<SharedData>().props;
+    const darf = auth.darf?.bearbeiten;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -42,8 +43,18 @@ export default function Buchhaltung({
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <h1 className="titel-seite">Buchhaltung</h1>
                 <Meldung />
+                {auth.revisionBis && (
+                    <p className="max-w-prose text-sm">
+                        Lesezugang für die Revision bis {auth.revisionBis}. Du siehst alle Buchungen, Konten und Berichte und kannst sie als PDF oder
+                        CSV herunterladen; ändern lässt sich nichts.
+                    </p>
+                )}
                 <ul className="grid gap-2">
-                    <Eintrag href="/buchhaltung/journal" titel="Journal" text="Alle Buchungen eines Geschäftsjahrs, neue Buchung erfassen." />
+                    <Eintrag
+                        href="/buchhaltung/journal"
+                        titel="Journal"
+                        text={darf ? 'Alle Buchungen eines Geschäftsjahrs, neue Buchung erfassen.' : 'Alle Buchungen eines Geschäftsjahrs.'}
+                    />
                     <Eintrag href="/buchhaltung/berichte" titel="Jahresrechnung" text="Bilanz, Erfolgsrechnung, Fonds, Abschluss und Export." />
                     <Eintrag href="/buchhaltung/konten" titel="Kontenplan" text={`${konten} Konten`} />
                     <Eintrag href="/buchhaltung/kostenstellen" titel="Kostenstellen" text="Projekte, Bereiche, Anlässe und zweckgebundene Fonds." />
@@ -57,6 +68,9 @@ export default function Buchhaltung({
                                     : 'Noch nicht erfasst: Bank, Kasse und weitere Bestände zu Beginn.'
                             }
                         />
+                    )}
+                    {auth.darf?.verwalten && (
+                        <Eintrag href="/revisionszugang" titel="Revisionszugang" text="Lesezugang auf Zeit für die Revisionsstelle." />
                     )}
                 </ul>
 

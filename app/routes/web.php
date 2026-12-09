@@ -21,6 +21,7 @@ use App\Http\Controllers\MitgliedschaftstypController;
 use App\Http\Controllers\OnlineSpendeController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProtokollController;
+use App\Http\Controllers\RevisionController;
 use App\Http\Controllers\SelbstpflegeController;
 use App\Http\Controllers\SelbstpflegeOeffentlichController;
 use App\Http\Controllers\SpendeController;
@@ -42,6 +43,12 @@ Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
     Route::post('pruefen', [SelbstpflegeOeffentlichController::class, 'codePruefen'])->middleware('throttle:10,1');
     Route::get('p/{token}', [SelbstpflegeOeffentlichController::class, 'show'])->name('selbstpflege.oeffentlich');
     Route::post('p/{token}', [SelbstpflegeOeffentlichController::class, 'speichern']);
+});
+
+// Auditors accept their invitation with a signed personal link.
+Route::middleware(['guest', 'throttle:20,1', 'kein-referer'])->group(function () {
+    Route::get('revision/einladung/{user}', [RevisionController::class, 'einladung'])->name('revision.einladung');
+    Route::post('revision/einladung/{user}', [RevisionController::class, 'annehmen'])->middleware('throttle:10,1');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -212,6 +219,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('jahreskalender/{schritt}/edit', [JahreskalenderController::class, 'edit'])->name('jahreskalender.edit');
         Route::put('jahreskalender/{schritt}', [JahreskalenderController::class, 'update'])->name('jahreskalender.update');
         Route::delete('jahreskalender/{schritt}', [JahreskalenderController::class, 'destroy'])->name('jahreskalender.destroy');
+        Route::get('revisionszugang', [RevisionController::class, 'index'])->name('revision.index');
+        Route::post('revisionszugang', [RevisionController::class, 'store'])->name('revision.store');
+        Route::post('revisionszugang/{user}/link', [RevisionController::class, 'linkNeu'])->name('revision.link');
+        Route::post('revisionszugang/{user}/beenden', [RevisionController::class, 'beenden'])->name('revision.beenden');
         Route::get('organisation', [OrganisationController::class, 'edit'])->name('organisation.edit');
         Route::put('organisation', [OrganisationController::class, 'update'])->name('organisation.update');
         Route::post('organisation/erscheinungsbild', [OrganisationController::class, 'design'])->name('organisation.design');

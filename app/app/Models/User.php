@@ -26,6 +26,8 @@ class User extends Authenticatable
         'password',
         'organisation_id',
         'rolle',
+        'gueltig_bis',
+        'einladung_angenommen_am',
     ];
 
     /**
@@ -49,6 +51,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'rolle' => Rolle::class,
+            'gueltig_bis' => 'date',
+            'einladung_angenommen_am' => 'datetime',
         ];
     }
 
@@ -65,5 +69,27 @@ class User extends Authenticatable
     public function istAdministration(): bool
     {
         return $this->rolle === Rolle::Administration;
+    }
+
+    public function istRevision(): bool
+    {
+        return $this->rolle === Rolle::Revision;
+    }
+
+    /** The access ends after its last day; ending it early sets that day to yesterday. */
+    public function revisionAbgelaufen(): bool
+    {
+        return $this->istRevision() && ($this->gueltig_bis === null || today()->gt($this->gueltig_bis));
+    }
+
+    /** Changes with every new password, so an invitation link works only once. */
+    public function einladungsMarke(): string
+    {
+        return substr(hash('sha256', (string) $this->password), 0, 16);
+    }
+
+    public function protokollBezeichnung(): string
+    {
+        return 'Revisionszugang '.$this->name;
     }
 }
