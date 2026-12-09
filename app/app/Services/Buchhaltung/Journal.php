@@ -79,14 +79,18 @@ class Journal
     /** Reverses an entry with a mirrored one on the same date; an entry can be reversed once. */
     public function storniere(Buchung $buchung, ?string $grund = null): Buchung
     {
-        if ($buchung->storno_von_id || $buchung->storniertDurch()->exists()) {
-            throw new BuchungAbgelehnt('Diese Buchung ist schon storniert oder selbst ein Storno.');
-        }
-        $zeilen = $buchung->zeilen()->with(['konto', 'kostenstelle'])->get()
-            ->map(fn (Buchungszeile $z) => ['konto' => $z->konto, 'kostenstelle' => $z->kostenstelle, 'soll' => $z->haben_rappen, 'haben' => $z->soll_rappen])->all();
-        $text = "Storno {$buchung->nummer}: {$buchung->text}".($grund ? " ({$grund})" : '');
+        return DB::transaction(function () use ($buchung, $grund) {
+            // Lock the entry, so two requests at the same time cannot both reverse it.
+            $buchung = Buchung::whereKey($buchung->id)->lockForUpdate()->firstOrFail();
+            if ($buchung->storno_von_id || $buchung->storniertDurch()->exists()) {
+                throw new BuchungAbgelehnt('Diese Buchung ist schon storniert oder selbst ein Storno.');
+            }
+            $zeilen = $buchung->zeilen()->with(['konto', 'kostenstelle'])->get()
+                ->map(fn (Buchungszeile $z) => ['konto' => $z->konto, 'kostenstelle' => $z->kostenstelle, 'soll' => $z->haben_rappen, 'haben' => $z->soll_rappen])->all();
+            $text = "Storno {$buchung->nummer}: {$buchung->text}".($grund ? " ({$grund})" : '');
 
-        return $this->buche($buchung->datum, $text, $zeilen, $buchung->quelle_type ? $buchung->quelle : null, $buchung);
+            return $this->buche($buchung->datum, $text, $zeilen, $buchung->quelle_type ? $buchung->quelle : null, $buchung);
+        });
     }
 
     private function pruefeKostenstelle(Konto $konto, ?Kostenstelle $k, \DateTimeInterface $datum, bool $storno): void
