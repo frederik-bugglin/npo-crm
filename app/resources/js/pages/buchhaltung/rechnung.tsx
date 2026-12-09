@@ -1,0 +1,364 @@
+import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
+import { Auswahl, Belegfeld, Textfeld } from '@/components/bausteine/felder';
+import { Meldung } from '@/components/bausteine/meldung';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import AppLayout from '@/layouts/app-layout';
+import { qrLesen } from '@/lib/qr-lesen';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { FilePdfIcon, ImageIcon } from '@phosphor-icons/react';
+import { FormEvent, useState } from 'react';
+
+type Liste = Record<string, string>;
+type BelegEintrag = { id: number; dateiname: string; bild: boolean; entfernbar: boolean };
+type Rechnung = {
+    id: number;
+    lieferant: string;
+    iban: string;
+    referenz: string;
+    mitteilung: string;
+    betrag: string;
+    rechnungsdatum: string;
+    faellig_am: string;
+    text: string;
+    konto: string;
+    kostenstelle: string;
+    status: string;
+    veraenderbar: boolean;
+    buchung: { id: number; nummer: number } | null;
+    belege: BelegEintrag[];
+};
+type Props = { rechnung: Rechnung | null; konten: Liste; pflichtKonten: string[]; kostenstellen: Liste; heute: string };
+
+type QrAntwort = {
+    iban: string;
+    lieferant: string;
+    betrag: string | null;
+    referenz: string | null;
+    mitteilung: string | null;
+    vorschlag: { konto: string; kostenstelle: string; text: string } | null;
+    fehler?: string;
+};
+
+function xsrf(): string {
+    return decodeURIComponent(
+        document.cookie
+            .split('; ')
+            .find((c) => c.startsWith('XSRF-TOKEN='))
+            ?.split('=')[1] ?? '',
+    );
+}
+
+export default function RechnungFormular({ rechnung, konten, pflichtKonten, kostenstellen, heute }: Props) {
+    const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
+    const bearbeitbar = Boolean(darf) && (rechnung === null || rechnung.veraenderbar);
+    const titel = rechnung ? `Rechnung von ${rechnung.lieferant}` : 'Rechnung erfassen';
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Buchhaltung', href: '/buchhaltung' },
+        { title: 'Rechnungen', href: '/buchhaltung/rechnungen' },
+        { title: rechnung ? rechnung.lieferant : 'Neu', href: '#' },
+    ];
+    const { data, setData, post, transform, processing, errors } = useForm({
+        lieferant: rechnung?.lieferant ?? '',
+        iban: rechnung?.iban ?? '',
+        referenz: rechnung?.referenz ?? '',
+        mitteilung: rechnung?.mitteilung ?? '',
+        betrag: rechnung?.betrag ?? '',
+        rechnungsdatum: rechnung?.rechnungsdatum ?? heute,
+        faellig_am: rechnung?.faellig_am ?? '',
+        text: rechnung?.text ?? '',
+        konto: rechnung?.konto ?? '',
+        kostenstelle: rechnung?.kostenstelle ?? '',
+        belege: [] as File[],
+    });
+    const [qrStatus, setQrStatus] = useState('');
+    const belegFehler = Object.entries(errors).find(([k]) => k.startsWith('belege'))?.[1];
+    const kostenstellePflicht = pflichtKonten.includes(data.konto);
+
+    // Reads the QR code of the first chosen file and fills in what it finds; nothing is sent until saved.
+    const waehleBelege = async (dateien: File[]) => {
+        setData('belege', dateien);
+        if (!dateien[0] || rechnung) return;
+        setQrStatus('QR-Code wird gesucht …');
+        try {
+            const text = await qrLesen(dateien[0]);
+            if (!text) {
+                setQrStatus('Kein QR-Code gefunden. Bitte die Angaben von Hand eintragen.');
+                return;
+            }
+            const antwort = await fetch('/buchhaltung/rechnungen/qr', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() },
+                body: JSON.stringify({ text }),
+            });
+            const qr: QrAntwort = await antwort.json();
+            if (!antwort.ok) {
+                setQrStatus(qr.fehler ?? 'Der QR-Code liess sich nicht lesen.');
+                return;
+            }
+            setData((d) => ({
+                ...d,
+                belege: dateien,
+                lieferant: qr.lieferant || d.lieferant,
+                iban: qr.iban,
+                betrag: qr.betrag ?? d.betrag,
+                referenz: qr.referenz ?? '',
+                mitteilung: qr.mitteilung ?? '',
+                text: d.text || qr.vorschlag?.text || qr.mitteilung || '',
+                konto: d.konto || qr.vorschlag?.konto || '',
+                kostenstelle: d.kostenstelle || qr.vorschlag?.kostenstelle || '',
+            }));
+            setQrStatus(
+                qr.vorschlag
+                    ? 'QR-Code gelesen. Kategorie wie bei der letzten Rechnung vorgeschlagen, bitte prüfen.'
+                    : 'QR-Code gelesen. Bitte Kategorie und Fälligkeit ergänzen.',
+            );
+        } catch {
+            setQrStatus('Die Datei liess sich nicht lesen. Bitte die Angaben von Hand eintragen.');
+        }
+    };
+
+    const absenden = (e: FormEvent) => {
+        e.preventDefault();
+        if (rechnung) {
+            transform((d) => ({ ...d, _method: 'put' }));
+            post(`/buchhaltung/rechnungen/${rechnung.id}`, { forceFormData: true, preserveScroll: true, onSuccess: () => setData('belege', []) });
+        } else {
+            post('/buchhaltung/rechnungen');
+        }
+    };
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={titel} />
+            <div className="flex max-w-3xl flex-col gap-6 p-4">
+                <div className="grid gap-1">
+                    <h1 className="titel-seite">{titel}</h1>
+                    {rechnung && (
+                        <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                            <Badge variant={rechnung.status === 'offen' ? 'default' : 'secondary'}>{rechnung.status}</Badge>
+                            {rechnung.buchung && (
+                                <Link href={`/buchhaltung/buchungen/${rechnung.buchung.id}`} className="underline underline-offset-4">
+                                    Buchung {rechnung.buchung.nummer}
+                                </Link>
+                            )}
+                        </p>
+                    )}
+                </div>
+                <Meldung />
+                <FehlerUebersicht fehler={errors} />
+
+                {rechnung && rechnung.belege.length > 0 && (
+                    <section className="grid gap-2" aria-labelledby="belege-titel">
+                        <h2 id="belege-titel" className="titel-abschnitt">
+                            Belege
+                        </h2>
+                        <ul className="grid gap-2">
+                            {rechnung.belege.map((b) => {
+                                const Icon = b.bild ? ImageIcon : FilePdfIcon;
+                                return (
+                                    <li key={b.id} className="bg-card flex items-start gap-3 border p-3 text-sm">
+                                        <Icon className="text-muted-foreground mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                                        <div className="grid min-w-0 flex-1 gap-1">
+                                            <a
+                                                href={`/buchhaltung/belege/${b.id}`}
+                                                target="_blank"
+                                                rel="noopener"
+                                                className="break-words underline-offset-4 hover:underline"
+                                            >
+                                                {b.dateiname}
+                                                <span className="sr-only"> (öffnet in neuem Tab)</span>
+                                            </a>
+                                            {bearbeitbar && b.entfernbar && (
+                                                <button
+                                                    type="button"
+                                                    className="text-muted-foreground hover:text-foreground min-h-6 justify-self-start text-xs underline-offset-4 hover:underline"
+                                                    onClick={() => router.delete(`/buchhaltung/belege/${b.id}`, { preserveScroll: true })}
+                                                >
+                                                    Entfernen<span className="sr-only"> {b.dateiname}</span>
+                                                </button>
+                                            )}
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                )}
+
+                <form onSubmit={absenden} className="grid gap-4">
+                    <fieldset disabled={!bearbeitbar} className="grid gap-4">
+                        {bearbeitbar && (
+                            <div className="grid gap-2">
+                                <Belegfeld
+                                    id="belege"
+                                    label={rechnung ? 'Weiteren Beleg anhängen' : 'Rechnung (PDF oder Foto)'}
+                                    dateien={data.belege}
+                                    setze={waehleBelege}
+                                    fehler={belegFehler}
+                                    hinweis={
+                                        rechnung
+                                            ? 'PDF oder Foto, bis 10 MB pro Datei.'
+                                            : 'Bei einer QR-Rechnung füllt die App die Angaben aus dem QR-Code aus.'
+                                    }
+                                />
+                                <p role="status" aria-live="polite" className="text-sm">
+                                    {qrStatus}
+                                </p>
+                            </div>
+                        )}
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Textfeld
+                                id="lieferant"
+                                label="Rechnungssteller"
+                                pflicht
+                                wert={data.lieferant}
+                                setze={(w) => setData('lieferant', w)}
+                                fehler={errors.lieferant}
+                            />
+                            <Textfeld
+                                id="betrag"
+                                label="Betrag (CHF)"
+                                pflicht
+                                inputMode="decimal"
+                                wert={data.betrag}
+                                setze={(w) => setData('betrag', w)}
+                                fehler={errors.betrag}
+                            />
+                            <Textfeld
+                                id="rechnungsdatum"
+                                label="Rechnungsdatum"
+                                typ="date"
+                                pflicht
+                                wert={data.rechnungsdatum}
+                                setze={(w) => setData('rechnungsdatum', w)}
+                                fehler={errors.rechnungsdatum}
+                            />
+                            <Textfeld
+                                id="faellig_am"
+                                label="Zahlbar bis"
+                                typ="date"
+                                wert={data.faellig_am}
+                                setze={(w) => setData('faellig_am', w)}
+                                fehler={errors.faellig_am}
+                                hinweis="Leer: 30 Tage nach Rechnungsdatum."
+                            />
+                        </div>
+                        <Textfeld
+                            id="text"
+                            label="Wofür"
+                            pflicht
+                            wert={data.text}
+                            setze={(w) => setData('text', w)}
+                            fehler={errors.text}
+                            hinweis="z.B. Saalmiete Jahreskonzert"
+                        />
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Auswahl
+                                id="konto"
+                                label="Kategorie"
+                                pflicht
+                                optionen={konten}
+                                leer="Bitte wählen"
+                                wert={data.konto}
+                                setze={(w) => setData('konto', w)}
+                                fehler={errors.konto}
+                            />
+                            {Object.keys(kostenstellen).length > 0 && (
+                                <Auswahl
+                                    id="kostenstelle"
+                                    label="Kostenstelle"
+                                    optionen={kostenstellen}
+                                    leer={kostenstellePflicht ? 'Bitte wählen' : 'Keine'}
+                                    pflicht={kostenstellePflicht}
+                                    wert={data.kostenstelle}
+                                    setze={(w) => setData('kostenstelle', w)}
+                                    fehler={errors.kostenstelle}
+                                />
+                            )}
+                        </div>
+                        <details className="text-sm" open={Boolean(data.iban || errors.iban || errors.referenz)}>
+                            <summary className="cursor-pointer py-1 font-medium">Zahlungsangaben</summary>
+                            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                                <Textfeld
+                                    id="iban"
+                                    label="IBAN"
+                                    wert={data.iban}
+                                    setze={(w) => setData('iban', w)}
+                                    fehler={errors.iban}
+                                    autoComplete="off"
+                                />
+                                <Textfeld
+                                    id="referenz"
+                                    label="Referenz"
+                                    wert={data.referenz}
+                                    setze={(w) => setData('referenz', w)}
+                                    fehler={errors.referenz}
+                                />
+                                <Textfeld
+                                    id="mitteilung"
+                                    label="Mitteilung"
+                                    className="sm:col-span-2"
+                                    wert={data.mitteilung}
+                                    setze={(w) => setData('mitteilung', w)}
+                                    fehler={errors.mitteilung}
+                                />
+                            </div>
+                        </details>
+                    </fieldset>
+                    <div className="flex flex-wrap gap-2">
+                        {bearbeitbar && (
+                            <Button type="submit" disabled={processing}>
+                                {rechnung ? 'Speichern' : 'Erfassen und buchen'}
+                            </Button>
+                        )}
+                        <Button asChild variant="outline">
+                            <Link href="/buchhaltung/rechnungen">{bearbeitbar ? 'Abbrechen' : 'Zur Übersicht'}</Link>
+                        </Button>
+                    </div>
+                </form>
+
+                {rechnung && bearbeitbar && (
+                    <section aria-labelledby="storno-titel" className="mt-10 border-t pt-6">
+                        <h2 id="storno-titel" className="titel-gruppe">
+                            Rechnung stornieren
+                        </h2>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            Falls die Rechnung nicht bezahlt wird, etwa weil sie doppelt erfasst ist. Die Buchung wird mit einem Storno aufgehoben.
+                        </p>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" className="mt-3">
+                                    Rechnung stornieren…
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>Rechnung von {rechnung.lieferant} stornieren?</DialogTitle>
+                                    <DialogDescription>Sie bleibt mit ihren Belegen sichtbar, wird aber nicht mehr bezahlt.</DialogDescription>
+                                </DialogHeader>
+                                <DialogFooter>
+                                    <DialogClose asChild>
+                                        <Button variant="outline">Abbrechen</Button>
+                                    </DialogClose>
+                                    <Button onClick={() => router.post(`/buchhaltung/rechnungen/${rechnung.id}/storno`)}>Stornieren</Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    </section>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

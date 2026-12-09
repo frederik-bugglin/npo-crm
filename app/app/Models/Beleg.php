@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\GehoertZurOrganisation;
 use App\Models\Concerns\WirdProtokolliert;
+use App\Services\Buchhaltung\Buchhaltung;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\UploadedFile;
@@ -17,7 +18,7 @@ class Beleg extends Model
 
     protected $table = 'belege';
 
-    protected $fillable = ['buchung_id', 'dateiname', 'pfad', 'mime', 'bytes', 'sha256', 'hochgeladen_von'];
+    protected $fillable = ['buchung_id', 'eingangsrechnung_id', 'dateiname', 'pfad', 'mime', 'bytes', 'sha256', 'hochgeladen_von'];
 
     protected $protokollOhne = ['pfad'];
 
@@ -43,7 +44,12 @@ class Beleg extends Model
         return $this->belongsTo(Buchung::class);
     }
 
-    public static function ablegen(UploadedFile $datei, ?Buchung $buchung = null): self
+    public function eingangsrechnung(): BelongsTo
+    {
+        return $this->belongsTo(Eingangsrechnung::class);
+    }
+
+    public static function ablegen(UploadedFile $datei, ?Buchung $buchung = null, ?Eingangsrechnung $rechnung = null): self
     {
         $mime = (string) $datei->getMimeType();
         $endung = self::TYPEN[$mime] ?? throw new \InvalidArgumentException("Dateityp {$mime} ist nicht erlaubt.");
@@ -52,6 +58,7 @@ class Beleg extends Model
 
         return self::create([
             'buchung_id' => $buchung?->id,
+            'eingangsrechnung_id' => $rechnung?->id,
             'dateiname' => Str::limit($datei->getClientOriginalName(), 190, ''),
             'pfad' => $pfad,
             'mime' => $mime,
@@ -71,6 +78,10 @@ class Beleg extends Model
     /** Receipts of a closed year stay; before that a wrong upload may be taken off again. */
     public function entfernbar(): bool
     {
+        if ($this->eingangsrechnung) {
+            return $this->eingangsrechnung->istOffen() && ! app(Buchhaltung::class)->jahrFuer($this->eingangsrechnung->rechnungsdatum)?->istAbgeschlossen();
+        }
+
         return ! $this->buchung?->geschaeftsjahr?->istAbgeschlossen();
     }
 

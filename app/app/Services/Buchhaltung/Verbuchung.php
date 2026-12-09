@@ -6,6 +6,7 @@ use App\Models\Bankbuchung;
 use App\Models\Beitragsrechnung;
 use App\Models\Beitragszahlung;
 use App\Models\Buchung;
+use App\Models\Eingangsrechnung;
 use App\Models\Guthaben;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
@@ -87,7 +88,7 @@ class Verbuchung
             }
         } elseif ($m instanceof Bankbuchung) {
             $liste[] = $m;
-        } elseif ($m instanceof Beitragsrechnung) {
+        } elseif ($m instanceof Beitragsrechnung || $m instanceof Eingangsrechnung) {
             $liste[] = $m;
         }
         foreach (['bankbuchung_id'] as $feld) {
@@ -113,6 +114,7 @@ class Verbuchung
             Beitragszahlung::whereNull('bankbuchung_id'),
             OnlineSpende::query(),
             Beitragsrechnung::query(),
+            Eingangsrechnung::query(),
         ];
         foreach ($quellen as $q) {
             $q->orderBy('id')->chunkById(200, function ($liste) use (&$z) {
@@ -168,6 +170,7 @@ class Verbuchung
             $m instanceof Beitragszahlung => $this->beitrag($m),
             $m instanceof OnlineSpende => $this->online($m),
             $m instanceof Beitragsrechnung => $this->rechnung($m),
+            $m instanceof Eingangsrechnung => $this->eingang($m),
             default => null,
         };
     }
@@ -259,6 +262,19 @@ class Verbuchung
         return [CarbonImmutable::parse($r->rechnungsdatum), "Beitragsrechnung {$r->jahr}", [
             ['konto' => $this->konto('debitoren'), 'soll' => $betrag],
             ['konto' => $this->konto('beitraege'), 'haben' => $betrag],
+        ]];
+    }
+
+    /** An open invoice is an expense owed to the supplier; a cancelled one keeps no entry. */
+    private function eingang(Eingangsrechnung $r): ?array
+    {
+        if ($r->status === 'storniert' || $r->betrag_rappen <= 0) {
+            return null;
+        }
+
+        return [CarbonImmutable::parse($r->rechnungsdatum), mb_substr("Rechnung {$r->lieferant}: {$r->text}", 0, 200), [
+            ['konto' => Konto::findOrFail($r->konto_id), 'soll' => $r->betrag_rappen, 'kostenstelle' => $r->kostenstelle_id ? Kostenstelle::find($r->kostenstelle_id) : null],
+            ['konto' => $this->konto('verbindlichkeiten'), 'haben' => $r->betrag_rappen],
         ]];
     }
 

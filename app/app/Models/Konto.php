@@ -30,6 +30,7 @@ class Konto extends Model
         'ungeklaert' => 'Ungeklärte Zahlungen',
         'debitoren' => 'Offene Beiträge',
         'guthaben' => 'Vorauszahlungen',
+        'verbindlichkeiten' => 'Rechnungen zum Bezahlen',
         'kapital' => 'Organisationskapital',
         'beitraege' => 'Mitgliederbeiträge',
         'spenden' => 'Spenden',

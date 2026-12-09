@@ -7,6 +7,7 @@ use App\Models\Beitragszahlung;
 use App\Models\Beleg;
 use App\Models\Buchung;
 use App\Models\Buchungszeile;
+use App\Models\Eingangsrechnung;
 use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
@@ -78,7 +79,7 @@ class BuchungController extends Controller
                 ]),
                 'storno_von' => $buchung->stornoVon ? ['id' => $buchung->stornoVon->id, 'nummer' => $buchung->stornoVon->nummer] : null,
                 'storniert_durch' => $buchung->storniertDurch ? ['id' => $buchung->storniertDurch->id, 'nummer' => $buchung->storniertDurch->nummer] : null,
-                'belege' => $buchung->belege->map(fn (Beleg $b) => [
+                'belege' => $buchung->belege->concat($buchung->quelle instanceof Eingangsrechnung ? $buchung->quelle->belege : [])->map(fn (Beleg $b) => [
                     'id' => $b->id,
                     'dateiname' => $b->dateiname,
                     'groesse' => $b->bytes >= 1048576 ? number_format($b->bytes / 1048576, 1, '.', '').' MB' : max(1, (int) round($b->bytes / 1024)).' KB',
@@ -243,6 +244,7 @@ class BuchungController extends Controller
             $q instanceof OnlineSpende => ['text' => 'Online-Spende', 'url' => "/online-spenden/{$q->id}"],
             $q instanceof Spende => ['text' => 'Spende beim Kontakt', 'url' => "/kontakte/{$q->kontakt_id}/edit"],
             $q instanceof Beitragszahlung => ['text' => 'Beitragszahlung', 'url' => '/beitraege'],
+            $q instanceof Eingangsrechnung => ['text' => "Rechnung von {$q->lieferant}", 'url' => "/buchhaltung/rechnungen/{$q->id}"],
             $b->quelle_type !== null => ['text' => 'Ursprung nicht mehr vorhanden', 'url' => null],
             default => null,
         };

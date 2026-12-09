@@ -19,7 +19,7 @@ final class Kontenplan
             ['1100', 'Offene Mitgliederbeiträge', 'aktiv', 'debitoren'],
             ['1300', 'Aktive Rechnungsabgrenzung', 'aktiv', null],
             ['1500', 'Mobiliar und Einrichtungen', 'aktiv', null],
-            ['2000', 'Verbindlichkeiten', 'passiv', null],
+            ['2000', 'Verbindlichkeiten', 'passiv', 'verbindlichkeiten'],
             ['2030', 'Vorauszahlungen von Mitgliedern', 'passiv', 'guthaben'],
             ['2300', 'Passive Rechnungsabgrenzung', 'passiv', null],
             ['2600', 'Zweckgebundene Fonds', 'passiv', null],

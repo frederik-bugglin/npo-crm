@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Beleg;
+use App\Models\Buchung;
+use App\Models\Eingangsrechnung;
+use App\Models\Konto;
+use App\Models\Kostenstelle;
+use App\Rules\GueltigeIban;
+use App\Services\Buchhaltung\Buchhaltung;
+use App\Support\Betrag;
+use App\Support\Iban;
+use App\Support\QrZahlteil;
+use App\Support\Referenz;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Invoices to pay: captured with their receipt, booked as payables until paid. */
+class EingangsrechnungController extends Controller
+{
+    public function __construct(private Buchhaltung $buchhaltung) {}
+
+    public function index(Request $request): Response
+    {
+        abort_unless(Buchhaltung::istEingerichtet(), 404);
+        $alle = $request->query('status') === 'alle';
+        $liste = Eingangsrechnung::when(! $alle, fn ($q) => $q->where('status', 'offen'))
+            ->orderByRaw("CASE WHEN status = 'offen' THEN 0 ELSE 1 END")->orderBy('faellig_am')->orderBy('id')->get();
+        $offen = Eingangsrechnung::where('status', 'offen');
+
+        return Inertia::render('buchhaltung/rechnungen', [
+            'rechnungen' => $liste->map(fn (Eingangsrechnung $r) => [
+                'id' => $r->id,
+                'lieferant' => $r->lieferant,
+                'text' => $r->text,
+                'betrag' => Betrag::formatiere($r->betrag_rappen),
+                'faellig' => $r->faellig_am->format('d.m.Y'),
+                'status' => $r->status,
+                'ueberfaellig' => $r->istUeberfaellig(),
+            ]),
+            'summe' => Betrag::formatiere((int) (clone $offen)->sum('betrag_rappen')),
+            'anzahl' => (clone $offen)->count(),
+            'alle' => $alle,
+        ]);
+    }
+
+    public function create(): Response
+    {
+        abort_unless(Buchhaltung::istEingerichtet(), 404);
+
+        return $this->formular(null);
+    }
+
+    public function show(Eingangsrechnung $eingangsrechnung): Response
+    {
+        return $this->formular($eingangsrechnung);
+    }
+
+    /** Checks the payload the browser read from the QR code and suggests the booking from earlier invoices. */
+    public function qr(Request $request): JsonResponse
+    {
+        $daten = QrZahlteil::lies((string) $request->input('text'));
+        if (! $daten) {
+            return response()->json(['fehler' => 'Kein gültiger QR-Zahlteil. Bitte die Angaben von Hand eintragen.'], 422);
+        }
+        if ($daten['waehrung'] !== 'CHF') {
+            return response()->json(['fehler' => "Die Rechnung lautet auf {$daten['waehrung']}. Zurzeit lassen sich nur Rechnungen in CHF erfassen."], 422);
+        }
+
+        return response()->json($daten + ['vorschlag' => $this->vorschlag($daten['iban'], $daten['lieferant'])]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        abort_unless(Buchhaltung::istEingerichtet(), 404);
+        $werte = $this->pruefe($request);
+        $r = Eingangsrechnung::create($werte + ['erfasst_von' => $request->user()->id, 'status' => 'offen']);
+        foreach ($request->file('belege', []) as $datei) {
+            Beleg::ablegen($datei, null, $r);
+        }
+
+        return to_route('buchhaltung.rechnungen')->with('status', "Rechnung von {$r->lieferant} erfasst und gebucht.");
+    }
+
+    public function update(Request $request, Eingangsrechnung $eingangsrechnung): RedirectResponse
+    {
+        $this->veraenderbar($eingangsrechnung);
+        $eingangsrechnung->update($this->pruefe($request));
+        foreach ($request->file('belege', []) as $datei) {
+            Beleg::ablegen($datei, null, $eingangsrechnung);
+        }
+
+        return back()->with('status', 'Rechnung gespeichert. Die Buchung ist nachgeführt.');
+    }
+
+    public function stornieren(Eingangsrechnung $eingangsrechnung): RedirectResponse
+    {
+        $this->veraenderbar($eingangsrechnung);
+        $eingangsrechnung->update(['status' => 'storniert']);
+
+        return back()->with('status', 'Rechnung storniert. Die Buchung ist mit einem Storno aufgehoben.');
+    }
+
+    private function formular(?Eingangsrechnung $r): Response
+    {
+        $konten = Konto::where('aktiv', true)->where('art', 'aufwand')->orderBy('nummer')->get();
+        $buchung = $r ? Buchung::where('quelle_type', $r->getMorphClass())->where('quelle_id', $r->id)
+            ->whereNull('storno_von_id')->whereDoesntHave('storniertDurch')->latest('id')->first() : null;
+
+        return Inertia::render('buchhaltung/rechnung', [
+            'rechnung' => $r ? [
+                'id' => $r->id,
+                'lieferant' => $r->lieferant,
+                'iban' => Iban::formatiere($r->iban),
+                'referenz' => $r->referenz ? Referenz::formatiere($r->referenz) : '',
+                'mitteilung' => $r->mitteilung ?? '',
+                'betrag' => Betrag::formatiere($r->betrag_rappen),
+                'rechnungsdatum' => $r->rechnungsdatum->toDateString(),
+                'faellig_am' => $r->faellig_am->toDateString(),
+                'text' => $r->text,
+                'konto' => (string) $r->konto_id,
+                'kostenstelle' => $r->kostenstelle_id ? (string) $r->kostenstelle_id : '',
+                'status' => $r->status,
+                'veraenderbar' => $this->istVeraenderbar($r),
+                'buchung' => $buchung ? ['id' => $buchung->id, 'nummer' => $buchung->nummer] : null,
+                'belege' => $r->belege->map(fn (Beleg $b) => [
+                    'id' => $b->id, 'dateiname' => $b->dateiname, 'bild' => str_starts_with($b->mime, 'image/'), 'entfernbar' => $b->entfernbar(),
+                ]),
+            ] : null,
+            'konten' => $konten->mapWithKeys(fn (Konto $k) => [(string) $k->id => "{$k->nummer} {$k->name}"]),
+            'pflichtKonten' => $konten->where('kostenstelle_pflicht', true)->pluck('id')->map(fn ($id) => (string) $id)->values(),
+            'kostenstellen' => Kostenstelle::where('aktiv', true)->orderBy('nummer')->orderBy('name')->get()
+                ->mapWithKeys(fn (Kostenstelle $k) => [(string) $k->id => $k->bezeichnung()]),
+            'heute' => today()->toDateString(),
+        ]);
+    }
+
+    private function pruefe(Request $request): array
+    {
+        $d = $request->validate([
+            'lieferant' => ['required', 'string', 'max:100'],
+            'iban' => ['nullable', 'string', 'max:42', new GueltigeIban],
+            'referenz' => ['nullable', 'string', 'max:40'],
+            'mitteilung' => ['nullable', 'string', 'max:140'],
+            'betrag' => ['required', 'string', 'max:20'],
+            'rechnungsdatum' => ['required', 'date'],
+            'faellig_am' => ['nullable', 'date', 'after_or_equal:rechnungsdatum'],
+            'text' => ['required', 'string', 'max:200'],
+            'konto' => ['required', 'integer'],
+            'kostenstelle' => ['nullable', 'integer'],
+            'belege' => ['nullable', 'array', 'max:10'],
+            'belege.*' => BelegController::regeln(),
+        ], ['faellig_am.after_or_equal' => 'Die Fälligkeit liegt vor dem Rechnungsdatum.', ...BelegController::meldungen()], [
+            'lieferant' => 'Rechnungssteller', 'text' => 'Wofür', 'konto' => 'Kategorie',
+        ]);
+        $rappen = Betrag::lies($d['betrag']);
+        if ($rappen === null || $rappen <= 0) {
+            throw ValidationException::withMessages(['betrag' => 'Bitte einen Betrag grösser als null eingeben, z.B. 120 oder 120.50.']);
+        }
+        $konto = Konto::where('aktiv', true)->where('art', 'aufwand')->find($d['konto'])
+            ?? throw ValidationException::withMessages(['konto' => 'Bitte eine Kategorie aus der Liste wählen.']);
+        $kostenstelle = ($d['kostenstelle'] ?? null) ? Kostenstelle::where('aktiv', true)->find($d['kostenstelle']) : null;
+        if (($d['kostenstelle'] ?? null) && ! $kostenstelle) {
+            throw ValidationException::withMessages(['kostenstelle' => 'Bitte eine Kostenstelle aus der Liste wählen.']);
+        }
+        if ($konto->kostenstelle_pflicht && ! $kostenstelle) {
+            throw ValidationException::withMessages(['kostenstelle' => 'Diese Kategorie verlangt eine Kostenstelle.']);
+        }
+        $datum = Carbon::parse($d['rechnungsdatum']);
+        $jahr = $this->buchhaltung->jahrFuer($datum);
+        if (! $jahr || $jahr->istAbgeschlossen()) {
+            throw ValidationException::withMessages(['rechnungsdatum' => 'Für dieses Datum gibt es kein offenes Geschäftsjahr.']);
+        }
+        $referenz = ($d['referenz'] ?? null) ? str_replace(' ', '', $d['referenz']) : null;
+
+        return [
+            'lieferant' => $d['lieferant'],
+            'iban' => ($d['iban'] ?? null) ? Iban::normalisiere($d['iban']) : null,
+            'referenz' => $referenz,
+            'mitteilung' => $d['mitteilung'] ?? null,
+            'betrag_rappen' => $rappen,
+            'rechnungsdatum' => $datum->toDateString(),
+            // Without a due date the usual 30 days apply.
+            'faellig_am' => $d['faellig_am'] ?? $datum->copy()->addDays(30)->toDateString(),
+            'text' => $d['text'],
+            'konto_id' => $konto->id,
+            'kostenstelle_id' => $kostenstelle?->id,
+        ];
+    }
+
+    /** @return array{konto: string, kostenstelle: string}|null */
+    private function vorschlag(?string $iban, ?string $lieferant): ?array
+    {
+        $frueher = Eingangsrechnung::where('status', '!=', 'storniert')
+            ->where(fn ($q) => $q->when($iban, fn ($q) => $q->where('iban', $iban))->when($lieferant, fn ($q) => $q->orWhere('lieferant', $lieferant)))
+            ->latest('rechnungsdatum')->latest('id')->first();
+
+        return $frueher ? ['konto' => (string) $frueher->konto_id, 'kostenstelle' => $frueher->kostenstelle_id ? (string) $frueher->kostenstelle_id : '', 'text' => $frueher->text] : null;
+    }
+
+    private function istVeraenderbar(Eingangsrechnung $r): bool
+    {
+        return $r->istOffen() && ! $this->buchhaltung->jahrFuer($r->rechnungsdatum)?->istAbgeschlossen();
+    }
+
+    private function veraenderbar(Eingangsrechnung $r): void
+    {
+        abort_unless($this->istVeraenderbar($r), 403, 'Diese Rechnung lässt sich nicht mehr ändern.');
+    }
+}
