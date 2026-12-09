@@ -230,11 +230,11 @@ export function Datenliste<T>({
 
             {/* Below md: one card per entry; the whole card opens the entry (stretched link on the title). */}
             <ul className="flex flex-col gap-3 md:hidden" aria-label={titel}>
-                {eintraege.data.length === 0 && <li className="border px-3 py-6 text-center">Keine {einheit} gefunden.</li>}
+                {eintraege.data.length === 0 && <li className="bg-card border px-3 py-6 text-center">Keine {einheit} gefunden.</li>}
                 {eintraege.data.map((e) => (
                     <li
                         key={schluessel(e)}
-                        className={`relative border p-3 ${href ? 'focus-within:bg-foreground focus-within:text-background pr-10 transition-colors duration-150 [&:hover_a]:underline' : ''}`}
+                        className={`bg-card relative border p-3 ${href ? 'focus-within:bg-foreground focus-within:text-background pr-10 transition-colors duration-150 [&:hover_a]:underline' : ''}`}
                     >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                             {href ? (
@@ -272,7 +272,7 @@ export function Datenliste<T>({
                 ))}
             </ul>
 
-            <div className="hidden overflow-x-auto border md:block">
+            <div className="bg-card hidden overflow-x-auto border md:block">
                 <table className="w-full text-sm tabular-nums">
                     <caption className="sr-only">
                         {titel}, {eintraege.total} Einträge

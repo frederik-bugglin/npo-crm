@@ -142,8 +142,9 @@
 
 :root {
     color-scheme: light;
-    /* Mist: cool blue-grey neutrals. Input and ring darker than the preset so field lines and focus reach 3:1. */
-    --background: oklch(1 0 0);
+    /* Mist: cool blue-grey neutrals. Input and ring darker than the preset so field lines and focus reach 3:1.
+       The page is light grey; cards, lists and popovers stay white on it. */
+    --background: oklch(0.975 0.002 197.1);
     --foreground: oklch(0.148 0.004 228.8);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.148 0.004 228.8);
