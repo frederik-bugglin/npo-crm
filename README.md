@@ -57,3 +57,5 @@ Das ganze Konzept mit Roadmap, Datenmodell und offenen Fragen steht in [docs/des
 ## Lizenz
 
 [AGPL-3.0](LICENSE)
+
+Mitgelieferte Daten: Das Verzeichnis der Postleitzahlen und Ortschaften (`app/resources/data/ortschaften-ch-li.csv`) stammt aus dem amtlichen Ortschaftenverzeichnis, ©swisstopo, [Nutzungsbedingungen](https://www.swisstopo.admin.ch/ogd-conditions). Aktualisieren mit `php artisan ortschaften:aktualisieren`.

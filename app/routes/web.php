@@ -24,6 +24,7 @@ use App\Http\Controllers\MitgliedschaftController;
 use App\Http\Controllers\MitgliedschaftstypController;
 use App\Http\Controllers\OnlineSpendeController;
 use App\Http\Controllers\OrganisationController;
+use App\Http\Controllers\OrtschaftenController;
 use App\Http\Controllers\ProtokollController;
 use App\Http\Controllers\RevisionController;
 use App\Http\Controllers\SelbstpflegeController;
@@ -59,6 +60,9 @@ Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
     Route::get('s/{token}', [SpesenOeffentlichController::class, 'show'])->name('spesen.oeffentlich');
     Route::post('s/{token}', [SpesenOeffentlichController::class, 'einreichen'])->middleware('throttle:10,1');
 });
+
+// Public locality directory (©swisstopo) for postcode autofill, also on the self-service page.
+Route::get('ortschaften.json', OrtschaftenController::class)->middleware('throttle:30,1')->name('ortschaften');
 
 // People and auditors accept their invitation with a signed personal link.
 Route::middleware(['guest', 'throttle:20,1', 'kein-referer'])->group(function () {

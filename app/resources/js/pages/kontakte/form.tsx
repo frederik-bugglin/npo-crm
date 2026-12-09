@@ -4,6 +4,7 @@ import { Ankreuzfeld, Auswahl, Gruppe, Textbereich, Textfeld } from '@/component
 import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Loeschbereich } from '@/components/bausteine/loeschbereich';
 import { Meldung } from '@/components/bausteine/meldung';
+import { PlzOrt } from '@/components/bausteine/plz-ort';
 import { VerlaufBereich, type VerlaufEintrag } from '@/components/kontakt/verlauf';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -221,8 +222,16 @@ export default function KontaktFormular({
                             <Textfeld label="Adresszusatz" {...feld('adresszusatz')} hinweis="z.B. c/o oder Abteilung" className="col-span-full" />
                             <Textfeld label="Strasse und Nr." {...feld('strasse')} autoComplete="address-line1" />
                             <Textfeld label="Postfach" {...feld('postfach')} />
-                            <Textfeld label="PLZ" {...feld('plz')} autoComplete="postal-code" inputMode="numeric" />
-                            <Textfeld label="Ort" {...feld('ort')} autoComplete="address-level2" />
+                            <PlzOrt
+                                plz={data.plz}
+                                ort={data.ort}
+                                land={data.land}
+                                setzePlz={(w) => setData('plz', w)}
+                                setzeOrt={(w) => setData('ort', w)}
+                                setzeLand={(w) => setData('land', w)}
+                                fehlerPlz={errors.plz}
+                                fehlerOrt={errors.ort}
+                            />
                             <Auswahl label="Land" {...feld('land')} optionen={optionen.laender} pflicht />
                         </Gruppe>
 

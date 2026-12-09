@@ -4,6 +4,7 @@ export type SelbstpflegeTexte = Record<
     | 'danke_seite'
     | 'fragen'
     | 'keine_angabe'
+    | 'ergaenzt'
     | 'alles_stimmt'
     | 'korrigieren'
     | 'nachricht'

@@ -45,6 +45,7 @@ export function Textfeld({
     typ = 'text',
     autoComplete,
     inputMode,
+    liste,
     ...basis
 }: Basis & {
     wert: string;
@@ -52,6 +53,8 @@ export function Textfeld({
     typ?: string;
     autoComplete?: string;
     inputMode?: 'text' | 'numeric' | 'decimal' | 'email' | 'tel';
+    /** id of a <datalist> with suggestions */
+    liste?: string;
 }) {
     return (
         <Rahmen {...basis}>
@@ -64,6 +67,7 @@ export function Textfeld({
                 required={basis.pflicht}
                 autoComplete={autoComplete}
                 inputMode={inputMode}
+                list={liste}
                 {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
             />
         </Rahmen>

@@ -1,6 +1,7 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Ankreuzfeld, Auswahl, Dateifeld, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
+import { PlzOrt } from '@/components/bausteine/plz-ort';
 import { Signatur, Zertifikat } from '@/components/organisation/signatur';
 import { Person, Unterzeichnende } from '@/components/organisation/unterzeichnende';
 import { Button } from '@/components/ui/button';
@@ -134,8 +135,17 @@ export default function Organisation({
                         <Textfeld {...feld('name')} label="Name" pflicht className="col-span-full" autoComplete="organization" />
                         <Textfeld {...feld('adresszusatz')} label="Adresszusatz" className="col-span-full" hinweis="z.B. c/o Kassierin" />
                         <Textfeld {...feld('strasse')} label="Strasse und Nummer" className="col-span-full" />
-                        <Textfeld {...feld('plz')} label="Postleitzahl" inputMode="numeric" />
-                        <Textfeld {...feld('ort')} label="Ort" />
+                        <PlzOrt
+                            plz={angaben.data.plz ?? ''}
+                            ort={angaben.data.ort ?? ''}
+                            land={angaben.data.land}
+                            setzePlz={(w) => angaben.setData('plz', w)}
+                            setzeOrt={(w) => angaben.setData('ort', w)}
+                            setzeLand={(w) => angaben.setData('land', w)}
+                            fehlerPlz={angaben.errors.plz}
+                            fehlerOrt={angaben.errors.ort}
+                            labelPlz="Postleitzahl"
+                        />
                         <Auswahl {...feld('land')} label="Land" optionen={laender} />
                     </Gruppe>
                     <Gruppe titel="Währung und Zahlen">

@@ -12,6 +12,7 @@ return [
             'divers' => 'Ohne Anrede',
         ],
         'keine_angabe' => 'Keine Angabe',
+        'ergaenzt' => 'Ergänzt: :wert',
         'alles_stimmt' => 'Alles stimmt',
         'korrigieren' => 'Etwas korrigieren',
         'nachricht' => 'Nachricht (optional)',

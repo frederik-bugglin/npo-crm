@@ -12,6 +12,7 @@ return [
             'divers' => 'Senza appellativo',
         ],
         'keine_angabe' => 'Nessuna indicazione',
+        'ergaenzt' => 'Completato: :wert',
         'alles_stimmt' => 'È tutto corretto',
         'korrigieren' => 'Correggere qualcosa',
         'nachricht' => 'Messaggio (facoltativo)',

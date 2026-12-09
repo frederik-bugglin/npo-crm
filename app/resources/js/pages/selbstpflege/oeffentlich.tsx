@@ -1,5 +1,6 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { PlzOrt } from '@/components/bausteine/plz-ort';
 import { Button } from '@/components/ui/button';
 import OeffentlichLayout, { type OeffentlicheOrganisation } from '@/layouts/oeffentlich-layout';
 import { type SelbstpflegeTexte } from '@/lib/selbstpflege-texte';
@@ -61,6 +62,9 @@ export default function Oeffentlich({ organisation, felder, werte, nachricht, st
         );
     }
 
+    // Postcode and place go together, with suggestions from the official directory.
+    const mitVerzeichnis = felder.includes('plz') && felder.includes('ort');
+
     const feld = (f: string) => ({
         id: f,
         label: t.felder[f] ?? f,
@@ -92,7 +96,22 @@ export default function Oeffentlich({ organisation, felder, werte, nachricht, st
                 <FehlerUebersicht fehler={errors} texte={{ eins: t.fehler_eins, mehrere: t.fehler_mehrere }} />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {felder.map((f) =>
-                        f === 'anrede' ? (
+                        mitVerzeichnis && f === 'ort' ? null : mitVerzeichnis && f === 'plz' ? (
+                            <PlzOrt
+                                key={f}
+                                plz={feld('plz').wert}
+                                ort={feld('ort').wert}
+                                land={felder.includes('land') ? feld('land').wert : undefined}
+                                setzePlz={feld('plz').setze}
+                                setzeOrt={feld('ort').setze}
+                                setzeLand={felder.includes('land') ? feld('land').setze : undefined}
+                                fehlerPlz={feld('plz').fehler}
+                                fehlerOrt={feld('ort').fehler}
+                                labelPlz={t.felder.plz}
+                                labelOrt={t.felder.ort}
+                                meldungErgaenzt={(w) => t.ergaenzt.replace(':wert', w)}
+                            />
+                        ) : f === 'anrede' ? (
                             <Auswahl key={f} {...feld(f)} optionen={t.anreden} leer={t.keine_angabe} />
                         ) : f === 'land' ? (
                             <Auswahl key={f} {...feld(f)} optionen={t.laender} />

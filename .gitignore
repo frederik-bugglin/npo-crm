@@ -27,3 +27,5 @@ DESIGN.md
 *.csv
 *.xlsx
 *.xls
+# Exception: the public locality directory (©swisstopo), no personal data
+!app/resources/data/ortschaften-ch-li.csv

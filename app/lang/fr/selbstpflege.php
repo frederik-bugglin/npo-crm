@@ -12,6 +12,7 @@ return [
             'divers' => 'Sans civilité',
         ],
         'keine_angabe' => 'Aucune indication',
+        'ergaenzt' => 'Complété : :wert',
         'alles_stimmt' => 'Tout est correct',
         'korrigieren' => 'Corriger quelque chose',
         'nachricht' => 'Message (facultatif)',

@@ -37,7 +37,13 @@ class KontaktVorschlag
         }
         [$strasse, $plz, $ort, $praefixLand] = self::zerlegeAdresse($adresse);
         $land = $praefixLand ?? self::landAusIban($iban, $plz) ?? $standardLand;
-        $anschrift = ['strasse' => $strasse, 'plz' => $plz, 'ort' => $ort, 'land' => $land, 'sprache' => self::SPRACHE_NACH_LAND[$land] ?? 'de'];
+        $sprache = self::SPRACHE_NACH_LAND[$land] ?? 'de';
+        // A Swiss or Liechtenstein place from the official directory settles the country and, in Switzerland, the language.
+        if (in_array($land, ['CH', 'LI'], true) && ($ortschaft = Ortschaften::finde($plz, $ort))) {
+            $land = $ortschaft['land'];
+            $sprache = in_array($ortschaft['sprache'], ['fr', 'it'], true) ? $ortschaft['sprache'] : 'de';
+        }
+        $anschrift = ['strasse' => $strasse, 'plz' => $plz, 'ort' => $ort, 'land' => $land, 'sprache' => $sprache];
         $teile = preg_split('/\s+/u', $name);
 
         // Bank names are "Firstname Lastname" or an organisation; a single word is never a full person name.
