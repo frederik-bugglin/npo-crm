@@ -1,4 +1,4 @@
-import { Textfeld } from '@/components/bausteine/felder';
+import { Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,10 +14,12 @@ import {
 } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { FilePdfIcon, ImageIcon } from '@phosphor-icons/react';
 
 type Zeile = { konto: string; konto_id: number; kostenstelle: string | null; kostenstelle_id: number | null; soll: string; haben: string };
 type Verweis = { id: number; nummer: number } | null;
+type BelegEintrag = { id: number; dateiname: string; groesse: string; bild: boolean; entfernbar: boolean };
 type Buchung = {
     id: number;
     nummer: number;
@@ -30,8 +32,83 @@ type Buchung = {
     zeilen: Zeile[];
     storno_von: Verweis;
     storniert_durch: Verweis;
+    belege: BelegEintrag[];
+    offen: boolean;
     stornierbar: boolean;
 };
+
+function Belege({ buchung, darf }: { buchung: Buchung; darf: boolean }) {
+    const form = useForm({ belege: [] as File[] });
+    const fehler = Object.entries(form.errors).find(([k]) => k.startsWith('belege'))?.[1];
+
+    return (
+        <section className="grid gap-3" aria-labelledby="belege-titel">
+            <h2 id="belege-titel" className="titel-abschnitt">
+                Belege
+            </h2>
+            {buchung.belege.length === 0 ? (
+                <p className="text-muted-foreground text-sm">Kein Beleg angehängt.</p>
+            ) : (
+                <ul className="grid gap-2">
+                    {buchung.belege.map((b) => {
+                        const Icon = b.bild ? ImageIcon : FilePdfIcon;
+                        return (
+                            <li key={b.id} className="bg-card flex items-start gap-3 border p-3 text-sm">
+                                <Icon className="text-muted-foreground mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                                <div className="grid min-w-0 flex-1 gap-1">
+                                    <a
+                                        href={`/buchhaltung/belege/${b.id}`}
+                                        target="_blank"
+                                        rel="noopener"
+                                        className="break-words underline-offset-4 hover:underline"
+                                    >
+                                        {b.dateiname}
+                                        <span className="sr-only"> (öffnet in neuem Tab)</span>
+                                    </a>
+                                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-xs tabular-nums">
+                                        <span>{b.groesse}</span>
+                                        {darf && b.entfernbar && (
+                                            <button
+                                                type="button"
+                                                className="hover:text-foreground min-h-6 underline-offset-4 hover:underline"
+                                                onClick={() => router.delete(`/buchhaltung/belege/${b.id}`, { preserveScroll: true })}
+                                            >
+                                                Entfernen<span className="sr-only"> {b.dateiname}</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+            {darf && buchung.offen && (
+                <form
+                    className="grid gap-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.post(`/buchhaltung/buchungen/${buchung.id}/belege`, { preserveScroll: true, onSuccess: () => form.reset() });
+                    }}
+                >
+                    <Belegfeld
+                        id="belege"
+                        label="Beleg anhängen"
+                        dateien={form.data.belege}
+                        setze={(w) => form.setData('belege', w)}
+                        fehler={fehler}
+                        hinweis="PDF oder Foto, bis 10 MB pro Datei. Belege eines abgeschlossenen Jahrs bleiben unverändert."
+                    />
+                    <div>
+                        <Button type="submit" variant="outline" disabled={form.processing || form.data.belege.length === 0}>
+                            Hochladen
+                        </Button>
+                    </div>
+                </form>
+            )}
+        </section>
+    );
+}
 
 export default function BuchungAnsicht({ buchung }: { buchung: Buchung }) {
     const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
@@ -122,6 +199,7 @@ export default function BuchungAnsicht({ buchung }: { buchung: Buchung }) {
                         ))}
                     </tbody>
                 </table>
+                <Belege buchung={buchung} darf={Boolean(darf)} />
                 <div>
                     <Button asChild variant="outline">
                         <Link href="/buchhaltung/journal">Zum Journal</Link>

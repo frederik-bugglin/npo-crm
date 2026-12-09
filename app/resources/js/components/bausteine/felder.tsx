@@ -163,6 +163,9 @@ export function Gruppe({ titel, children, className }: { titel: string; children
     );
 }
 
+const dateiKlasse =
+    'file:border-input file:text-foreground hover:file:bg-muted w-full min-w-0 text-sm file:mr-3 file:h-9 file:border file:bg-transparent file:px-4 file:text-xs file:font-semibold file:tracking-widest file:uppercase';
+
 export function Dateifeld({ setze, accept, ...basis }: Basis & { setze: (datei: File | null) => void; accept?: string }) {
     return (
         <Rahmen {...basis}>
@@ -172,9 +175,28 @@ export function Dateifeld({ setze, accept, ...basis }: Basis & { setze: (datei: 
                 type="file"
                 accept={accept}
                 onChange={(e) => setze(e.target.files?.[0] ?? null)}
-                className="file:bg-secondary file:text-secondary-foreground w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-2 file:text-sm file:font-medium"
+                className={dateiKlasse}
                 {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
             />
+        </Rahmen>
+    );
+}
+
+/** Receipts: several PDFs or photos at once; on phones the camera is one of the offered sources. */
+export function Belegfeld({ setze, dateien, ...basis }: Basis & { setze: (dateien: File[]) => void; dateien: File[] }) {
+    return (
+        <Rahmen {...basis}>
+            <input
+                id={basis.id}
+                name={basis.id}
+                type="file"
+                multiple
+                accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
+                onChange={(e) => setze(Array.from(e.target.files ?? []))}
+                className={dateiKlasse}
+                {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
+            />
+            {dateien.length > 1 && <p className="text-muted-foreground text-sm">{dateien.length} Dateien gewählt</p>}
         </Rahmen>
     );
 }

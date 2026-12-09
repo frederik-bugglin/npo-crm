@@ -1,5 +1,5 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
-import { Auswahl, Textfeld } from '@/components/bausteine/felder';
+import { Auswahl, Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
@@ -35,7 +35,9 @@ export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute
         soll: '',
         haben: bank,
         kostenstelle: '',
+        belege: [] as File[],
     });
+    const belegFehler = Object.entries(errors).find(([k]) => k.startsWith('belege'))?.[1];
 
     // Each kind fixes which side the money account is on: income comes in (debit), expenses go out (credit).
     const felder: Record<string, { soll: [string, Liste]; haben: [string, Liste] }> = {
@@ -155,6 +157,14 @@ export default function Buchen({ arten, geld, ertrag, aufwand, alle, bank, heute
                             }
                         />
                     )}
+                    <Belegfeld
+                        id="belege"
+                        label="Beleg"
+                        dateien={data.belege}
+                        setze={(w) => setData('belege', w)}
+                        fehler={belegFehler}
+                        hinweis="Freiwillig: PDF oder Foto, bis 10 MB pro Datei."
+                    />
                     <div className="flex flex-wrap gap-2">
                         <Button type="submit" disabled={processing}>
                             Buchen

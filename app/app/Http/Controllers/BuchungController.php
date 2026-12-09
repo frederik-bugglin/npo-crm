@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Bankbuchung;
 use App\Models\Beitragszahlung;
+use App\Models\Beleg;
 use App\Models\Buchung;
 use App\Models\Buchungszeile;
 use App\Models\Geschaeftsjahr;
@@ -59,7 +60,7 @@ class BuchungController extends Controller
     public function show(Buchung $buchungseintrag): Response
     {
         $buchung = $buchungseintrag;
-        $buchung->load(['zeilen.konto', 'zeilen.kostenstelle', 'stornoVon', 'storniertDurch', 'geschaeftsjahr']);
+        $buchung->load(['zeilen.konto', 'zeilen.kostenstelle', 'stornoVon', 'storniertDurch', 'geschaeftsjahr', 'belege']);
 
         return Inertia::render('buchhaltung/buchung', [
             'buchung' => [
@@ -77,6 +78,14 @@ class BuchungController extends Controller
                 ]),
                 'storno_von' => $buchung->stornoVon ? ['id' => $buchung->stornoVon->id, 'nummer' => $buchung->stornoVon->nummer] : null,
                 'storniert_durch' => $buchung->storniertDurch ? ['id' => $buchung->storniertDurch->id, 'nummer' => $buchung->storniertDurch->nummer] : null,
+                'belege' => $buchung->belege->map(fn (Beleg $b) => [
+                    'id' => $b->id,
+                    'dateiname' => $b->dateiname,
+                    'groesse' => $b->bytes >= 1048576 ? number_format($b->bytes / 1048576, 1, '.', '').' MB' : max(1, (int) round($b->bytes / 1024)).' KB',
+                    'bild' => str_starts_with($b->mime, 'image/'),
+                    'entfernbar' => $b->entfernbar(),
+                ]),
+                'offen' => ! $buchung->geschaeftsjahr->istAbgeschlossen(),
                 'stornierbar' => ! $buchung->storno_von_id && ! $buchung->storniertDurch && ! $buchung->geschaeftsjahr->istAbgeschlossen(),
             ],
         ]);
@@ -112,7 +121,9 @@ class BuchungController extends Controller
             'soll' => ['required', 'integer', 'different:haben'],
             'haben' => ['required', 'integer'],
             'kostenstelle' => ['nullable', 'integer'],
-        ], ['soll.different' => 'Wähle zwei verschiedene Konten.'], [
+            'belege' => ['nullable', 'array', 'max:10'],
+            'belege.*' => BelegController::regeln(),
+        ], ['soll.different' => 'Wähle zwei verschiedene Konten.', ...BelegController::meldungen()], [
             'datum' => 'Datum', 'text' => 'Buchungstext', 'betrag' => 'Betrag', 'soll' => 'Konto', 'haben' => 'Konto',
         ]);
         $rappen = Betrag::lies($d['betrag']);
@@ -143,6 +154,9 @@ class BuchungController extends Controller
             ]);
         } catch (BuchungAbgelehnt $e) {
             throw ValidationException::withMessages([$e->feld => $e->getMessage()]);
+        }
+        foreach ($request->file('belege', []) as $datei) {
+            Beleg::ablegen($datei, $b);
         }
 
         return to_route('buchhaltung.journal', ['jahr' => $b->geschaeftsjahr_id])->with('status', "Buchung {$b->nummer} gespeichert.");

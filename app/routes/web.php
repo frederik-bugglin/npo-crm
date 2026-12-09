@@ -3,6 +3,7 @@
 use App\Http\Controllers\AufbewahrungController;
 use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeitragController;
+use App\Http\Controllers\BelegController;
 use App\Http\Controllers\BerichtController;
 use App\Http\Controllers\BescheinigungController;
 use App\Http\Controllers\Betrieb\AktualisierungController;
@@ -176,6 +177,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('buchhaltung/berichte/pdf', [BerichtController::class, 'pdf'])->name('buchhaltung.berichte.pdf');
     Route::get('buchhaltung/berichte/salden.csv', [BerichtController::class, 'saldenCsv'])->name('buchhaltung.berichte.salden');
     Route::get('buchhaltung/berichte/journal.csv', [BerichtController::class, 'journalCsv'])->name('buchhaltung.berichte.journal');
+    Route::get('buchhaltung/belege/{beleg}', [BelegController::class, 'show'])->name('buchhaltung.beleg');
     Route::middleware('can:bearbeiten')->group(function () {
         Route::post('buchhaltung/einrichten', [BuchhaltungController::class, 'einrichten'])->name('buchhaltung.einrichten');
         Route::put('buchhaltung/einstellungen', [BuchhaltungController::class, 'einstellungen'])->name('buchhaltung.einstellungen');
@@ -195,6 +197,8 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('buchhaltung/kostenstellen/{kostenstelle}', [KostenstelleController::class, 'destroy'])->name('buchhaltung.kostenstellen.loeschen');
         Route::post('buchhaltung/buchungen', [BuchungController::class, 'store'])->name('buchhaltung.buchungen.speichern');
         Route::post('buchhaltung/buchungen/{buchungseintrag}/storno', [BuchungController::class, 'storno'])->name('buchhaltung.storno');
+        Route::post('buchhaltung/buchungen/{buchungseintrag}/belege', [BelegController::class, 'store'])->name('buchhaltung.belege.speichern');
+        Route::delete('buchhaltung/belege/{beleg}', [BelegController::class, 'destroy'])->name('buchhaltung.belege.entfernen');
     });
     Route::get('buchhaltung/konten/{konto}', [BuchhaltungController::class, 'kontoBearbeiten'])->name('buchhaltung.konten.bearbeiten');
     Route::get('buchhaltung/buchungen/{buchungseintrag}', [BuchungController::class, 'show'])->name('buchhaltung.buchung');

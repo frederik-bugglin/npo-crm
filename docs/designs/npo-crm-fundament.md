@@ -199,6 +199,8 @@ Doppelte Buchhaltung als einziges Buchungsmodell, mit einer einfachen Ansicht f�
 - **Kontieren:** Das System schlägt Konto und gegebenenfalls Fonds oder Kostenstelle vor, gelernt aus früheren Belegen desselben Rechnungsstellers. Ein Mensch bestätigt, wie bei der Zahlungszuordnung.
 - **Texterkennung (optional):** Belege ohne QR-Code, zum Beispiel Kassenzettel, lassen sich über einen externen Texterkennungsdienst auslesen. Auf normalem Webhosting ist Texterkennung lokal meist nicht möglich. Der Dienst ist standardmässig aus, muss vom Verein bewusst eingeschaltet werden und erhält nur das Belegbild. Ohne Dienst werden solche Belege von Hand erfasst.
 - **Aufbewahrung:** Belege werden mit der Buchung verknüpft und gemäss Aufbewahrungsfrist unveränderlich abgelegt.
+- **Entscheide (2026-12-09):** Ehrenamtliche reichen Spesen über einen persönlichen Link ohne Login ein, mit Fotos vom Handy und IBAN für die Auszahlung. Eine berechtigte Person gibt Rechnungen und Spesen frei; mit dem Schalter «zwei Personen» (bei ZEWO-zertifiziert automatisch) braucht es eine zweite, und wer erfasst hat, gibt nicht allein frei. Rechnungsbelege sind zugleich die Kreditoren: offene Posten mit Fälligkeit, freigegebene Posten und Spesen gehen als Zahlungsdatei (pain.001) ins E-Banking, der Kontoimport (camt) erkennt die Belastung und schliesst den Posten. Den QR-Code liest der Browser beim Hochladen aus Foto oder PDF, damit es auf jedem Hosting läuft und keine Daten an Dritte gehen.
+- **Etappen:** C1 Belegablage; C2 Rechnungen mit QR-Lesen und Kontierungsvorschlag; C3 Freigabe; C4 Zahlungsdatei und Abgleich; C5 Spesen über persönlichen Link.
 
 ### Kassenbuch für Bargeld (v2)
 

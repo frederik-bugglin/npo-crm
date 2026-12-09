@@ -29,6 +29,11 @@ class Buchung extends Model
         return "Buchung {$this->nummer}";
     }
 
+    public function belege(): HasMany
+    {
+        return $this->hasMany(Beleg::class)->orderBy('id');
+    }
+
     public function zeilen(): HasMany
     {
         return $this->hasMany(Buchungszeile::class);

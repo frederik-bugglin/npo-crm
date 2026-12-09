@@ -33,7 +33,8 @@ export function FehlerUebersicht({ fehler, texte }: Props) {
             <ul className="mt-1 list-disc pl-5">
                 {felder.map((feld) => (
                     <li key={feld}>
-                        <a href={`#${feld}`} className="underline">
+                        {/* Errors of list fields (belege.0) point to the field itself. */}
+                        <a href={`#${feld.split('.')[0]}`} className="underline">
                             {fehler[feld]}
                         </a>
                     </li>
