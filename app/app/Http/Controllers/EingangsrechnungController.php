@@ -109,7 +109,11 @@ class EingangsrechnungController extends Controller
         $this->veraenderbar($eingangsrechnung);
         // A change needs a fresh release: what was released is no longer what will be paid.
         $geprueft = $eingangsrechnung->status === 'eingereicht';
-        $eingangsrechnung->update($this->pruefe($request) + ['status' => 'offen', 'freigabe1_von' => null, 'freigabe1_am' => null, 'freigabe2_von' => null, 'freigabe2_am' => null]);
+        $werte = $this->pruefe($request);
+        if ($eingangsrechnung->positionen) {
+            $werte['positionen'] = $this->positionsKonten($request, $eingangsrechnung->positionen);
+        }
+        $eingangsrechnung->update($werte + ['status' => 'offen', 'freigabe1_von' => null, 'freigabe1_am' => null, 'freigabe2_von' => null, 'freigabe2_am' => null]);
         foreach ($request->file('belege', []) as $datei) {
             Beleg::ablegen($datei, null, $eingangsrechnung);
         }
@@ -219,6 +223,11 @@ class EingangsrechnungController extends Controller
                 'iban' => Iban::formatiere($r->iban),
                 'referenz' => $r->referenz ? Referenz::formatiere($r->referenz) : '',
                 'mitteilung' => $r->mitteilung ?? '',
+                'strasse' => (string) $r->strasse,
+                'hausnummer' => (string) $r->hausnummer,
+                'plz' => (string) $r->plz,
+                'ort' => (string) $r->ort,
+                'land' => (string) $r->land,
                 'betrag' => Betrag::formatiere($r->betrag_rappen),
                 'rechnungsdatum' => $r->rechnungsdatum->toDateString(),
                 'faellig_am' => $r->faellig_am->toDateString(),
@@ -262,6 +271,11 @@ class EingangsrechnungController extends Controller
             'iban' => ['nullable', 'string', 'max:42', new GueltigeIban],
             'referenz' => ['nullable', 'string', 'max:40'],
             'mitteilung' => ['nullable', 'string', 'max:140'],
+            'strasse' => ['nullable', 'string', 'max:70'],
+            'hausnummer' => ['nullable', 'string', 'max:16'],
+            'plz' => ['nullable', 'string', 'max:16'],
+            'ort' => ['nullable', 'string', 'max:35', 'required_with:strasse,plz'],
+            'land' => ['nullable', 'string', 'size:2', 'alpha', 'required_with:ort'],
             'betrag' => ['required', 'string', 'max:20'],
             'rechnungsdatum' => ['required', 'date'],
             'faellig_am' => ['nullable', 'date', 'after_or_equal:rechnungsdatum'],
@@ -271,7 +285,7 @@ class EingangsrechnungController extends Controller
             'belege' => ['nullable', 'array', 'max:10'],
             'belege.*' => BelegController::regeln(),
         ], ['faellig_am.after_or_equal' => 'Die Fälligkeit liegt vor dem Rechnungsdatum.', ...BelegController::meldungen()], [
-            'lieferant' => 'Rechnungssteller', 'text' => 'Wofür', 'konto' => 'Kategorie',
+            'lieferant' => 'Rechnungssteller', 'text' => 'Wofür', 'konto' => 'Kategorie', 'strasse' => 'Strasse', 'hausnummer' => 'Nr.', 'plz' => 'PLZ', 'ort' => 'Ort', 'land' => 'Land',
         ]);
         $rappen = Betrag::lies($d['betrag']);
         if ($rappen === null || $rappen <= 0) {
@@ -298,6 +312,11 @@ class EingangsrechnungController extends Controller
             'iban' => ($d['iban'] ?? null) ? Iban::normalisiere($d['iban']) : null,
             'referenz' => $referenz,
             'mitteilung' => $d['mitteilung'] ?? null,
+            'strasse' => $d['strasse'] ?? null,
+            'hausnummer' => $d['hausnummer'] ?? null,
+            'plz' => $d['plz'] ?? null,
+            'ort' => $d['ort'] ?? null,
+            'land' => ($d['land'] ?? null) ? strtoupper($d['land']) : null,
             'betrag_rappen' => $rappen,
             'rechnungsdatum' => $datum->toDateString(),
             // Without a due date the usual 30 days apply.
@@ -309,6 +328,22 @@ class EingangsrechnungController extends Controller
     }
 
     /** @return array{konto: string, kostenstelle: string}|null */
+    /** A category per expense item; empty means the category of the whole claim. */
+    private function positionsKonten(Request $request, array $positionen): array
+    {
+        $request->validate(['positionen_konten' => ['nullable', 'array'], 'positionen_konten.*' => ['nullable', 'integer']]);
+        $erlaubt = Konto::where('aktiv', true)->where('art', 'aufwand')->pluck('id')->all();
+        foreach ($positionen as $i => $p) {
+            $id = $request->integer("positionen_konten.$i") ?: null;
+            if ($id && ! in_array($id, $erlaubt, true)) {
+                throw ValidationException::withMessages(["positionen_konten.$i" => 'Bitte eine Kategorie aus der Liste wählen.']);
+            }
+            $positionen[$i]['konto_id'] = $id;
+        }
+
+        return $positionen;
+    }
+
     private function vorschlag(?string $iban, ?string $lieferant): ?array
     {
         $frueher = Eingangsrechnung::where('status', '!=', 'storniert')->whereNotNull('konto_id')

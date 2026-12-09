@@ -28,6 +28,11 @@ type Rechnung = {
     iban: string;
     referenz: string;
     mitteilung: string;
+    strasse: string;
+    hausnummer: string;
+    plz: string;
+    ort: string;
+    land: string;
     betrag: string;
     rechnungsdatum: string;
     faellig_am: string;
@@ -38,7 +43,7 @@ type Rechnung = {
     veraenderbar: boolean;
     stornierbar: boolean;
     stand: number;
-    positionen: { datum: string; text: string; betrag_rappen: number }[] | null;
+    positionen: { datum: string; text: string; betrag_rappen: number; konto_id?: number | null }[] | null;
     spesen: boolean;
     statusText: string;
     bezahltAm: string | null;
@@ -55,6 +60,7 @@ type QrAntwort = {
     betrag: string | null;
     referenz: string | null;
     mitteilung: string | null;
+    adresse: { strasse: string; hausnummer: string; plz: string; ort: string; land: string };
     vorschlag: { konto: string; kostenstelle: string; text: string } | null;
     fehler?: string;
 };
@@ -151,6 +157,11 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
         iban: rechnung?.iban ?? '',
         referenz: rechnung?.referenz ?? '',
         mitteilung: rechnung?.mitteilung ?? '',
+        strasse: rechnung?.strasse ?? '',
+        hausnummer: rechnung?.hausnummer ?? '',
+        plz: rechnung?.plz ?? '',
+        ort: rechnung?.ort ?? '',
+        land: rechnung?.land ?? '',
         betrag: rechnung?.betrag ?? '',
         rechnungsdatum: rechnung?.rechnungsdatum ?? heute,
         faellig_am: rechnung?.faellig_am ?? '',
@@ -158,6 +169,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
         konto: rechnung?.konto ?? '',
         kostenstelle: rechnung?.kostenstelle ?? '',
         belege: [] as File[],
+        positionen_konten: (rechnung?.positionen ?? []).map((p) => (p.konto_id ? String(p.konto_id) : '')),
     });
     const [qrStatus, setQrStatus] = useState('');
     const belegFehler = Object.entries(errors).find(([k]) => k.startsWith('belege'))?.[1];
@@ -192,6 +204,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                 betrag: qr.betrag ?? d.betrag,
                 referenz: qr.referenz ?? '',
                 mitteilung: qr.mitteilung ?? '',
+                ...qr.adresse,
                 text: d.text || qr.vorschlag?.text || qr.mitteilung || '',
                 konto: d.konto || qr.vorschlag?.konto || '',
                 kostenstelle: d.kostenstelle || qr.vorschlag?.kostenstelle || '',
@@ -250,11 +263,30 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                         </h2>
                         <ul className="bg-card divide-y border text-sm">
                             {rechnung.positionen.map((p, i) => (
-                                <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 p-3">
-                                    <span>
-                                        <span className="text-muted-foreground tabular-nums">{p.datum.split('-').reverse().join('.')}</span> {p.text}
+                                <li key={i} className="grid gap-2 p-3">
+                                    <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                        <span>
+                                            <span className="text-muted-foreground tabular-nums">{p.datum.split('-').reverse().join('.')}</span>{' '}
+                                            {p.text}
+                                        </span>
+                                        <span className="tabular-nums">CHF {(p.betrag_rappen / 100).toFixed(2)}</span>
                                     </span>
-                                    <span className="tabular-nums">CHF {(p.betrag_rappen / 100).toFixed(2)}</span>
+                                    {bearbeitbar && rechnung.positionen!.length > 1 && (
+                                        <Auswahl
+                                            id={`position-konto-${i}`}
+                                            label="Kategorie"
+                                            optionen={konten}
+                                            leer="Wie die ganze Abrechnung"
+                                            wert={data.positionen_konten[i] ?? ''}
+                                            setze={(w) =>
+                                                setData(
+                                                    'positionen_konten',
+                                                    data.positionen_konten.map((k, j) => (j === i ? w : k)),
+                                                )
+                                            }
+                                            fehler={(errors as Record<string, string>)[`positionen_konten.${i}`]}
+                                        />
+                                    )}
                                 </li>
                             ))}
                         </ul>
@@ -392,7 +424,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                                 />
                             )}
                         </div>
-                        <details className="text-sm" open={Boolean(data.iban || errors.iban || errors.referenz)}>
+                        <details className="text-sm" open={Boolean(data.iban || errors.iban || errors.referenz || errors.ort || errors.land)}>
                             <summary className="cursor-pointer py-1 font-medium">Zahlungsangaben</summary>
                             <div className="mt-3 grid gap-4 sm:grid-cols-2">
                                 <Textfeld
@@ -419,6 +451,37 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                                     fehler={errors.mitteilung}
                                 />
                             </div>
+                            <fieldset className="mt-4 grid gap-4">
+                                <legend className="mb-1.5 text-sm font-medium">Adresse des Rechnungsstellers</legend>
+                                <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-4">
+                                    <Textfeld
+                                        id="strasse"
+                                        label="Strasse"
+                                        wert={data.strasse}
+                                        setze={(w) => setData('strasse', w)}
+                                        fehler={errors.strasse}
+                                    />
+                                    <Textfeld
+                                        id="hausnummer"
+                                        label="Nr."
+                                        wert={data.hausnummer}
+                                        setze={(w) => setData('hausnummer', w)}
+                                        fehler={errors.hausnummer}
+                                    />
+                                </div>
+                                <div className="grid grid-cols-[5rem_minmax(0,1fr)_4rem] gap-4">
+                                    <Textfeld id="plz" label="PLZ" wert={data.plz} setze={(w) => setData('plz', w)} fehler={errors.plz} />
+                                    <Textfeld id="ort" label="Ort" wert={data.ort} setze={(w) => setData('ort', w)} fehler={errors.ort} />
+                                    <Textfeld
+                                        id="land"
+                                        label="Land"
+                                        wert={data.land}
+                                        setze={(w) => setData('land', w.toUpperCase().slice(0, 2))}
+                                        fehler={errors.land}
+                                        hinweis="z.B. CH"
+                                    />
+                                </div>
+                            </fieldset>
                         </details>
                     </fieldset>
                     <div className="flex flex-wrap gap-2">

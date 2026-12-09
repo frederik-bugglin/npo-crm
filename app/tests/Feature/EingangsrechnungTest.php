@@ -74,6 +74,7 @@ class EingangsrechnungTest extends TestCase
         $this->assertSame('CH4431999123000889012', $d['iban']);
         $this->assertSame('Kulturzentrum Linde AG', $d['lieferant']);
         $this->assertSame('3011 Bern', $d['ort']);
+        $this->assertSame(['strasse' => 'Hauptstrasse', 'hausnummer' => '12', 'plz' => '3011', 'ort' => 'Bern', 'land' => 'CH'], $d['adresse']);
         $this->assertSame('1250.00', $d['betrag']);
         $this->assertSame('210000000003139471430009017', $d['referenz']);
         $this->assertSame('Saalmiete Jahreskonzert', $d['mitteilung']);

@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Rolle;
+use App\Mail\SpesenEingangMail;
 use App\Models\Beleg;
 use App\Models\Eingangsrechnung;
+use App\Models\Organisation;
 use App\Models\Spesenzugang;
+use App\Models\User;
 use App\Rules\GueltigeIban;
 use App\Services\Buchhaltung\Buchhaltung;
 use App\Support\Betrag;
@@ -12,6 +16,7 @@ use App\Support\Iban;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -74,7 +79,7 @@ class SpesenOeffentlichController extends Controller
         $summe = array_sum(array_column($positionen, 'betrag_rappen'));
         $text = 'Spesen: '.implode(', ', array_column($positionen, 'text'));
 
-        DB::transaction(function () use ($z, $d, $positionen, $summe, $text, $request) {
+        $r = DB::transaction(function () use ($z, $d, $positionen, $summe, $text, $request) {
             $r = Eingangsrechnung::create([
                 'lieferant' => $z->name, 'iban' => Iban::normalisiere($d['iban']), 'betrag_rappen' => $summe,
                 'rechnungsdatum' => today(), 'faellig_am' => today()->addDays(30),
@@ -84,8 +89,28 @@ class SpesenOeffentlichController extends Controller
             foreach ($request->file('belege', []) as $datei) {
                 Beleg::ablegen($datei, null, $r);
             }
+
+            return $r;
         });
+        $this->benachrichtige($r);
 
         return back()->with('status', 'Danke. Deine Spesen sind eingereicht und werden geprüft.');
+    }
+
+    /** Mail to the cashiers, or to the administration where nobody holds that role. A failed mail never loses the submission. */
+    private function benachrichtige(Eingangsrechnung $r): void
+    {
+        $o = Organisation::aktuelle();
+        $empfaenger = User::where('organisation_id', $o->id)->where('rolle', Rolle::Kasse)->get();
+        if ($empfaenger->isEmpty()) {
+            $empfaenger = User::where('organisation_id', $o->id)->where('rolle', Rolle::Administration)->get();
+        }
+        foreach ($empfaenger as $u) {
+            try {
+                Mail::to($u->email, $u->name)->send(new SpesenEingangMail($o, $r));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 }

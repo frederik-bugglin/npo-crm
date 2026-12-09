@@ -48,7 +48,7 @@ class ZahlungslaufTest extends TestCase
 
     public function test_released_invoices_go_into_a_valid_payment_file(): void
     {
-        $a = $this->freigegeben(['referenz' => '210000000003139471430009017']);
+        $a = $this->freigegeben(['referenz' => '210000000003139471430009017', 'strasse' => 'Hauptstrasse', 'hausnummer' => '12', 'plz' => '3011', 'ort' => 'Bern', 'land' => 'ch']);
         $b = $this->freigegeben(['betrag' => '75', 'text' => 'Saalmiete']);
         $this->post('/buchhaltung/rechnungen', [
             'lieferant' => 'Ohne Konto', 'betrag' => '10', 'rechnungsdatum' => '2026-03-05', 'text' => 'Bar', 'konto' => Konto::where('nummer', '6000')->sole()->id,
@@ -70,11 +70,27 @@ class ZahlungslaufTest extends TestCase
         $this->assertSame('QRR', $x->evaluate('string(//p:CdtTrfTxInf[1]//p:Prtry)'));
         $this->assertSame('Saalmiete', $x->evaluate('string(//p:CdtTrfTxInf[2]//p:Ustrd)'));
         $this->assertSame('Druckerei Müller & Söhne', $x->evaluate('string(//p:CdtTrfTxInf[1]/p:Cdtr/p:Nm)'));
+        $adresse = '//p:CdtTrfTxInf[1]/p:Cdtr/p:PstlAdr/';
+        $this->assertSame(['Hauptstrasse', '12', '3011', 'Bern', 'CH'], array_map(fn ($f) => $x->evaluate("string({$adresse}p:{$f})"), ['StrtNm', 'BldgNb', 'PstCd', 'TwnNm', 'Ctry']));
+        // Without town and country no address is sent.
+        $this->assertSame(0.0, $x->evaluate('count(//p:CdtTrfTxInf[2]/p:Cdtr/p:PstlAdr)'));
 
         $this->get("/buchhaltung/zahlungslaeufe/{$lauf->id}/datei")->assertOk()->assertHeader('content-disposition');
         // A second run finds nothing new.
         $this->post('/buchhaltung/rechnungen/zahlen', ['ausfuehrung_am' => '2026-03-12'])->assertSessionHas('fehler');
         $this->assertSame(1, Zahlungslauf::count());
+    }
+
+    public function test_an_address_needs_town_and_country(): void
+    {
+        $this->post('/buchhaltung/rechnungen', [
+            'lieferant' => 'Druckerei', 'betrag' => '10', 'rechnungsdatum' => '2026-03-05', 'text' => 'x', 'konto' => Konto::where('nummer', '6000')->sole()->id,
+            'strasse' => 'Gasse 1', 'plz' => '3000',
+        ])->assertSessionHasErrors('ort');
+        $this->post('/buchhaltung/rechnungen', [
+            'lieferant' => 'Druckerei', 'betrag' => '10', 'rechnungsdatum' => '2026-03-05', 'text' => 'x', 'konto' => Konto::where('nummer', '6000')->sole()->id,
+            'ort' => 'Bern',
+        ])->assertSessionHasErrors('land');
     }
 
     public function test_the_bank_debit_marks_the_invoice_paid_and_books_payables_against_the_bank(): void

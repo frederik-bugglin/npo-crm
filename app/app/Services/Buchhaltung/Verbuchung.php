@@ -297,8 +297,28 @@ class Verbuchung
             return null;
         }
 
+        // Expense items may carry their own category; what is left goes to the category of the whole invoice.
+        $proKonto = [];
+        $rest = $r->betrag_rappen;
+        foreach ($r->positionen ?? [] as $p) {
+            if (! empty($p['konto_id']) && (int) $p['konto_id'] !== $r->konto_id) {
+                $proKonto[(int) $p['konto_id']] = ($proKonto[(int) $p['konto_id']] ?? 0) + (int) $p['betrag_rappen'];
+                $rest -= (int) $p['betrag_rappen'];
+            }
+        }
+        if ($rest < 0) {
+            // The amount was lowered below the items: book it all on the main category.
+            [$proKonto, $rest] = [[], $r->betrag_rappen];
+        }
+        $proKonto = ($rest > 0 ? [$r->konto_id => $rest] : []) + $proKonto;
+        $ks = $r->kostenstelle_id ? Kostenstelle::find($r->kostenstelle_id) : null;
+        $zeilen = [];
+        foreach ($proKonto as $kontoId => $rappen) {
+            $zeilen[] = ['konto' => Konto::findOrFail($kontoId), 'soll' => $rappen, 'kostenstelle' => $ks];
+        }
+
         return [CarbonImmutable::parse($r->rechnungsdatum), mb_substr("Rechnung {$r->lieferant}: {$r->text}", 0, 200), [
-            ['konto' => Konto::findOrFail($r->konto_id), 'soll' => $r->betrag_rappen, 'kostenstelle' => $r->kostenstelle_id ? Kostenstelle::find($r->kostenstelle_id) : null],
+            ...$zeilen,
             ['konto' => $this->konto('verbindlichkeiten'), 'haben' => $r->betrag_rappen],
         ]];
     }

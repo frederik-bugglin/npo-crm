@@ -8,7 +8,7 @@ namespace App\Support;
  */
 class QrZahlteil
 {
-    /** @return array{iban: string, lieferant: string, ort: string, betrag: ?string, waehrung: string, referenz: ?string, mitteilung: ?string}|null */
+    /** @return array{iban: string, lieferant: string, ort: string, adresse: array<string, string>, betrag: ?string, waehrung: string, referenz: ?string, mitteilung: ?string}|null */
     public static function lies(string $text): ?array
     {
         $z = preg_split('/\r\n|\n|\r/', trim($text)) ?: [];
@@ -19,8 +19,15 @@ class QrZahlteil
         if (! Iban::istGueltig($iban) || ! in_array(substr($iban, 0, 2), ['CH', 'LI'], true)) {
             return null;
         }
-        // Structured address: postal code in line 8, town in 9; combined address: both in line 7.
-        $ort = $z[4] === 'S' ? trim($z[8].' '.$z[9]) : trim($z[7]);
+        // Structured address (S): street 6, number 7, postal code 8, town 9; combined (K): street line 6, «postal code town» in 7.
+        if ($z[4] === 'S') {
+            $adresse = ['strasse' => trim($z[6]), 'hausnummer' => trim($z[7]), 'plz' => trim($z[8]), 'ort' => trim($z[9])];
+        } else {
+            preg_match('/^(\S+)\s+(.+)$/u', trim($z[7]), $m);
+            $adresse = ['strasse' => trim($z[6]), 'hausnummer' => '', 'plz' => $m[1] ?? '', 'ort' => $m[2] ?? trim($z[7])];
+        }
+        $adresse['land'] = strtoupper(trim($z[10]));
+        $ort = trim($adresse['plz'].' '.$adresse['ort']);
         $betrag = trim($z[18]);
         $referenzArt = trim($z[27]);
 
@@ -28,6 +35,7 @@ class QrZahlteil
             'iban' => $iban,
             'lieferant' => mb_substr(trim($z[5]), 0, 100),
             'ort' => $ort,
+            'adresse' => $adresse,
             'betrag' => $betrag !== '' && is_numeric($betrag) ? number_format((float) $betrag, 2, '.', '') : null,
             'waehrung' => trim($z[19]),
             'referenz' => in_array($referenzArt, ['QRR', 'SCOR'], true) && trim($z[28]) !== '' ? str_replace(' ', '', trim($z[28])) : null,

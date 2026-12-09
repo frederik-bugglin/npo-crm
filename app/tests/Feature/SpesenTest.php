@@ -3,14 +3,18 @@
 namespace Tests\Feature;
 
 use App\Enums\Rolle;
+use App\Mail\SpesenEingangMail;
 use App\Models\Buchung;
 use App\Models\Eingangsrechnung;
+use App\Models\Geschaeftsjahr;
 use App\Models\Konto;
 use App\Models\Organisation;
 use App\Models\Spesenzugang;
 use App\Models\User;
+use App\Services\Buchhaltung\Journal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -99,6 +103,38 @@ class SpesenTest extends TestCase
         $this->assertSame(1, Buchung::where('quelle_type', $r->getMorphClass())->where('quelle_id', $r->id)->count());
         $this->post("/buchhaltung/rechnungen/{$r->id}/freigabe", ['stand' => $r->updated_at->getTimestamp()]);
         $this->assertSame('freigegeben', $r->fresh()->status);
+    }
+
+    public function test_the_cashier_is_told_by_mail_and_falls_back_to_the_administration(): void
+    {
+        Mail::fake();
+        [, $token] = $this->zugang();
+        $this->einreichen($token)->assertSessionHasNoErrors();
+        Mail::assertSent(SpesenEingangMail::class, fn ($m) => $m->hasTo($this->admin->email));
+
+        $kasse = User::factory()->create(['organisation_id' => $this->admin->organisation_id, 'rolle' => Rolle::Kasse]);
+        $this->einreichen($token)->assertSessionHasNoErrors();
+        Mail::assertSent(SpesenEingangMail::class, fn ($m) => $m->hasTo($kasse->email));
+        Mail::assertSent(SpesenEingangMail::class, 2);
+    }
+
+    public function test_each_expense_item_can_carry_its_own_category(): void
+    {
+        [, $token] = $this->zugang();
+        $this->einreichen($token);
+        $r = Eingangsrechnung::sole();
+        $reise = Konto::where('nummer', '6000')->sole();
+        $anlaesse = Konto::where('nummer', '6600')->sole();
+
+        $this->put("/buchhaltung/rechnungen/{$r->id}", [
+            'lieferant' => 'Lea Muster', 'betrag' => '154.80', 'rechnungsdatum' => '2026-05-20', 'text' => $r->text,
+            'konto' => $reise->id, 'iban' => $r->iban, 'positionen_konten' => ['', (string) $anlaesse->id],
+        ])->assertSessionHasNoErrors();
+
+        $jahr = Geschaeftsjahr::sole();
+        $this->assertSame(3480, app(Journal::class)->saldo($reise, $jahr));
+        $this->assertSame(12000, app(Journal::class)->saldo($anlaesse, $jahr));
+        $this->assertSame($anlaesse->id, $r->fresh()->positionen[1]['konto_id']);
     }
 
     public function test_a_blocked_or_renewed_link_no_longer_works(): void

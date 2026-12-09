@@ -15,7 +15,7 @@ class Eingangsrechnung extends Model
 
     protected $table = 'eingangsrechnungen';
 
-    protected $fillable = ['lieferant', 'iban', 'referenz', 'mitteilung', 'betrag_rappen', 'rechnungsdatum', 'faellig_am', 'text', 'konto_id', 'kostenstelle_id', 'status', 'erfasst_von', 'freigabe1_von', 'freigabe1_am', 'freigabe2_von', 'freigabe2_am', 'zahlungslauf_id', 'bankbuchung_id', 'bezahlt_am', 'spesenzugang_id', 'positionen'];
+    protected $fillable = ['lieferant', 'iban', 'referenz', 'mitteilung', 'betrag_rappen', 'rechnungsdatum', 'faellig_am', 'text', 'konto_id', 'kostenstelle_id', 'status', 'erfasst_von', 'freigabe1_von', 'freigabe1_am', 'freigabe2_von', 'freigabe2_am', 'zahlungslauf_id', 'bankbuchung_id', 'bezahlt_am', 'spesenzugang_id', 'positionen', 'strasse', 'hausnummer', 'plz', 'ort', 'land'];
 
     public const STATUS = ['eingereicht' => 'zu prüfen', 'offen' => 'offen', 'freigegeben' => 'freigegeben', 'in_zahlung' => 'in Zahlung', 'bezahlt' => 'bezahlt', 'storniert' => 'storniert'];
 

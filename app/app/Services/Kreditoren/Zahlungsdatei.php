@@ -56,7 +56,18 @@ class Zahlungsdatei
             $this->kind($id, 'EndToEndId', "{$msgId}-R{$r->id}");
             $betrag = $this->kind($this->kind($tx, 'Amt'), 'InstdAmt', number_format($r->betrag_rappen / 100, 2, '.', ''));
             $betrag->setAttribute('Ccy', 'CHF');
-            $this->kind($this->kind($tx, 'Cdtr'), 'Nm', $this->text($r->lieferant, 70));
+            $cdtr = $this->kind($tx, 'Cdtr');
+            $this->kind($cdtr, 'Nm', $this->text($r->lieferant, 70));
+            // Structured address (SPS 2022); town and country are what a bank needs at least.
+            if ($r->ort && $r->land) {
+                $adr = $this->kind($cdtr, 'PstlAdr');
+                foreach (['StrtNm' => [$r->strasse, 70], 'BldgNb' => [$r->hausnummer, 16], 'PstCd' => [$r->plz, 16], 'TwnNm' => [$r->ort, 35]] as $feld => [$wert, $max]) {
+                    if (trim((string) $wert) !== '') {
+                        $this->kind($adr, $feld, $this->text($wert, $max));
+                    }
+                }
+                $this->kind($adr, 'Ctry', $r->land);
+            }
             $this->kind($this->kind($this->kind($tx, 'CdtrAcct'), 'Id'), 'IBAN', $r->iban);
             $rmt = $this->kind($tx, 'RmtInf');
             if ($r->referenz) {
