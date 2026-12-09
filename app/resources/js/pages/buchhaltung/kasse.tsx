@@ -409,7 +409,52 @@ export default function Kasse(props: Props) {
                 )}
                 {offenesFormular === 'erfassen' && <Erfassen {...props} schliessen={() => setOffenesFormular(null)} />}
                 {offenesFormular === 'sturz' && <Kassensturz {...props} schliessen={() => setOffenesFormular(null)} />}
-                <div className="w-full max-w-full min-w-0 overflow-x-auto border" role="region" aria-label={`Bewegungen ${kasse.name}`} tabIndex={0}>
+                {/* Below sm one card per movement instead of a table that scrolls sideways. */}
+                <ul className="flex flex-col gap-2 sm:hidden" aria-label={`Bewegungen ${kasse.name}`}>
+                    {bewegungen.length === 0 && (
+                        <li className="bg-card border px-3 py-6 text-center text-sm">Noch keine Bewegungen in diesem Jahr.</li>
+                    )}
+                    {bewegungen.map((b) => (
+                        <li key={`${b.buchung_id}-${b.nummer}`} className="bg-card border p-3 text-sm">
+                            <Link href={`/buchhaltung/buchungen/${b.buchung_id}`} className="font-medium underline-offset-4 hover:underline">
+                                {b.text}
+                            </Link>
+                            <p className="text-muted-foreground text-xs tabular-nums">
+                                {datum(b.datum)} · Nr. {b.nummer}
+                                {b.gegenkonto ? ` · ${b.gegenkonto}` : ''}
+                                {b.belege > 0 && (
+                                    <>
+                                        {' · '}
+                                        <PaperclipIcon className="inline size-3.5 align-[-2px]" aria-hidden="true" />
+                                        {` ${b.belege} ${b.belege === 1 ? 'Beleg' : 'Belege'}`}
+                                    </>
+                                )}
+                            </p>
+                            <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 tabular-nums">
+                                {b.ein && (
+                                    <>
+                                        <dt className="text-xs leading-5 tracking-wider uppercase">Ein</dt>
+                                        <dd className="text-right">{b.ein}</dd>
+                                    </>
+                                )}
+                                {b.aus && (
+                                    <>
+                                        <dt className="text-xs leading-5 tracking-wider uppercase">Aus</dt>
+                                        <dd className="text-right">{b.aus}</dd>
+                                    </>
+                                )}
+                                <dt className="text-xs leading-5 tracking-wider uppercase">Bestand</dt>
+                                <dd className="text-right">{b.bestand}</dd>
+                            </dl>
+                        </li>
+                    ))}
+                </ul>
+                <div
+                    className="hidden w-full max-w-full min-w-0 overflow-x-auto border sm:block"
+                    role="region"
+                    aria-label={`Bewegungen ${kasse.name}`}
+                    tabIndex={0}
+                >
                     <table className="w-full min-w-[38rem] text-sm">
                         <thead className="border-b text-xs tracking-wider uppercase">
                             <tr className="text-left">

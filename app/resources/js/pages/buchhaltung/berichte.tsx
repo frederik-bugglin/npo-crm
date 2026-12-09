@@ -7,7 +7,7 @@ import { betrag, waehrung } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, ReactNode } from 'react';
 
 type Zeile = { id: number | null; nummer: string; name: string; betrag: number; vorjahr: number | null };
 type Gruppe = { art: string; titel: string; konten: Zeile[]; summe: number; vorjahr: number | null };
@@ -41,6 +41,57 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 const chf = (rappen: number | null) => (rappen === null ? '' : betrag(rappen / 100));
+
+type Kapitalzeile = { key: string | number; name: ReactNode; werte: (number | null)[]; summe?: boolean };
+
+// Movement of fund capital: a table from sm up, one card per fund below, so nothing scrolls sideways on a phone.
+function Kapitaltabelle({ spalten, zeilen }: { spalten: string[]; zeilen: Kapitalzeile[] }) {
+    const [erste, ...betraege] = spalten;
+    return (
+        <>
+            <ul className="flex flex-col gap-2 sm:hidden" aria-label={erste}>
+                {zeilen.map((z) => (
+                    <li key={z.key} className={cn('bg-card border p-3 text-sm', z.summe && 'font-semibold')}>
+                        <p className="font-medium">{z.name}</p>
+                        <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 tabular-nums">
+                            {betraege.map((titel, i) =>
+                                z.werte[i] === null ? null : (
+                                    <div key={titel} className="contents">
+                                        <dt className="text-xs leading-5 font-normal tracking-wider uppercase">{titel}</dt>
+                                        <dd className={cn('text-right', i === betraege.length - 1 && 'font-semibold')}>{chf(z.werte[i])}</dd>
+                                    </div>
+                                ),
+                            )}
+                        </dl>
+                    </li>
+                ))}
+            </ul>
+            <table className="hidden w-full text-sm tabular-nums sm:table">
+                <thead className="border-b text-xs tracking-wider uppercase">
+                    <tr>
+                        {spalten.map((t, i) => (
+                            <th key={t} scope="col" className={`py-1 pr-2 font-medium ${i ? 'text-right' : 'text-left'}`}>
+                                {t}
+                            </th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {zeilen.map((z) => (
+                        <tr key={z.key} className={cn('border-b', z.summe && 'font-semibold')}>
+                            <td className="py-1 pr-2">{z.name}</td>
+                            {z.werte.map((w, i) => (
+                                <td key={i} className={cn('py-1 pr-2 text-right whitespace-nowrap', i === z.werte.length - 1 && 'font-semibold')}>
+                                    {chf(w)}
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </>
+    );
+}
 
 function Tabelle({ gruppe, jahr, vorjahr }: { gruppe: Gruppe; jahr: string; vorjahr: string | null }) {
     return (
@@ -190,37 +241,13 @@ function Fer21Ansicht({
                 <h2 id="fer-kapital" className="titel-abschnitt">
                     Rechnung über die Veränderung des Kapitals
                 </h2>
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[32rem] text-sm tabular-nums">
-                        <thead className="border-b text-xs tracking-wider uppercase">
-                            <tr>
-                                {['Kapital', 'Anfang', 'Zuweisung', 'Verwendung', 'Ende'].map((t, i) => (
-                                    <th key={t} scope="col" className={`py-1 pr-2 font-medium ${i ? 'text-right' : 'text-left'}`}>
-                                        {t}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {fer.kapital.fonds.map((f) => (
-                                <tr key={f.id} className="border-b">
-                                    <td className="py-1 pr-2">{f.name}</td>
-                                    <td className="py-1 pr-2 text-right">{chf(f.anfang)}</td>
-                                    <td className="py-1 pr-2 text-right">{chf(f.zugang)}</td>
-                                    <td className="py-1 pr-2 text-right">{chf(f.verwendung)}</td>
-                                    <td className="py-1 pr-2 text-right">{chf(f.ende)}</td>
-                                </tr>
-                            ))}
-                            <tr className="border-b font-semibold">
-                                <td className="py-1 pr-2">Organisationskapital</td>
-                                <td className="py-1 pr-2 text-right">{chf(o.anfang)}</td>
-                                <td className="py-1 pr-2 text-right">{chf(o.ergebnis)}</td>
-                                <td className="py-1 pr-2 text-right"></td>
-                                <td className="py-1 pr-2 text-right">{chf(o.ende)}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <Kapitaltabelle
+                    spalten={['Kapital', 'Anfang', 'Zuweisung', 'Verwendung', 'Ende']}
+                    zeilen={[
+                        ...fer.kapital.fonds.map((f) => ({ key: f.id, name: f.name, werte: [f.anfang, f.zugang, f.verwendung, f.ende] })),
+                        { key: 'organisation', name: 'Organisationskapital', werte: [o.anfang, o.ergebnis, null, o.ende], summe: true },
+                    ]}
+                />
             </section>
             <section aria-labelledby="fer-texte" className="grid gap-3">
                 <h2 id="fer-texte" className="titel-abschnitt">
@@ -373,37 +400,18 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                                 <h2 id="fonds" className="titel-abschnitt">
                                     Zweckgebundene Fonds
                                 </h2>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[32rem] text-sm tabular-nums">
-                                        <thead className="border-b text-xs tracking-wider uppercase">
-                                            <tr>
-                                                {['Fonds', 'Anfang', 'Zugang', 'Verwendung', 'Ende'].map((t, i) => (
-                                                    <th key={t} scope="col" className={`py-1 pr-2 font-medium ${i ? 'text-right' : 'text-left'}`}>
-                                                        {t}
-                                                    </th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {fonds.map((f) => (
-                                                <tr key={f.id} className="border-b">
-                                                    <td className="py-1 pr-2">
-                                                        <Link
-                                                            href={`/buchhaltung/kostenstellen/${f.id}`}
-                                                            className="underline-offset-4 hover:underline"
-                                                        >
-                                                            {f.name}
-                                                        </Link>
-                                                    </td>
-                                                    <td className="py-1 pr-2 text-right">{chf(f.anfang)}</td>
-                                                    <td className="py-1 pr-2 text-right">{chf(f.zugang)}</td>
-                                                    <td className="py-1 pr-2 text-right">{chf(f.verwendung)}</td>
-                                                    <td className="py-1 pr-2 text-right font-semibold">{chf(f.ende)}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <Kapitaltabelle
+                                    spalten={['Fonds', 'Anfang', 'Zugang', 'Verwendung', 'Ende']}
+                                    zeilen={fonds.map((f) => ({
+                                        key: f.id,
+                                        name: (
+                                            <Link href={`/buchhaltung/kostenstellen/${f.id}`} className="underline-offset-4 hover:underline">
+                                                {f.name}
+                                            </Link>
+                                        ),
+                                        werte: [f.anfang, f.zugang, f.verwendung, f.ende],
+                                    }))}
+                                />
                             </section>
                         )}
                     </>
