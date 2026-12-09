@@ -163,7 +163,7 @@ function VonHandBezahlt({ rechnung, kassen, heute }: { rechnung: Rechnung; kasse
                                     fehler={errors.kasse}
                                 />
                             )}
-                            <p className="text-muted-foreground text-sm sm:col-span-2">
+                            <p className="text-muted-foreground text-sm col-span-full">
                                 Die App bucht {waehrung()} {rechnung.betrag} aus der Kasse. Danach ist die Rechnung bezahlt.
                             </p>
                         </div>
@@ -603,7 +603,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                                 <Textfeld
                                     id="mitteilung"
                                     label="Mitteilung"
-                                    className="sm:col-span-2"
+                                    className="col-span-full"
                                     wert={data.mitteilung}
                                     setze={(w) => setData('mitteilung', w)}
                                     fehler={errors.mitteilung}
