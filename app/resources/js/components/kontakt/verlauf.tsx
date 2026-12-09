@@ -68,7 +68,9 @@ export function VerlaufBereich({
                     </Button>
                 )}
             </div>
-            <p className="text-muted-foreground text-sm">Was an die Person ging und mit ihr geschah, neueste zuerst. Telefonate, Treffen und Notizen erfasst du von Hand.</p>
+            <p className="text-muted-foreground text-sm">
+                Was an die Person ging und mit ihr geschah, neueste zuerst. Telefonate, Treffen und Notizen erfasst du von Hand.
+            </p>
 
             {offen === 'neu' && <NotizFormular kontaktId={kontaktId} arten={arten} fertig={() => setOffen(null)} />}
 
@@ -106,10 +108,15 @@ export function VerlaufBereich({
                                 </time>
                                 <div className="grid min-w-0 gap-0.5">
                                     <span className="font-medium">{e.titel}</span>
-                                    {e.eintrag && <p className="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{e.eintrag.text}</p>}
+                                    {e.eintrag && <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-line">{e.eintrag.text}</p>}
                                     {e.detail && <span className="text-muted-foreground text-sm">{e.detail}</span>}
                                     {e.eintrag?.anhang && (
-                                        <a href={e.eintrag.anhang.url} target="_blank" rel="noopener" className="text-sm underline [overflow-wrap:anywhere]">
+                                        <a
+                                            href={e.eintrag.anhang.url}
+                                            target="_blank"
+                                            rel="noopener"
+                                            className="text-sm [overflow-wrap:anywhere] underline"
+                                        >
                                             Anhang: {e.eintrag.anhang.name}
                                         </a>
                                     )}
@@ -122,7 +129,10 @@ export function VerlaufBereich({
                                     )}
                                     {e.eintrag?.darf_aendern && (
                                         <Button variant="ghost" size="sm" onClick={() => setOffen(e.eintrag!.id)}>
-                                            Bearbeiten<span className="sr-only">: {e.titel} vom {datum(e.datum)}</span>
+                                            Bearbeiten
+                                            <span className="sr-only">
+                                                : {e.titel} vom {datum(e.datum)}
+                                            </span>
                                         </Button>
                                     )}
                                 </div>
@@ -177,7 +187,15 @@ function NotizFormular({ kontaktId, arten, notiz, fertig }: { kontaktId: number;
 
     return (
         <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3 sm:grid-cols-2">
-            <Textfeld id={`${prefix}-datum`} label="Datum" typ="date" wert={data.datum} setze={(w) => setData('datum', w)} fehler={errors.datum} pflicht />
+            <Textfeld
+                id={`${prefix}-datum`}
+                label="Datum"
+                typ="date"
+                wert={data.datum}
+                setze={(w) => setData('datum', w)}
+                fehler={errors.datum}
+                pflicht
+            />
             <Auswahl id={`${prefix}-art`} label="Art" optionen={arten} wert={data.art} setze={(w) => setData('art', w)} fehler={errors.art} pflicht />
             <Textbereich
                 id={`${prefix}-text`}
