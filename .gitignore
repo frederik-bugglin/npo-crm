@@ -14,6 +14,9 @@ DESIGN.md
 .impeccable/
 /build
 
+# Throwaway prototypes, kept local only
+/prototypes/
+
 # Real contact data never goes into the repo: databases, dumps and exports
 *.sqlite
 *.sqlite-*
