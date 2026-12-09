@@ -45,7 +45,7 @@
 
 @utility titel-seite {
     font-size: 1.5rem;
-    line-height: 1.08;
+    line-height: 1.2;
     font-weight: 600;
     letter-spacing: -0.02em;
     text-wrap: balance;
@@ -228,9 +228,24 @@
 
     body {
         @apply bg-background text-foreground;
-        font-variant-numeric: tabular-nums;
         caret-color: var(--foreground);
         scrollbar-color: var(--foreground) var(--background);
+    }
+
+    /* Figures in tables and fields keep one width; figures in running text stay proportional. */
+    table,
+    input,
+    output,
+    time {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Underlines follow the typeface instead of the browser default. Plain selectors: preflight resets these with shorthands. */
+    a,
+    button,
+    u,
+    abbr {
+        text-decoration-thickness: from-font;
     }
 
     ::placeholder {

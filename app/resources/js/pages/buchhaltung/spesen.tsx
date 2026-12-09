@@ -37,7 +37,7 @@ function Eintrag({ z }: { z: Zugang }) {
                         readOnly
                         value={z.link}
                         onFocus={(e) => e.currentTarget.select()}
-                        className="feld font-mono text-xs md:text-xs"
+                        className="feld font-mono md:text-xs"
                     />
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <Button

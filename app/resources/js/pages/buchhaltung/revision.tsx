@@ -28,7 +28,7 @@ function Einladungslink({ link }: { link: string }) {
                 Gib den Link persönlich weiter, etwa per E-Mail an die Revisionsstelle. Er gilt 14 Tage, höchstens bis zum Ende des Zugangs, und nur
                 einmal: Damit wird das Passwort gesetzt.
             </p>
-            <input aria-label="Link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="feld font-mono text-xs md:text-xs" />
+            <input aria-label="Link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="feld font-mono md:text-xs" />
             <div>
                 <Button variant="outline" onClick={() => navigator.clipboard.writeText(link).then(() => setKopiert(true))} aria-describedby="kopiert">
                     Link kopieren
