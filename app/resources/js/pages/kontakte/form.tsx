@@ -2,6 +2,7 @@ import { EntfernenKnopf } from '@/components/bausteine/entfernen-knopf';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Ankreuzfeld, Auswahl, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
 import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
+import { VerlaufBereich, type VerlaufEintrag } from '@/components/kontakt/verlauf';
 import { Loeschbereich } from '@/components/bausteine/loeschbereich';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Badge } from '@/components/ui/badge';
@@ -60,6 +61,7 @@ type Props = {
     spenden: SpendeZeile[];
     beitraege: { id: number; jahr: number; betrag: string; status: string; offen: string }[];
     guthaben: string;
+    verlauf: VerlaufEintrag[];
     optionen: {
         typen: Record<string, string>;
         anreden: Record<string, string>;
@@ -74,6 +76,8 @@ type Props = {
         kostenstellen: Record<string, string>;
         kassen: Record<string, string>;
         haushalte: Record<string, string>;
+        verlaufArten: Record<string, string>;
+        verlaufGruppen: Record<string, string>;
     };
 };
 
@@ -101,6 +105,7 @@ export default function KontaktFormular({
     spenden,
     beitraege,
     guthaben,
+    verlauf,
     optionen,
 }: Props) {
     const neu = !kontakt.id;
@@ -358,6 +363,13 @@ export default function KontaktFormular({
                                 </a>
                             </p>
                         </section>
+                        <VerlaufBereich
+                            kontaktId={kontakt.id}
+                            eintraege={verlauf}
+                            arten={optionen.verlaufArten}
+                            gruppen={optionen.verlaufGruppen}
+                            darfErfassen={darfBearbeiten && !kontakt.anonymisiert}
+                        />
                     </>
                 )}
 

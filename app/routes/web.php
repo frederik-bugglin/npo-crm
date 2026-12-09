@@ -36,6 +36,7 @@ use App\Http\Controllers\StartseiteController;
 use App\Http\Controllers\UmzugController;
 use App\Http\Controllers\UnterzeichnendeController;
 use App\Http\Controllers\VerdankungController;
+use App\Http\Controllers\VerlaufController;
 use App\Http\Controllers\VersandController;
 use App\Http\Controllers\VorlageController;
 use App\Http\Controllers\ZahlungController;
@@ -87,6 +88,9 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('bankverbindungen/{bankverbindung}', [BankverbindungController::class, 'destroy'])->name('bankverbindungen.destroy');
         Route::post('kontakte/{kontakt}/beziehungen', [BeziehungController::class, 'store'])->name('beziehungen.store');
         Route::delete('beziehungen/{beziehung}', [BeziehungController::class, 'destroy'])->name('beziehungen.destroy');
+        Route::post('kontakte/{kontakt}/verlauf', [VerlaufController::class, 'store'])->name('verlauf.store');
+        Route::put('verlauf/{verlaufseintrag}', [VerlaufController::class, 'update'])->name('verlauf.update');
+        Route::delete('verlauf/{verlaufseintrag}', [VerlaufController::class, 'destroy'])->name('verlauf.destroy');
 
         Route::post('kontakte/{kontakt}/spenden', [SpendeController::class, 'store'])->name('spenden.store');
         Route::put('spenden/{spende}', [SpendeController::class, 'update'])->name('spenden.update');
@@ -248,6 +252,7 @@ Route::middleware(['auth'])->group(function () {
     // Read-only roles open the same form without saving.
     Route::get('kontakte/{kontakt}/edit', [KontaktController::class, 'edit'])->name('kontakte.edit');
     Route::get('kontakte/{kontakt}/einzahlungsschein', EinzahlungsscheinController::class)->name('kontakte.einzahlungsschein');
+    Route::get('verlauf/{verlaufseintrag}/anhang', [VerlaufController::class, 'anhang'])->name('verlauf.anhang');
 
     Route::middleware('can:verwalten')->group(function () {
         Route::resource('mitgliedschaftstypen', MitgliedschaftstypController::class)

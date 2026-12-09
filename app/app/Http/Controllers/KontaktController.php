@@ -17,8 +17,10 @@ use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Sendung;
 use App\Models\Spende;
+use App\Models\Verlaufseintrag;
 use App\Rules\Postleitzahl;
 use App\Services\Kalender\Jahreskalender;
+use App\Services\Kontakte\Verlauf;
 use App\Services\Versand\Versand;
 use App\Support\Betrag;
 use App\Support\Iban;
@@ -183,6 +185,7 @@ class KontaktController extends Controller
         // Letters are correspondence of this person only; they go with the contact.
         DB::transaction(function () use ($kontakt) {
             Sendung::where('kontakt_id', $kontakt->id)->delete();
+            Verlaufseintrag::where('kontakt_id', $kontakt->id)->get()->each->delete();
             $kontakt->delete();
         });
 
@@ -241,6 +244,7 @@ class KontaktController extends Controller
                 'offen' => Betrag::formatiere($r->offenRappen()),
             ]) : [],
             'guthaben' => $kontakt->exists ? Betrag::formatiere((int) $kontakt->guthaben()->verfuegbar()->sum('betrag_rappen')) : '0.00',
+            'verlauf' => $kontakt->exists ? app(Verlauf::class)->fuer($kontakt, auth()->user()) : [],
             'haushalt' => $kontakt->haushalt ? [
                 'id' => $kontakt->haushalt->id,
                 'name' => $kontakt->haushalt->name,
@@ -261,6 +265,8 @@ class KontaktController extends Controller
                 'kostenstellen' => Kostenstelle::where('aktiv', true)->orderBy('nummer')->orderBy('name')->get()
                     ->mapWithKeys(fn (Kostenstelle $k) => [(string) $k->id => $k->bezeichnung()])->all(),
                 'haushalte' => Haushalt::orderBy('name')->pluck('name', 'id'),
+                'verlaufArten' => Verlaufseintrag::ARTEN,
+                'verlaufGruppen' => Verlauf::GRUPPEN,
             ],
         ]);
     }

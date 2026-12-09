@@ -17,6 +17,7 @@ use App\Models\SelbstpflegeAnfrage;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Models\Verdankung;
+use App\Models\Verlaufseintrag;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -57,6 +58,8 @@ class Anonymisierung
             DB::table('kategorie_kontakt')->where('kontakt_id', $k->id)->delete();
             Beziehung::where('kontakt_id', $k->id)->orWhere('bezogener_kontakt_id', $k->id)->delete();
             SelbstpflegeAnfrage::where('kontakt_id', $k->id)->delete();
+            // Notes of calls and meetings are no bookkeeping records: they go entirely, files included.
+            Verlaufseintrag::spurlosEntfernen($k->id);
             Sendung::where('kontakt_id', $k->id)->where('status', 'wartend')->delete();
             Sendung::where('kontakt_id', $k->id)->update(['email' => null, 'fehler' => null]);
             // No more invoices or thank-you letters to someone who asked to be forgotten.

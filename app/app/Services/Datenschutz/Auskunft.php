@@ -13,6 +13,7 @@ use App\Models\SelbstpflegeAnfrage;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Models\Verdankung;
+use App\Models\Verlaufseintrag;
 use App\Support\Betrag;
 use App\Support\Iban;
 
@@ -69,6 +70,8 @@ class Auskunft
             ['Selbstpflege', ['Datum', 'Status', 'Eingereichte Änderungen'], SelbstpflegeAnfrage::where('kontakt_id', $k->id)->orderBy('created_at')->get()->map(fn ($a) => [
                 $d($a->created_at), SelbstpflegeAnfrage::STATUS[$a->status] ?? $a->status,
                 collect($a->aenderungen ?? [])->map(fn ($w, $feld) => $feld.': '.(is_array($w) ? ($w[1] ?? '') : $w))->implode(', ') ?: null])->all()],
+            ['Verlauf: Notizen', ['Datum', 'Art', 'Text', 'Anhang'], Verlaufseintrag::where('kontakt_id', $k->id)->orderBy('datum')->orderBy('id')->get()->map(fn ($e) => [
+                $d($e->datum), Verlaufseintrag::ARTEN[$e->art] ?? $e->art, $e->text, $e->anhang_name])->all()],
             ['Protokoll', ['Datum', 'Aktion'], Protokoll::where('objekt_typ', 'Kontakt')->where('objekt_id', $k->id)->orderBy('created_at')->get()->map(fn ($p) => [
                 $p->created_at?->format('d.m.Y H:i'), $p->aktion])->all()],
         ];

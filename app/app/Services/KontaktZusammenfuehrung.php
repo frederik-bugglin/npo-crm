@@ -28,6 +28,7 @@ class KontaktZusammenfuehrung
         'verdankungen' => ['kontakt_id'],
         'sendungen' => ['kontakt_id'],
         'online_spenden' => ['kontakt_id'],
+        'verlaufseintraege' => ['kontakt_id'],
     ];
 
     /** Pairs that are probably the same person: same e-mail, or same name and postal code. */

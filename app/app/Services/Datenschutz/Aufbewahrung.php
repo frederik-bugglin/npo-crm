@@ -15,6 +15,7 @@ use App\Models\Protokoll;
 use App\Models\Sendung;
 use App\Models\Spende;
 use App\Models\Verdankung;
+use App\Models\Verlaufseintrag;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +113,7 @@ class Aufbewahrung
             Beitragsrechnung::whereIn('id', $rechnungen)->delete();
             Verdankung::where('kontakt_id', $k->id)->delete();
             Mitgliedschaft::where('kontakt_id', $k->id)->delete();
+            Verlaufseintrag::spurlosEntfernen($k->id);
             // Bank entries belong to the organisation's statements; they were already stripped of personal data.
             Bankbuchung::where('kontakt_id', $k->id)->update(['kontakt_id' => null]);
             Kontakt::whereKey($k->id)->delete();
