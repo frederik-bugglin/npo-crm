@@ -55,7 +55,7 @@ export default function KostenstelleFormular({
                                 <select
                                     value={auswertung.jahr}
                                     onChange={(e) => router.get(`/buchhaltung/kostenstellen/${kostenstelle.id}`, { jahr: e.target.value })}
-                                    className="feld focus-visible:ring-ring w-auto focus-visible:ring-2 focus-visible:outline-hidden"
+                                    className="border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-2 text-base focus-visible:ring-2 focus-visible:outline-hidden md:text-sm"
                                 >
                                     {Object.entries(auswertung.jahre).map(([id, name]) => (
                                         <option key={id} value={id}>

@@ -84,7 +84,7 @@ export default function Sicherungen({ sicherungen, regelmaessig, behalten }: Pro
                     >
                         <Button type="submit">Jetzt sichern</Button>
                         <label className="flex items-center gap-2 text-sm">
-                            <input type="checkbox" checked={mitDateien} onChange={(e) => setMitDateien(e.target.checked)} />
+                            <input type="checkbox" className="size-4" checked={mitDateien} onChange={(e) => setMitDateien(e.target.checked)} />
                             Mit Dateien
                         </label>
                     </form>

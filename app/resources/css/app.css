@@ -8,32 +8,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Type roles: one family, three heading steps. */
-/* One field shape for inputs, selects and textareas: same height, indent and type size.
-   Compact like the Rhea style on desktop; on phones 40 px high and 16 px text, so iOS does not zoom. */
-@utility feld {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    height: 2.5rem;
-    padding-inline: 0.625rem;
-    border: 1px solid var(--input);
-    border-radius: var(--radius-md);
-    background: var(--background);
-    color: var(--foreground);
-    font-size: 1rem;
-    line-height: 1.5;
-    @media (width >= 48rem) {
-        height: 2rem;
-        font-size: 0.875rem;
-    }
-}
-
+/* Type roles: one family, three heading steps. Width carries the hierarchy as much as size. */
 @utility titel-seite {
     font-size: 1.5rem;
     line-height: 1.08;
     font-weight: 600;
     letter-spacing: -0.02em;
+    font-stretch: 125%;
     text-wrap: balance;
     @media (width >= 40rem) {
         font-size: 1.875rem;
@@ -44,6 +25,7 @@
     font-size: 1.125rem;
     line-height: 1.2;
     font-weight: 600;
+    font-stretch: 115%;
     text-wrap: balance;
 }
 
@@ -54,8 +36,10 @@
     text-wrap: balance;
 }
 
+
 @theme {
-    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans:
+        'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: max(0px, calc(var(--radius) - 2px));
@@ -132,7 +116,6 @@
 }
 
 :root {
-    color-scheme: light;
     /* Data field: pure white ground, near-black ink (#161616), no greys; hierarchy comes from size, weight and width. */
     --background: #ffffff;
     --foreground: #161616;
@@ -174,7 +157,6 @@
 
 /* Dark appearance is the same field inverted. */
 .dark {
-    color-scheme: dark;
     --background: #161616;
     --foreground: #ffffff;
     --card: #161616;
@@ -221,79 +203,18 @@
         scrollbar-color: var(--foreground) var(--background);
     }
 
-    /* Hints stay black but thin, so they never read like a typed value. */
+    /* Hints stay black but thin and narrow, so they never read like a typed value. */
     ::placeholder {
         color: var(--foreground);
         opacity: 1;
         font-weight: 300;
+        font-stretch: 87.5%;
     }
 
     /* Running text keeps a readable measure and avoids lone last words. */
     :where(p) {
         max-width: 75ch;
         text-wrap: pretty;
-    }
-
-    /* iOS draws date fields wider and taller than other fields unless their native look is removed. */
-    input[type='date'],
-    input[type='time'],
-    input[type='datetime-local'],
-    input[type='month'] {
-        -webkit-appearance: none;
-        appearance: none;
-    }
-    ::-webkit-date-and-time-value {
-        text-align: left;
-    }
-
-    /* Checkboxes and radios in the same ink as everything else, also where accent-color is ignored. */
-    input[type='checkbox'],
-    input[type='radio'] {
-        -webkit-appearance: none;
-        appearance: none;
-        display: inline-grid;
-        place-content: center;
-        width: 1rem;
-        height: 1rem;
-        margin: 0;
-        border: 1px solid var(--foreground);
-        background: var(--background);
-        flex-shrink: 0;
-    }
-    input[type='radio'] {
-        border-radius: 9999px;
-    }
-    input[type='checkbox']::before {
-        content: '';
-        width: 0.625rem;
-        height: 0.625rem;
-        background: var(--background);
-        clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
-        transform: scale(0);
-    }
-    input[type='radio']::before {
-        content: '';
-        width: 0.5rem;
-        height: 0.5rem;
-        border-radius: 9999px;
-        background: var(--foreground);
-        transform: scale(0);
-    }
-    input[type='checkbox']:checked {
-        background: var(--foreground);
-    }
-    input[type='checkbox']:checked::before,
-    input[type='radio']:checked::before {
-        transform: scale(1);
-    }
-    input[type='checkbox']:focus-visible,
-    input[type='radio']:focus-visible {
-        outline: 2px solid var(--ring);
-        outline-offset: 2px;
-    }
-    input[type='checkbox']:disabled,
-    input[type='radio']:disabled {
-        opacity: 0.5;
     }
 
     ::selection {
