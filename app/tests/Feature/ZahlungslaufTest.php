@@ -81,6 +81,27 @@ class ZahlungslaufTest extends TestCase
         $this->assertSame(1, Zahlungslauf::count());
     }
 
+    /** Checks the file against the official SPS schema; the schema is not shipped, point SPS_XSD at a local copy. */
+    public function test_the_payment_file_matches_the_official_sps_schema(): void
+    {
+        $xsd = getenv('SPS_XSD') ?: '';
+        if ($xsd === '' || ! is_file($xsd)) {
+            $this->markTestSkipped('SPS_XSD zeigt auf keine Schemadatei.');
+        }
+        $this->freigegeben(['referenz' => '210000000003139471430009017', 'strasse' => 'Hauptstrasse', 'hausnummer' => '12a', 'plz' => '3011', 'ort' => 'Bern', 'land' => 'CH']);
+        $this->freigegeben(['referenz' => 'RF18539007547034', 'lieferant' => 'Imprimerie & Fils <Genève>', 'ort' => 'Genève', 'land' => 'CH']);
+        $this->freigegeben(['betrag' => '75', 'text' => 'Saalmiete mit Umlauten äöü und einem sehr langen Text, der über die Grenze von hundertvierzig Zeichen hinausgeht, damit die Kürzung geprüft wird']);
+        $this->post('/buchhaltung/rechnungen/zahlen', ['ausfuehrung_am' => '2026-03-12'])->assertSessionHasNoErrors();
+
+        $doc = new \DOMDocument;
+        $doc->loadXML(Zahlungslauf::sole()->xml);
+        libxml_use_internal_errors(true);
+        $gueltig = $doc->schemaValidate($xsd);
+        $fehler = array_map(fn ($e) => trim($e->message), libxml_get_errors());
+        libxml_clear_errors();
+        $this->assertTrue($gueltig, implode("\n", $fehler));
+    }
+
     public function test_an_address_needs_town_and_country(): void
     {
         $this->post('/buchhaltung/rechnungen', [
