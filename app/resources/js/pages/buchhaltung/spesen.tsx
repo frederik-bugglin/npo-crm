@@ -53,6 +53,7 @@ function Eintrag({ z }: { z: Zugang }) {
                     </div>
                 </div>
             )}
+            {z.aktiv && <p className="text-muted-foreground text-xs">Ein neuer Link oder das Sperren macht den bisherigen Link sofort ungültig.</p>}
             <div className="flex flex-wrap gap-x-4 gap-y-1">
                 <button
                     type="button"

@@ -114,11 +114,12 @@ export default function KontoFormular({ konto, arten, funktionen, loeschbar }: P
                             />
                         )}
                         {data.art === 'aufwand' && (
-                            <fieldset className="grid gap-2" aria-describedby="funktionen-hinweis">
-                                <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">Aufwand nach Funktion</legend>
+                            <fieldset id="funktionen" className="grid gap-2" aria-describedby="funktionen-hinweis funktionen-stand">
+                                <legend className="titel-gruppe mb-1.5">Aufwand nach Funktion</legend>
                                 <p id="funktionen-hinweis" className="text-muted-foreground text-sm">
-                                    Für die Jahresrechnung nach Swiss GAAP FER 21: welcher Anteil dieser Ausgaben dem Zweck dient, der
-                                    Mittelbeschaffung oder der Administration. Ein Projekt oder Fonds mit eigener Funktion geht vor.
+                                    Für die Jahresrechnung nach Swiss GAAP FER 21: welcher Anteil dieser Ausgaben zur Leistungserbringung (dem Zweck
+                                    des Vereins), zur Mittelbeschaffung oder zur Administration gehört. Ein Projekt oder Fonds mit eigener Funktion
+                                    geht vor.
                                 </p>
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                     {Object.entries(funktionen).map(([f, name]) => (
@@ -133,10 +134,16 @@ export default function KontoFormular({ konto, arten, funktionen, loeschbar }: P
                                     ))}
                                 </div>
                                 {errors.funktionen ? (
-                                    <p className="text-destructive text-sm">{errors.funktionen}</p>
+                                    <p id="funktionen-stand" className="text-destructive text-sm">
+                                        {errors.funktionen}
+                                    </p>
                                 ) : (
-                                    <p className="text-muted-foreground text-sm" aria-live="polite">
-                                        {summe === 0 ? 'Noch nicht zugeordnet: zählt als Administration.' : `Zusammen ${summe} von 100 Prozent.`}
+                                    <p id="funktionen-stand" className="text-muted-foreground text-sm" aria-live="polite">
+                                        {summe === 0
+                                            ? 'Noch nicht zugeordnet: zählt als Administration.'
+                                            : summe === 100
+                                              ? 'Zusammen 100 Prozent.'
+                                              : `Zusammen ${summe} Prozent, es müssen genau 100 sein.`}
                                     </p>
                                 )}
                             </fieldset>

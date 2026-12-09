@@ -94,7 +94,7 @@ class SpesenOeffentlichController extends Controller
         });
         $this->benachrichtige($r);
 
-        return back()->with('status', 'Danke. Deine Spesen sind eingereicht und werden geprüft.');
+        return back()->with('status', 'Danke. Deine Spesen sind eingereicht. Die Kasse prüft sie und überweist den Betrag auf dein Konto.');
     }
 
     /** Mail to the cashiers, or to the administration where nobody holds that role. A failed mail never loses the submission. */

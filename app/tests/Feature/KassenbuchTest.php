@@ -121,7 +121,7 @@ class KassenbuchTest extends TestCase
         $this->assertSame(9650, $this->saldo($kasse->konto));
         $this->assertSame(350, $this->saldo(Konto::mitRolle('kassendifferenzen')));
         $this->get("/buchhaltung/kassen/{$kasse->id}")->assertInertia(fn (AssertableInertia $p) => $p
-            ->where('sollHeute', 9650)->has('stuerze', 2)->where('stuerze.0.differenz', '−3.50')->where('stuerze.1.differenz', null));
+            ->where('sollHeute', 9650)->has('stuerze', 2)->where('stuerze.0.differenz', 'CHF 3.50 fehlten')->where('stuerze.1.differenz', null));
     }
 
     public function test_a_closed_cash_period_refuses_entries_reversals_and_rebookings_until_reopened(): void

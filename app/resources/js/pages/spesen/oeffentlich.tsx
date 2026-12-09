@@ -3,6 +3,7 @@ import { Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import OeffentlichLayout, { type OeffentlicheOrganisation } from '@/layouts/oeffentlich-layout';
+import { betrag } from '@/lib/format';
 import { useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -43,7 +44,12 @@ export default function SpesenEinreichen({
 
     const absenden = (e: FormEvent) => {
         e.preventDefault();
-        post(window.location.pathname, { forceFormData: true, preserveScroll: true, onSuccess: () => reset('positionen', 'belege') });
+        post(window.location.pathname, {
+            forceFormData: true,
+            // Stay at the errors; after success go up to the confirmation so nobody hands in twice.
+            preserveScroll: (seite) => Object.keys(seite.props.errors ?? {}).length > 0,
+            onSuccess: () => reset('positionen', 'belege'),
+        });
     };
 
     return (
@@ -113,7 +119,7 @@ export default function SpesenEinreichen({
                             Weitere Position
                         </Button>
                         <p className="tabular-nums" aria-live="polite">
-                            Total CHF {(summe / 100).toFixed(2)}
+                            Total CHF {betrag(summe / 100)}
                         </p>
                     </div>
                 </fieldset>

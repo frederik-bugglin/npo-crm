@@ -1,3 +1,4 @@
+import { EntfernenKnopf } from '@/components/bausteine/entfernen-knopf';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
@@ -14,6 +15,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
+import { betrag, datum } from '@/lib/format';
 import { qrLesen } from '@/lib/qr-lesen';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -106,6 +108,11 @@ function Freigabe({ rechnung, bearbeiten }: { rechnung: Rechnung; bearbeiten: bo
                 </ul>
             )}
             {rechnung.imZahlungslauf && bearbeiten && (
+                <p className="text-muted-foreground text-sm">
+                    Hat die Bank die Zahlung abgelehnt? Dann kommt die Rechnung wieder in die nächste Zahlungsdatei, nach einer neuen Freigabe.
+                </p>
+            )}
+            {rechnung.imZahlungslauf && bearbeiten && (
                 <button
                     type="button"
                     className="text-muted-foreground hover:text-foreground min-h-6 justify-self-start text-sm underline-offset-4 hover:underline"
@@ -172,6 +179,8 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
         positionen_konten: (rechnung?.positionen ?? []).map((p) => (p.konto_id ? String(p.konto_id) : '')),
     });
     const [qrStatus, setQrStatus] = useState('');
+    // Open by the person's choice, not by the field content: clearing the IBAN to retype it must not fold the section away.
+    const [zahlungOffen, setZahlungOffen] = useState(rechnung === null || Boolean(rechnung.iban));
     const belegFehler = Object.entries(errors).find(([k]) => k.startsWith('belege'))?.[1];
     const kostenstellePflicht = pflichtKonten.includes(data.konto);
 
@@ -196,6 +205,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                 setQrStatus(qr.fehler ?? 'Der QR-Code liess sich nicht lesen.');
                 return;
             }
+            setZahlungOffen(true);
             setData((d) => ({
                 ...d,
                 belege: dateien,
@@ -261,15 +271,14 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                         <h2 id="positionen-titel" className="titel-abschnitt">
                             Positionen
                         </h2>
-                        <ul className="bg-card divide-y border text-sm">
+                        <ul id="positionen_konten" className="bg-card divide-y border text-sm">
                             {rechnung.positionen.map((p, i) => (
                                 <li key={i} className="grid gap-2 p-3">
                                     <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                                         <span>
-                                            <span className="text-muted-foreground tabular-nums">{p.datum.split('-').reverse().join('.')}</span>{' '}
-                                            {p.text}
+                                            <span className="text-muted-foreground tabular-nums">{datum(p.datum)}</span> {p.text}
                                         </span>
-                                        <span className="tabular-nums">CHF {(p.betrag_rappen / 100).toFixed(2)}</span>
+                                        <span className="tabular-nums">CHF {betrag(p.betrag_rappen / 100)}</span>
                                     </span>
                                     {bearbeitbar && rechnung.positionen!.length > 1 && (
                                         <Auswahl
@@ -317,13 +326,9 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                                                 <span className="sr-only"> (öffnet in neuem Tab)</span>
                                             </a>
                                             {bearbeitbar && b.entfernbar && (
-                                                <button
-                                                    type="button"
-                                                    className="text-muted-foreground hover:text-foreground min-h-6 justify-self-start text-xs underline-offset-4 hover:underline"
-                                                    onClick={() => router.delete(`/buchhaltung/belege/${b.id}`, { preserveScroll: true })}
-                                                >
-                                                    Entfernen<span className="sr-only"> {b.dateiname}</span>
-                                                </button>
+                                                <span className="justify-self-start">
+                                                    <EntfernenKnopf was={b.dateiname} url={`/buchhaltung/belege/${b.id}`} />
+                                                </span>
                                             )}
                                         </div>
                                     </li>
@@ -424,11 +429,16 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                                 />
                             )}
                         </div>
-                        <details className="text-sm" open={Boolean(data.iban || errors.iban || errors.referenz || errors.ort || errors.land)}>
+                        <details
+                            className="text-sm"
+                            open={zahlungOffen || Boolean(errors.iban || errors.referenz || errors.ort || errors.land)}
+                            onToggle={(e) => setZahlungOffen(e.currentTarget.open)}
+                        >
                             <summary className="cursor-pointer py-1 font-medium">Zahlungsangaben</summary>
                             <div className="mt-3 grid gap-4 sm:grid-cols-2">
                                 <Textfeld
                                     id="iban"
+                                    hinweis="Ohne IBAN kommt die Rechnung nicht in die Zahlungsdatei."
                                     label="IBAN"
                                     wert={data.iban}
                                     setze={(w) => setData('iban', w)}

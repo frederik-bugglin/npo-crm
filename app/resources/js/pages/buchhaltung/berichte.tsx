@@ -1,3 +1,4 @@
+import { Bestaetigen } from '@/components/bausteine/bestaetigen';
 import { Textbereich } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
@@ -303,7 +304,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                     </p>
                 )}
 
-                <nav aria-label="Darstellung" className="flex flex-wrap gap-2 text-sm">
+                <nav aria-label="Darstellung" className="flex flex-wrap items-center gap-2 text-sm">
                     {(
                         [
                             ['einfach', 'Einfach'],
@@ -319,6 +320,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                             {name}
                         </Link>
                     ))}
+                    <span className="text-muted-foreground">Swiss GAAP FER 21 brauchen ZEWO-zertifizierte und grössere Organisationen.</span>
                 </nav>
 
                 <div className="flex flex-wrap gap-2">
@@ -419,12 +421,15 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                                 </p>
                                 {aufhebbar && (
                                     <div>
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => router.delete(`/buchhaltung/jahre/${jahr.id}/abschluss`, { preserveScroll: true })}
-                                        >
-                                            Abschluss aufheben
-                                        </Button>
+                                        <Bestaetigen
+                                            knopf="Abschluss aufheben…"
+                                            titel={`Abschluss ${jahr.bezeichnung} aufheben?`}
+                                            text="Das Jahr ist danach wieder offen für Buchungen. Die Anfangsbestände des Folgejahres werden beim nächsten Abschluss neu gesetzt."
+                                            ja="Aufheben"
+                                            ausfuehren={(fertig) =>
+                                                router.delete(`/buchhaltung/jahre/${jahr.id}/abschluss`, { preserveScroll: true, onFinish: fertig })
+                                            }
+                                        />
                                     </div>
                                 )}
                             </>
@@ -437,9 +442,16 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                                     Ergebnis geht ins Organisationskapital. Solange das Folgejahr offen ist, lässt sich der Abschluss aufheben.
                                 </p>
                                 <div>
-                                    <Button onClick={() => router.post(`/buchhaltung/jahre/${jahr.id}/abschluss`, {}, { preserveScroll: true })}>
-                                        Jahr {jahr.bezeichnung} abschliessen
-                                    </Button>
+                                    <Bestaetigen
+                                        knopf={`Jahr ${jahr.bezeichnung} abschliessen…`}
+                                        variante="default"
+                                        titel={`Jahr ${jahr.bezeichnung} abschliessen?`}
+                                        text={`Das Jahr ist danach für Buchungen gesperrt, das Ergebnis von CHF ${chf(bericht.ergebnis)} geht ins Organisationskapital. Solange das Folgejahr offen ist, lässt sich der Abschluss aufheben.`}
+                                        ja="Abschliessen"
+                                        ausfuehren={(fertig) =>
+                                            router.post(`/buchhaltung/jahre/${jahr.id}/abschluss`, {}, { preserveScroll: true, onFinish: fertig })
+                                        }
+                                    />
                                 </div>
                             </>
                         )}

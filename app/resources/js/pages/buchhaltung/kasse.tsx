@@ -1,3 +1,4 @@
+import { Bestaetigen } from '@/components/bausteine/bestaetigen';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
@@ -80,22 +81,25 @@ function Kassensturz({ kasse, sollHeute, stueckelung, schliessen }: Props & { sc
             </div>
             <FehlerUebersicht fehler={errors} />
             <form onSubmit={absenden} noValidate className="grid gap-4">
-                <fieldset className="grid gap-2">
-                    <legend className="mb-1.5 text-sm font-medium">Noten</legend>
+                <fieldset id="stueck" className="grid gap-2">
+                    <legend className="titel-gruppe mb-1.5">Noten</legend>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{stueckelung.filter((w) => w >= 1000).map(feld)}</div>
                 </fieldset>
                 <fieldset className="grid gap-2">
-                    <legend className="mb-1.5 text-sm font-medium">Münzen</legend>
+                    <legend className="titel-gruppe mb-1.5">Münzen</legend>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{stueckelung.filter((w) => w < 1000).map(feld)}</div>
                 </fieldset>
-                <dl className="grid max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t pt-3 text-sm" aria-live="polite">
+                <dl className="grid max-w-sm grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t pt-3 text-sm">
                     <dt>Gezählt</dt>
                     <dd className="text-right tabular-nums">{betrag(ist / 100)}</dd>
                     <dt>Laut Kassenbuch</dt>
                     <dd className="text-right tabular-nums">{betrag(sollHeute / 100)}</dd>
                     <dt className="font-medium">Differenz</dt>
-                    <dd className="text-right font-medium tabular-nums">
-                        {differenz === 0 ? 'keine' : `${differenz > 0 ? '+' : '−'}${betrag(Math.abs(differenz) / 100)}`}
+                    {/* Only the outcome is announced, not every subtotal on each keystroke. */}
+                    <dd className="text-right font-medium tabular-nums" aria-live="polite">
+                        {differenz === 0
+                            ? 'keine, die Kasse stimmt'
+                            : `CHF ${betrag(Math.abs(differenz) / 100)} ${differenz > 0 ? 'zu viel in der Kasse' : 'fehlen'}`}
                     </dd>
                 </dl>
                 {differenz !== 0 && (
@@ -125,10 +129,8 @@ function Kassensturz({ kasse, sollHeute, stueckelung, schliessen }: Props & { sc
 function Abschluesse({ kasse, abschluesse, stuerze, vorschlagBis, darf }: Props & { darf: boolean }) {
     const { data, setData, post, processing, errors } = useForm({ bis: vorschlagBis });
 
-    const abschliessen = (e: FormEvent) => {
-        e.preventDefault();
-        post(`/buchhaltung/kassen/${kasse.id}/abschluss`, { preserveScroll: true });
-    };
+    const abschliessen = (fertig: () => void) => post(`/buchhaltung/kassen/${kasse.id}/abschluss`, { preserveScroll: true, onFinish: fertig });
+    const letzter = abschluesse[0];
 
     return (
         <section aria-labelledby="abschluss" className="grid gap-4 border-t pt-4">
@@ -137,7 +139,7 @@ function Abschluesse({ kasse, abschluesse, stuerze, vorschlagBis, darf }: Props 
             </h2>
             <div className="grid gap-6 sm:grid-cols-2">
                 <div className="grid content-start gap-2">
-                    <h3 className="text-sm font-medium">Letzte Kassenstürze</h3>
+                    <h3 className="titel-gruppe">Letzte Kassenstürze</h3>
                     {stuerze.length === 0 ? (
                         <p className="text-muted-foreground text-sm">Noch keiner.</p>
                     ) : (
@@ -145,14 +147,14 @@ function Abschluesse({ kasse, abschluesse, stuerze, vorschlagBis, darf }: Props 
                             {stuerze.map((s) => (
                                 <li key={s.id}>
                                     {datum(s.datum)}: CHF <span className="tabular-nums">{s.ist}</span>,{' '}
-                                    {s.differenz ? `Differenz ${s.differenz} (${s.begruendung})` : 'stimmt'}
+                                    {s.differenz ? `${s.differenz} (${s.begruendung})` : 'stimmt'}
                                 </li>
                             ))}
                         </ul>
                     )}
                 </div>
                 <div className="grid content-start gap-2">
-                    <h3 className="text-sm font-medium">Abgeschlossene Perioden</h3>
+                    <h3 className="titel-gruppe">Abgeschlossene Perioden</h3>
                     {abschluesse.length === 0 ? (
                         <p className="text-muted-foreground text-sm">
                             Noch keine. Nach dem Abschluss lässt sich bis zu diesem Datum nichts mehr ändern.
@@ -169,7 +171,7 @@ function Abschluesse({ kasse, abschluesse, stuerze, vorschlagBis, darf }: Props 
                 </div>
             </div>
             {darf && (
-                <form onSubmit={abschliessen} noValidate className="grid max-w-md gap-3">
+                <form onSubmit={(e) => e.preventDefault()} noValidate className="grid max-w-md gap-3">
                     <Textfeld
                         id="bis"
                         label="Abschliessen per"
@@ -181,17 +183,25 @@ function Abschluesse({ kasse, abschluesse, stuerze, vorschlagBis, darf }: Props 
                         fehler={errors.bis}
                     />
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <Button type="submit" variant="outline" disabled={processing}>
-                            Periode abschliessen
-                        </Button>
-                        {abschluesse.length > 0 && (
-                            <button
-                                type="button"
-                                className="text-muted-foreground text-sm underline-offset-4 hover:underline"
-                                onClick={() => router.delete(`/buchhaltung/kassen/${kasse.id}/abschluss`, { preserveScroll: true })}
-                            >
-                                Letzten Abschluss aufheben
-                            </button>
+                        <Bestaetigen
+                            knopf="Periode abschliessen…"
+                            deaktiviert={processing || !data.bis}
+                            titel={`${kasse.name} per ${datum(data.bis)} abschliessen?`}
+                            text="Der Bestand an diesem Tag wird festgehalten. Bis zu diesem Datum lässt sich auf dieser Kasse danach nichts mehr buchen oder stornieren. Den letzten Abschluss kannst du wieder aufheben."
+                            ja="Abschliessen"
+                            ausfuehren={abschliessen}
+                        />
+                        {letzter && (
+                            <Bestaetigen
+                                knopf="Letzten Abschluss aufheben…"
+                                variante="ghost"
+                                titel={`Abschluss per ${datum(letzter.bis)} aufheben?`}
+                                text="Die Periode ist danach wieder offen und lässt sich ändern. Frühere Abschlüsse bleiben."
+                                ja="Aufheben"
+                                ausfuehren={(fertig) =>
+                                    router.delete(`/buchhaltung/kassen/${kasse.id}/abschluss`, { preserveScroll: true, onFinish: fertig })
+                                }
+                            />
                         )}
                     </div>
                 </form>
@@ -381,6 +391,11 @@ export default function Kasse(props: Props) {
                     <span className="text-muted-foreground text-sm"> (Anfang des Jahres CHF {eroeffnung})</span>
                 </p>
                 {props.abgeschlossenBis && <p className="text-muted-foreground -mt-3 text-sm">Abgeschlossen bis {datum(props.abgeschlossenBis)}.</p>}
+                {!offen && (
+                    <p className="text-muted-foreground -mt-3 text-sm">
+                        Dieses Geschäftsjahr ist abgeschlossen, darum lässt sich hier nichts mehr erfassen.
+                    </p>
+                )}
                 {darf && offen && offenesFormular === null && (
                     <div className="flex flex-wrap gap-2">
                         <Button onClick={() => setOffenesFormular('erfassen')}>Buchung erfassen</Button>

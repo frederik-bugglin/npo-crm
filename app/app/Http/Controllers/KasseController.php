@@ -123,7 +123,7 @@ class KasseController extends Controller
                 'id' => $s->id,
                 'datum' => $s->datum->toDateString(),
                 'ist' => Betrag::formatiere($s->ist_rappen),
-                'differenz' => $s->differenzRappen() === 0 ? null : ($s->differenzRappen() > 0 ? '+' : '−').Betrag::formatiere(abs($s->differenzRappen())),
+                'differenz' => $s->differenzRappen() === 0 ? null : 'CHF '.Betrag::formatiere(abs($s->differenzRappen())).($s->differenzRappen() > 0 ? ' zu viel' : ' fehlten'),
                 'begruendung' => $s->begruendung,
             ]),
             'abschluesse' => Kassenabschluss::where('kasse_id', $kasse->id)->orderByDesc('bis')->limit(12)->get()->map(fn (Kassenabschluss $a) => [
