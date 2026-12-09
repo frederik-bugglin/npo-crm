@@ -204,6 +204,29 @@ class VerlaufTest extends TestCase
         $this->assertFalse(Protokoll::where('objekt_typ', 'Verlaufseintrag')->where('objekt_id', $eintrag->id)->exists());
     }
 
+    public function test_after_a_merge_anonymising_still_clears_notes_deleted_in_between(): void
+    {
+        $dublette = Kontakt::factory()->create(['typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster']);
+        $this->post("/kontakte/{$dublette->id}/verlauf", ['datum' => '2026-02-01', 'art' => 'notiz', 'text' => 'Heikles Detail']);
+        $eintrag = Verlaufseintrag::sole();
+        $this->post("/kontakte/{$this->kontakt->id}/zusammenfuehren/{$dublette->id}", ['wahl' => []])->assertRedirect();
+        $this->delete("/verlauf/{$eintrag->id}")->assertSessionHas('status');
+
+        $this->post("/kontakte/{$this->kontakt->id}/anonymisieren")->assertSessionHas('status');
+
+        $this->assertFalse(Protokoll::where('objekt_typ', 'Verlaufseintrag')->where('objekt_id', $eintrag->id)->exists());
+    }
+
+    public function test_deleting_a_contact_removes_the_audit_entries_of_its_notes(): void
+    {
+        $this->post("/kontakte/{$this->kontakt->id}/verlauf", ['datum' => '2026-02-01', 'art' => 'notiz', 'text' => 'Heikles Detail']);
+        $id = Verlaufseintrag::sole()->id;
+
+        $this->delete("/kontakte/{$this->kontakt->id}")->assertRedirect('/kontakte');
+
+        $this->assertFalse(Protokoll::where('objekt_typ', 'Verlaufseintrag')->where('objekt_id', $id)->exists());
+    }
+
     public function test_merging_moves_notes_and_deleting_a_contact_removes_them(): void
     {
         $dublette = Kontakt::factory()->create(['typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster']);

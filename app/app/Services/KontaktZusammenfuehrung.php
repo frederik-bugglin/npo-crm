@@ -76,6 +76,11 @@ class KontaktZusammenfuehrung
                     DB::table($tabelle)->where($spalte, $dublette->id)->update([$spalte => $bleibt->id]);
                 }
             }
+            // Notes are found by the contact named in their creation entry (see Verlaufseintrag::spurlosEntfernen),
+            // also once removed; that entry has to follow the note, or anonymising would miss its text.
+            Protokoll::where('objekt_typ', 'Verlaufseintrag')->where('aktion', 'erstellt')
+                ->whereIn('aenderungen->kontakt_id', [$dublette->id, (string) $dublette->id])
+                ->update(['aenderungen->kontakt_id' => $bleibt->id]);
             $this->bescheinigungenUebernehmen($bleibt, $dublette);
             $this->anfragenUebernehmen($bleibt, $dublette);
             // A relationship of the merged contact with itself makes no sense after the merge.

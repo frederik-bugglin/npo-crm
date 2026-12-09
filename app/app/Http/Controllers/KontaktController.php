@@ -185,7 +185,8 @@ class KontaktController extends Controller
         // Letters are correspondence of this person only; they go with the contact.
         DB::transaction(function () use ($kontakt) {
             Sendung::where('kontakt_id', $kontakt->id)->delete();
-            Verlaufseintrag::where('kontakt_id', $kontakt->id)->get()->each->delete();
+            // Notes and their audit entries hold what was said; they go with the person.
+            Verlaufseintrag::spurlosEntfernen($kontakt->id);
             $kontakt->delete();
         });
 
