@@ -179,7 +179,7 @@ export default function Selbstpflege({ pruefen, runden, auswahl, auswahlen, empf
                                         { preserveState: true, preserveScroll: true, only: ['empfaenger', 'auswahl'] },
                                     );
                                 }}
-                                className="sm:col-span-2"
+                                className="col-span-full"
                             />
                             <Textfeld id="titel" label="Titel" pflicht wert={data.titel} setze={(w) => setData('titel', w)} fehler={errors.titel} />
                             <Textfeld

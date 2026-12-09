@@ -70,7 +70,7 @@ export default function Lauf({ werte, vorschau, kannZahlteil }: Props) {
                             hinweis="Mitgliedschaften, die an diesem Tag laufen."
                             pflicht
                         />
-                        <div className="sm:col-span-2">
+                        <div className="col-span-full">
                             <Button type="button" variant="outline" onClick={aktualisieren}>
                                 Vorschau aktualisieren
                             </Button>

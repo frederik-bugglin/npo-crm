@@ -104,7 +104,7 @@ export default function Oeffentlich({ organisation, felder, werte, nachricht, st
                                 typ={f === 'email' ? 'email' : f === 'telefon' ? 'tel' : 'text'}
                                 inputMode={f === 'email' ? 'email' : f === 'telefon' ? 'tel' : f === 'plz' ? 'numeric' : undefined}
                                 autoComplete={AUTOCOMPLETE[f]}
-                                className={f === 'strasse' || f === 'email' ? 'sm:col-span-2' : undefined}
+                                className={f === 'strasse' || f === 'email' ? 'col-span-full' : undefined}
                             />
                         ),
                     )}
@@ -116,7 +116,7 @@ export default function Oeffentlich({ organisation, felder, werte, nachricht, st
                         fehler={errors.nachricht}
                         zeilen={3}
                         hinweis={t.nachricht_hinweis}
-                        className="sm:col-span-2"
+                        className="col-span-full"
                     />
                 </div>
                 <div>

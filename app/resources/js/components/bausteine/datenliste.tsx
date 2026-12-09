@@ -154,7 +154,8 @@ export function Datenliste<T>({
     );
 
     return (
-        <div className="flex min-w-0 flex-col gap-4 p-4">
+        // The list is its own wide page frame; cards turn into a table once the frame (not the window) has room.
+        <div className="seite seite-breit flex flex-col gap-4">
             <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-3">
                 <div className="flex items-baseline gap-3">
                     {titelEbene === 1 ? <h1 className="titel-seite">{titel}</h1> : <h2 className="titel-abschnitt">{titel}</h2>}
@@ -169,20 +170,20 @@ export function Datenliste<T>({
 
             <Meldung />
 
-            <search className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
-                <form onSubmit={suchen} className="flex items-end gap-2">
+            <search className="flex flex-col gap-3 @3xl:flex-row @3xl:flex-wrap @3xl:items-end">
+                <form onSubmit={suchen} className="flex items-end gap-2 @3xl:w-80">
                     <div className="grid min-w-0 flex-1 gap-1">
                         <Label htmlFor="suche">Suche</Label>
                         <Input id="suche" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={suchHinweis} />
                     </div>
-                    <Button type="submit" variant="secondary" aria-label="Suchen" className="max-md:w-10 max-md:px-0">
-                        <Search className="md:hidden" aria-hidden="true" />
-                        <span className="max-md:hidden">Suchen</span>
+                    <Button type="submit" variant="secondary" aria-label="Suchen" className="@max-3xl:w-10 @max-3xl:px-0">
+                        <Search className="@3xl:hidden" aria-hidden="true" />
+                        <span className="@max-3xl:hidden">Suchen</span>
                     </Button>
                 </form>
 
-                {/* Below md the filters fold away behind a toggle; from md up they are always visible. */}
-                <div className="flex items-center justify-between gap-2 md:hidden">
+                {/* In a narrow frame the filters fold away behind a toggle; in a wide one they are always visible. */}
+                <div className="flex items-center justify-between gap-2 @3xl:hidden">
                     <p className="text-sm tabular-nums" aria-live="polite">
                         {eintraege.total} {einheit}
                         {eintraege.total > 0 && `, ${eintraege.from} bis ${eintraege.to}`}
@@ -201,7 +202,7 @@ export function Datenliste<T>({
                     </Button>
                 </div>
 
-                <div id="listen-filter" className={`${filterOffen ? 'grid' : 'hidden'} gap-3 sm:grid-cols-2 md:flex md:items-end`}>
+                <div id="listen-filter" className={`${filterOffen ? 'grid' : 'hidden'} gap-3 @md:grid-cols-2 @3xl:flex @3xl:items-end`}>
                     {filter.map((f) => (
                         <Auswahl
                             key={f.key}
@@ -210,11 +211,11 @@ export function Datenliste<T>({
                             wert={String(zustand[f.key] || ALLE)}
                             optionen={{ [ALLE]: 'Alle', ...f.optionen }}
                             onChange={(wert) => laden({ [f.key]: wert, page: 1 })}
-                            className="w-full md:w-48"
+                            className="w-full @3xl:w-48"
                         />
                     ))}
                     {sortierbar.length > 0 && (
-                        <div className="md:hidden">
+                        <div className="@3xl:hidden">
                             <Auswahl
                                 id="sortierung"
                                 titel="Sortierung"
@@ -231,9 +232,9 @@ export function Datenliste<T>({
                 </div>
             </search>
 
-            {/* Below md: one card per entry; the whole card opens the entry (stretched link on the title). */}
-            <ul className="flex flex-col gap-3 md:hidden" aria-label={titel}>
-                {eintraege.data.length === 0 && <li className="bg-card border px-3 py-6 text-center">Keine {einheit} gefunden.</li>}
+            {/* Narrow frame: one card per entry; the whole card opens the entry (stretched link on the title). */}
+            <ul className="raster gap-3 [--raster-spalte:20rem] @3xl:hidden" aria-label={titel}>
+                {eintraege.data.length === 0 && <li className="bg-card col-span-full border px-3 py-6 text-center">Keine {einheit} gefunden.</li>}
                 {eintraege.data.map((e) => (
                     <li
                         key={schluessel(e)}
@@ -277,7 +278,7 @@ export function Datenliste<T>({
                 ))}
             </ul>
 
-            <div className="bg-card hidden overflow-x-auto border md:block">
+            <div className="bg-card hidden overflow-x-auto border @3xl:block">
                 <table className="w-full text-sm tabular-nums">
                     <caption className="sr-only">
                         {titel}, {eintraege.total} Einträge
@@ -354,7 +355,7 @@ export function Datenliste<T>({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <p className="hidden md:block">
+                <p className="hidden @3xl:block">
                     {eintraege.from ?? 0} bis {eintraege.to ?? 0} von {eintraege.total}
                 </p>
                 <Auswahl
@@ -366,8 +367,8 @@ export function Datenliste<T>({
                     className="w-20"
                 />
 
-                {/* Below md: previous / page x of y / next instead of a long row of page numbers. */}
-                <nav aria-label="Seiten" className="flex w-full items-center justify-between gap-2 md:hidden">
+                {/* Narrow frame: previous / page x of y / next instead of a long row of page numbers. */}
+                <nav aria-label="Seiten" className="flex w-full items-center justify-between gap-2 @3xl:hidden">
                     {eintraege.prev_page_url ? (
                         <Button asChild variant="outline" size="sm">
                             <Link href={eintraege.prev_page_url} preserveScroll>
@@ -391,7 +392,7 @@ export function Datenliste<T>({
                     )}
                 </nav>
 
-                <nav aria-label="Seiten" className="hidden md:block">
+                <nav aria-label="Seiten" className="hidden @3xl:block">
                     <ul className="flex flex-wrap gap-1">
                         {eintraege.links.map((link, i) => (
                             <li key={i}>

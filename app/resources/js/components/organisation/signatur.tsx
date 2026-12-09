@@ -39,7 +39,7 @@ function Hochladen({ fertig }: { fertig: () => void }) {
                     setze={(d) => setData('zertifikat', d)}
                     fehler={errors.zertifikat}
                     hinweis="PKCS#12 (.p12 oder .pfx) mit privatem Schlüssel, wie ihr sie vom Anbieter erhaltet."
-                    className="sm:col-span-2"
+                    className="col-span-full"
                 />
                 <Textfeld
                     id="passwort"

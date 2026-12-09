@@ -156,7 +156,7 @@ export function Ankreuzfeld({
 // A titled group inside a long form. Fieldset and legend name the group for screen readers.
 export function Gruppe({ titel, children, className }: { titel: string; children: ReactNode; className?: string }) {
     return (
-        <fieldset className={cn('grid gap-4 sm:grid-cols-2', className)}>
+        <fieldset className={cn('raster', className)}>
             <legend className="titel-gruppe mb-2">{titel}</legend>
             {children}
         </fieldset>

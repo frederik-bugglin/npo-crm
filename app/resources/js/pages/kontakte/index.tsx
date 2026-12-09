@@ -101,7 +101,7 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
             {naechster && (
                 <Link
                     href="/jahreskalender"
-                    className="bg-foreground text-background focus-visible:outline-foreground grid gap-0.5 px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-4"
+                    className="bg-foreground text-background focus-visible:outline-foreground px-rand grid gap-0.5 py-3 focus-visible:outline-2 focus-visible:-outline-offset-4"
                 >
                     <span className="font-semibold underline-offset-4 hover:underline">{naechster.titel}</span>
                     <span className="text-sm tabular-nums">
@@ -129,7 +129,7 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
                 href={(k) => `/kontakte/${k.id}/edit`}
             />
             {darf?.bearbeiten && (
-                <p className="px-4 pb-6 text-sm">
+                <p className="px-rand pb-6 text-sm">
                     <Link href="/kontakte/create?typ=organisation" className="underline">
                         Organisation erfassen
                     </Link>

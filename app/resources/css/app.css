@@ -81,9 +81,41 @@
     text-wrap: balance;
 }
 
+/*
+ * Layout: one fluid margin (spacing token `rand`, so p-rand, px-rand, gap-rand exist) and three page widths.
+ * The page frame is a size container: grids and lists inside respond to the room they get beside the
+ * sidebar, not to the window. Pages stay left-aligned next to the sidebar.
+ */
+@utility seite {
+    container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+    max-width: calc(var(--seite-breite, 48rem) + 2 * var(--spacing-rand));
+    padding: var(--spacing-rand);
+}
+/* Forms with one task. */
+@utility seite-schmal {
+    --seite-breite: 36rem;
+}
+/* Lists and tables. */
+@utility seite-breit {
+    --seite-breite: 90rem;
+}
+
+/* Fluid grid: as many columns of at least --raster-spalte as fit, one column on narrow containers.
+   auto-fill keeps empty tracks, so fields line up across groups. Full-width items use col-span-full. */
+@utility raster {
+    display: grid;
+    gap: 1rem 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--raster-spalte, 17rem)), 1fr));
+}
+
 @theme {
     --font-sans:
         'Figtree Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Page margin: 1rem on phones, growing with the window to 2rem. */
+    --spacing-rand: clamp(1rem, 0.5rem + 1.5vw, 2rem);
 
     --radius-lg: var(--radius);
     --radius-md: max(0px, calc(var(--radius) - 2px));

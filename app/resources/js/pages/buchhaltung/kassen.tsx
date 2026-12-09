@@ -66,7 +66,7 @@ export default function Kassen({ kassen }: { kassen: Kasse[] }) {
                                 setze={(w) => setData('verantwortlich', w)}
                                 fehler={errors.verantwortlich}
                             />
-                            <div className="sm:col-span-2">
+                            <div className="col-span-full">
                                 <Button type="submit" disabled={processing || data.name.trim() === ''}>
                                     Kasse eröffnen
                                 </Button>

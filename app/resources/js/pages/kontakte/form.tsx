@@ -163,7 +163,7 @@ export default function KontaktFormular({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={titel} />
-            <div className="flex max-w-3xl flex-col gap-6 p-4">
+            <div className="seite flex flex-col gap-6">
                 <div className="grid gap-3">
                     <h1 className="titel-seite">{titel}</h1>
                     {!neu && kontakt.erfasst && (
@@ -193,7 +193,7 @@ export default function KontaktFormular({
                         <p className="text-muted-foreground text-sm">Mit * markierte Felder sind Pflichtfelder.</p>
 
                         <Gruppe titel="Name">
-                            <div className="sm:col-span-2">
+                            <div className="col-span-full">
                                 <Auswahl label="Art" {...feld('typ')} optionen={optionen.typen} pflicht className="sm:max-w-xs" />
                             </div>
                             {istOrganisation ? (
@@ -203,7 +203,7 @@ export default function KontaktFormular({
                                         {...feld('firma')}
                                         pflicht
                                         autoComplete="organization"
-                                        className="sm:col-span-2"
+                                        className="col-span-full"
                                     />
                                     <Textfeld label="Vorname Kontaktperson" {...feld('vorname')} />
                                     <Textfeld label="Nachname Kontaktperson" {...feld('nachname')} />
@@ -219,7 +219,7 @@ export default function KontaktFormular({
                         </Gruppe>
 
                         <Gruppe titel="Adresse">
-                            <Textfeld label="Adresszusatz" {...feld('adresszusatz')} hinweis="z.B. c/o oder Abteilung" className="sm:col-span-2" />
+                            <Textfeld label="Adresszusatz" {...feld('adresszusatz')} hinweis="z.B. c/o oder Abteilung" className="col-span-full" />
                             <Textfeld label="Strasse und Nr." {...feld('strasse')} autoComplete="address-line1" />
                             <Textfeld label="Postfach" {...feld('postfach')} />
                             <Textfeld label="PLZ" {...feld('plz')} autoComplete="postal-code" inputMode="numeric" />
@@ -241,7 +241,7 @@ export default function KontaktFormular({
                         </Gruppe>
 
                         <Gruppe titel="Versand">
-                            <div className="grid gap-3 sm:col-span-2">
+                            <div className="col-span-full grid gap-3">
                                 <Ankreuzfeld
                                     id="keine_post"
                                     label="Keine Post schicken"
@@ -280,7 +280,7 @@ export default function KontaktFormular({
                             />
                             <Textfeld label="Oder neuer Haushalt" {...feld('haushalt_neu')} hinweis="z.B. Familie Muster" />
                             {haushalt && haushalt.mitglieder.length > 0 && (
-                                <p className="text-muted-foreground text-sm sm:col-span-2">
+                                <p className="text-muted-foreground col-span-full text-sm">
                                     Ebenfalls im Haushalt:{' '}
                                     {haushalt.mitglieder.map((m, i) => (
                                         <span key={m.id}>
@@ -457,7 +457,7 @@ function MitgliedschaftFormular({
     };
 
     return (
-        <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3 sm:grid-cols-2">
+        <form onSubmit={absenden} noValidate className="bg-muted/40 raster rounded-md border p-3">
             <Auswahl
                 id={`${prefix}-typ`}
                 label="Art"
@@ -494,7 +494,7 @@ function MitgliedschaftFormular({
                 fehler={errors.ende}
                 hinweis="Bei Austritt das letzte Mitgliedsdatum."
             />
-            <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <div className="col-span-full flex flex-wrap gap-2">
                 <Button type="submit" disabled={processing}>
                     Speichern
                 </Button>
@@ -503,7 +503,7 @@ function MitgliedschaftFormular({
                 </Button>
             </div>
             {eintrag && (
-                <div className="sm:col-span-2">
+                <div className="col-span-full">
                     <EntfernenKnopf was={`Mitgliedschaft ${eintrag.typ ?? ''} ab ${datum(eintrag.beginn)}`} url={`/mitgliedschaften/${eintrag.id}`} />
                 </div>
             )}
@@ -612,7 +612,7 @@ function BankBereich({
         >
             <p className="text-muted-foreground text-sm">Zahlungen von diesen Konten werden dem Kontakt automatisch zugeordnet.</p>
             {offen && (
-                <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3 sm:grid-cols-2">
+                <form onSubmit={absenden} noValidate className="bg-muted/40 raster rounded-md border p-3">
                     <Textfeld id="iban" label="IBAN" wert={data.iban} setze={(w) => setData('iban', w)} fehler={errors.iban} pflicht />
                     <Textfeld
                         id="inhaber"
@@ -622,7 +622,7 @@ function BankBereich({
                         fehler={errors.inhaber}
                         hinweis="Nur nötig, wenn abweichend."
                     />
-                    <div className="flex gap-2 sm:col-span-2">
+                    <div className="col-span-full flex gap-2">
                         <Button type="submit" disabled={processing}>
                             Speichern
                         </Button>
@@ -793,7 +793,7 @@ function SpendenBereich({
                 Überweisungen kommen über den Kontoauszug. Von Hand nur Barspenden und Spenden früherer Jahre erfassen.
             </p>
             {offen && (
-                <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3 sm:grid-cols-2">
+                <form onSubmit={absenden} noValidate className="bg-muted/40 raster rounded-md border p-3">
                     <Textfeld
                         id="spende_betrag"
                         label={`Betrag (${waehrung()})`}
@@ -848,9 +848,9 @@ function SpendenBereich({
                         wert={data.vermerk}
                         setze={(w) => setData('vermerk', w)}
                         fehler={errors.vermerk}
-                        className="sm:col-span-2"
+                        className="col-span-full"
                     />
-                    <div className="flex gap-2 sm:col-span-2">
+                    <div className="col-span-full flex gap-2">
                         <Button type="submit" disabled={processing}>
                             Speichern
                         </Button>

@@ -49,7 +49,7 @@ function Formular({ person, fertig }: { person?: Person; fertig: () => void }) {
                     setze={(d) => setData('bild', d)}
                     fehler={errors.bild}
                     hinweis="PNG mit transparentem Hintergrund, höchstens 1 MB. Ohne Bild bleibt Platz zum Unterschreiben von Hand."
-                    className="sm:col-span-2"
+                    className="col-span-full"
                 />
                 <Dateifeld
                     id={`${praefix}_foto`}
@@ -58,10 +58,10 @@ function Formular({ person, fertig }: { person?: Person; fertig: () => void }) {
                     setze={(d) => setData('foto', d)}
                     fehler={errors.foto}
                     hinweis="JPG oder PNG, höchstens 5 MB. Wird quadratisch zugeschnitten. Wo es im Brief steht, wählst du bei den Vorlagen."
-                    className="sm:col-span-2"
+                    className="col-span-full"
                 />
                 {person?.foto && (
-                    <div className="sm:col-span-2">
+                    <div className="col-span-full">
                         <Ankreuzfeld
                             id={`${praefix}_foto_weg`}
                             label="Foto entfernen"
@@ -71,7 +71,7 @@ function Formular({ person, fertig }: { person?: Person; fertig: () => void }) {
                     </div>
                 )}
                 {person?.bild && (
-                    <div className="sm:col-span-2">
+                    <div className="col-span-full">
                         <Ankreuzfeld
                             id={`${praefix}_bild_weg`}
                             label="Unterschrift entfernen"

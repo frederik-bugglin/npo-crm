@@ -153,7 +153,7 @@ export default function Rechnung({ rechnung: r, heute, kassen }: Props) {
                                     fehler={bar.errors.kasse}
                                 />
                             )}
-                            <div className="sm:col-span-2">
+                            <div className="col-span-full">
                                 <Button type="submit" disabled={bar.processing}>
                                     Verbuchen
                                 </Button>

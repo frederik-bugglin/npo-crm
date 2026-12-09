@@ -131,9 +131,9 @@ export default function Organisation({
                 <form onSubmit={speichereAngaben} noValidate className="grid gap-6">
                     <FehlerUebersicht fehler={angaben.errors} />
                     <Gruppe titel="Name und Adresse">
-                        <Textfeld {...feld('name')} label="Name" pflicht className="sm:col-span-2" autoComplete="organization" />
-                        <Textfeld {...feld('adresszusatz')} label="Adresszusatz" className="sm:col-span-2" hinweis="z.B. c/o Kassierin" />
-                        <Textfeld {...feld('strasse')} label="Strasse und Nummer" className="sm:col-span-2" />
+                        <Textfeld {...feld('name')} label="Name" pflicht className="col-span-full" autoComplete="organization" />
+                        <Textfeld {...feld('adresszusatz')} label="Adresszusatz" className="col-span-full" hinweis="z.B. c/o Kassierin" />
+                        <Textfeld {...feld('strasse')} label="Strasse und Nummer" className="col-span-full" />
                         <Textfeld {...feld('plz')} label="Postleitzahl" inputMode="numeric" />
                         <Textfeld {...feld('ort')} label="Ort" />
                         <Auswahl {...feld('land')} label="Land" optionen={laender} />
@@ -175,16 +175,16 @@ export default function Organisation({
                         <Textfeld
                             {...feld('iban')}
                             label="IBAN"
-                            className="sm:col-span-2"
+                            className="col-span-full"
                             hinweis="Einzahlungsscheine erhalten dann eine Referenz, die mit RF beginnt."
                         />
                         <Textfeld
                             {...feld('qr_iban')}
                             label="QR-IBAN (optional)"
-                            className="sm:col-span-2"
+                            className="col-span-full"
                             hinweis="Gibt euch die Bank eine QR-IBAN, wird sie bevorzugt. Die Referenz ist dann 27-stellig."
                         />
-                        <div className="sm:col-span-2">
+                        <div className="col-span-full">
                             <Ankreuzfeld
                                 id="auto_spende"
                                 label="Zahlungen bekannter Personen ohne offenen Beitrag als Spende verbuchen"
@@ -227,7 +227,7 @@ export default function Organisation({
                             {...feld('bescheinigung_hinweis')}
                             label="Pflichthinweis"
                             zeilen={4}
-                            className="sm:col-span-2"
+                            className="col-span-full"
                             hinweis={`Steht auf jeder Bescheinigung. Leer lassen für den Standard: «${standardHinweis}»`}
                         />
                     </Gruppe>
@@ -261,10 +261,10 @@ export default function Organisation({
                             setze={(d) => bild.setData('logo', d)}
                             fehler={bild.errors.logo}
                             hinweis="PNG oder JPG, höchstens 2 MB."
-                            className="sm:col-span-2"
+                            className="col-span-full"
                         />
                         {design.hat_logo && (
-                            <div className="sm:col-span-2">
+                            <div className="col-span-full">
                                 <Ankreuzfeld
                                     id="logo_weg"
                                     label="Logo entfernen"
@@ -311,7 +311,7 @@ export default function Organisation({
                                 )}
                             </div>
                         ))}
-                        <p className="text-muted-foreground text-sm sm:col-span-2">
+                        <p className="text-muted-foreground col-span-full text-sm">
                             Prüft vorher, ob die Lizenz der Schrift das Einbetten in PDF-Dokumente erlaubt.
                         </p>
                     </Gruppe>

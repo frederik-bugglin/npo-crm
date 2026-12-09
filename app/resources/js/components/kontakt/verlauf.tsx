@@ -102,7 +102,7 @@ export function VerlaufBereich({
                                 />
                             </li>
                         ) : (
-                            <li key={e.schluessel} className="grid gap-1 rounded-md border p-3 sm:grid-cols-[7rem_1fr_auto] sm:gap-3">
+                            <li key={e.schluessel} className="grid gap-1 rounded-md border p-3 @xl:grid-cols-[7rem_1fr_auto] @xl:gap-3">
                                 <time dateTime={e.datum} className="text-muted-foreground text-sm tabular-nums">
                                     {datum(e.datum)}
                                 </time>
@@ -186,7 +186,7 @@ function NotizFormular({ kontaktId, arten, notiz, fertig }: { kontaktId: number;
     };
 
     return (
-        <form onSubmit={absenden} noValidate className="bg-muted/40 grid gap-4 rounded-md border p-3 sm:grid-cols-2">
+        <form onSubmit={absenden} noValidate className="bg-muted/40 raster rounded-md border p-3">
             <Textfeld
                 id={`${prefix}-datum`}
                 label="Datum"
@@ -204,7 +204,7 @@ function NotizFormular({ kontaktId, arten, notiz, fertig }: { kontaktId: number;
                 setze={(w) => setData('text', w)}
                 fehler={errors.text}
                 pflicht
-                className="sm:col-span-2"
+                className="col-span-full"
             />
             <Dateifeld
                 id={`${prefix}-anhang`}
@@ -213,10 +213,10 @@ function NotizFormular({ kontaktId, arten, notiz, fertig }: { kontaktId: number;
                 setze={(datei) => setData('anhang', datei)}
                 fehler={errors.anhang}
                 hinweis="PDF oder Foto, höchstens 10 MB."
-                className="sm:col-span-2"
+                className="col-span-full"
             />
             {notiz?.anhang && !data.anhang && (
-                <div className="sm:col-span-2">
+                <div className="col-span-full">
                     <Ankreuzfeld
                         id={`${prefix}-anhang-entfernen`}
                         label={`Anhang ${notiz.anhang.name} entfernen`}
@@ -225,7 +225,7 @@ function NotizFormular({ kontaktId, arten, notiz, fertig }: { kontaktId: number;
                     />
                 </div>
             )}
-            <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <div className="col-span-full flex flex-wrap gap-2">
                 <Button type="submit" disabled={processing}>
                     Speichern
                 </Button>
@@ -234,7 +234,7 @@ function NotizFormular({ kontaktId, arten, notiz, fertig }: { kontaktId: number;
                 </Button>
             </div>
             {notiz && (
-                <div className="sm:col-span-2">
+                <div className="col-span-full">
                     <EntfernenKnopf was={`${arten[notiz.art] ?? 'Eintrag'} vom ${datum(notiz.datum)}`} url={`/verlauf/${notiz.id}`} />
                 </div>
             )}
