@@ -10,6 +10,7 @@ use App\Services\OnlineSpenden\OnlineSpenden;
 use App\Services\Zahlungen\Zuordnung;
 use App\Support\Betrag;
 use App\Support\Iban;
+use App\Support\KontaktVorschlag;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -226,35 +227,12 @@ class ZahlungController extends Controller
     /** New contact from the payer's details, then back to the entry with this contact chosen. */
     public function kontaktAnlegen(Bankbuchung $buchung): RedirectResponse
     {
-        $name = trim((string) $buchung->gegenpartei_name);
-        abort_if($name === '', 422);
-        [$strasse, $plz, $ort] = $this->zerlegeAdresse($buchung->gegenpartei_adresse);
-        $teile = preg_split('/\s+/u', $name);
-        // Bank names are "Firstname Lastname" or a company; anything with a legal form becomes an organisation.
-        $istFirma = (bool) preg_match('/\b(AG|GmbH|Stiftung|Verein|Genossenschaft|SA|Sàrl|Sarl|KlG|Kirchgemeinde|Gemeinde)\b/iu', $name) || count($teile) === 1;
-        $kontakt = DB::transaction(fn () => Kontakt::create($istFirma
-            ? ['typ' => 'organisation', 'firma' => $name, 'strasse' => $strasse, 'plz' => $plz, 'ort' => $ort, 'land' => 'CH', 'sprache' => 'de']
-            : ['typ' => 'person', 'vorname' => implode(' ', array_slice($teile, 0, -1)), 'nachname' => end($teile), 'strasse' => $strasse, 'plz' => $plz, 'ort' => $ort, 'land' => 'CH', 'sprache' => 'de']));
+        $daten = KontaktVorschlag::ausZahlung($buchung->gegenpartei_name, $buchung->gegenpartei_adresse);
+        abort_if($daten === null, 422);
+        $kontakt = DB::transaction(fn () => Kontakt::create($daten));
         $buchung->update(['kontakt_id' => $kontakt->id, 'hinweis' => 'Neu angelegter Kontakt, bitte zuordnen.']);
 
         return back()->with('status', "Kontakt «{$kontakt->anzeigename()}» angelegt. Prüfe die Angaben später im Kontakt.");
-    }
-
-    private function zerlegeAdresse(?string $adresse): array
-    {
-        $teile = array_map('trim', explode(',', (string) $adresse));
-        $strasse = null;
-        $plz = null;
-        $ort = null;
-        foreach ($teile as $teil) {
-            if (preg_match('/^(\d{4,5})\s+(.+)$/u', $teil, $m)) {
-                [$plz, $ort] = [$m[1], $m[2]];
-            } elseif ($teil !== '' && ! $strasse) {
-                $strasse = $teil;
-            }
-        }
-
-        return [$strasse, $plz, $ort];
     }
 
     private function kandidatenFuerRueckbuchung(Bankbuchung $b): array
