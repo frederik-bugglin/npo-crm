@@ -86,11 +86,17 @@ class Verlaufseintrag extends Model
     public static function spurlosEntfernen(int $kontaktId): void
     {
         $eintraege = self::where('kontakt_id', $kontaktId)->get(['id', 'anhang_pfad']);
-        if ($eintraege->isEmpty()) {
+        // Entries removed earlier are gone, but their audit entries still hold the text; the creation
+        // entry names the contact (as number or string, as it was logged).
+        $ids = $eintraege->pluck('id')->merge(
+            Protokoll::where('objekt_typ', 'Verlaufseintrag')->where('aktion', 'erstellt')
+                ->whereIn('aenderungen->kontakt_id', [$kontaktId, (string) $kontaktId])->pluck('objekt_id')
+        )->unique()->values();
+        if ($ids->isEmpty()) {
             return;
         }
         Storage::disk('local')->delete($eintraege->pluck('anhang_pfad')->filter()->all());
-        Protokoll::where('objekt_typ', 'Verlaufseintrag')->whereIn('objekt_id', $eintraege->pluck('id'))->delete();
+        Protokoll::where('objekt_typ', 'Verlaufseintrag')->whereIn('objekt_id', $ids)->delete();
         self::whereIn('id', $eintraege->pluck('id'))->delete();
     }
 

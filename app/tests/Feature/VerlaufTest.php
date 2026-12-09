@@ -191,6 +191,19 @@ class VerlaufTest extends TestCase
         $this->post("/kontakte/{$this->kontakt->id}/verlauf", ['datum' => '2026-02-01', 'art' => 'notiz', 'text' => 'x'])->assertForbidden();
     }
 
+    public function test_anonymising_also_clears_the_audit_trail_of_notes_deleted_earlier(): void
+    {
+        $this->post("/kontakte/{$this->kontakt->id}/verlauf", ['datum' => '2026-02-01', 'art' => 'notiz', 'text' => 'Heikles Detail']);
+        $eintrag = Verlaufseintrag::sole();
+        $this->put("/verlauf/{$eintrag->id}", ['datum' => '2026-02-01', 'art' => 'notiz', 'text' => 'Noch heikler']);
+        $this->delete("/verlauf/{$eintrag->id}");
+        $this->assertTrue(Protokoll::where('objekt_typ', 'Verlaufseintrag')->where('objekt_id', $eintrag->id)->exists());
+
+        $this->post("/kontakte/{$this->kontakt->id}/anonymisieren")->assertSessionHas('status');
+
+        $this->assertFalse(Protokoll::where('objekt_typ', 'Verlaufseintrag')->where('objekt_id', $eintrag->id)->exists());
+    }
+
     public function test_merging_moves_notes_and_deleting_a_contact_removes_them(): void
     {
         $dublette = Kontakt::factory()->create(['typ' => 'person', 'vorname' => 'Anna', 'nachname' => 'Muster']);
