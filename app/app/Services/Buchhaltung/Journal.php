@@ -9,6 +9,7 @@ use App\Models\Geschaeftsjahr;
 use App\Models\Kassenabschluss;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
+use App\Support\Betrag;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -113,6 +114,31 @@ class Journal
             ->selectRaw('COALESCE(SUM(soll_rappen), 0) - COALESCE(SUM(haben_rappen), 0) AS s')->value('s');
 
         return $eroeffnung + (int) $bewegung;
+    }
+
+    /**
+     * A cash box cannot hand out more than it holds, on that day or on any later day already booked.
+     *
+     * @throws BuchungAbgelehnt
+     */
+    public function pruefeAuszahlung(Konto $kasse, CarbonImmutable $datum, int $rappen, string $feld = 'betrag'): void
+    {
+        $jahr = $this->buchhaltung->jahrFuer($datum);
+        $bestand = $jahr ? $this->saldo($kasse, $jahr, $datum) : 0;
+        if ($rappen > $bestand) {
+            throw new BuchungAbgelehnt('In der Kasse sind am '.$datum->format('d.m.Y').' nur '.Betrag::mitWaehrung(max(0, $bestand)).'.', $feld);
+        }
+        $zeilen = Buchungszeile::where('konto_id', $kasse->id)
+            ->join('buchungen', 'buchungen.id', '=', 'buchungszeilen.buchung_id')
+            ->where('buchungen.datum', '>', $datum->toDateString())
+            ->orderBy('buchungen.datum')
+            ->get(['buchungszeilen.soll_rappen', 'buchungszeilen.haben_rappen', 'buchungen.datum']);
+        foreach ($zeilen as $z) {
+            $bestand += $z->soll_rappen - $z->haben_rappen;
+            if ($rappen > $bestand) {
+                throw new BuchungAbgelehnt('Damit wäre die Kasse am '.CarbonImmutable::parse($z->datum)->format('d.m.Y').' im Minus: Dort sind nur '.Betrag::mitWaehrung(max(0, $bestand)).'.', $feld);
+            }
+        }
     }
 
     /**

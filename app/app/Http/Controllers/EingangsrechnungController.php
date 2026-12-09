@@ -5,17 +5,21 @@ namespace App\Http\Controllers;
 use App\Models\Beleg;
 use App\Models\Buchung;
 use App\Models\Eingangsrechnung;
+use App\Models\Kasse;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
 use App\Models\Organisation;
 use App\Models\Zahlungslauf;
 use App\Rules\GueltigeIban;
 use App\Services\Buchhaltung\Buchhaltung;
+use App\Services\Buchhaltung\BuchungAbgelehnt;
+use App\Services\Buchhaltung\Journal;
 use App\Services\Kreditoren\Zahlungsdatei;
 use App\Support\Betrag;
 use App\Support\Iban;
 use App\Support\QrZahlteil;
 use App\Support\Referenz;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +33,7 @@ use Inertia\Response;
 /** Invoices to pay: captured with their receipt, booked as payables until paid. */
 class EingangsrechnungController extends Controller
 {
-    public function __construct(private Buchhaltung $buchhaltung) {}
+    public function __construct(private Buchhaltung $buchhaltung, private Journal $journal) {}
 
     public function index(Request $request): Response
     {
@@ -191,15 +195,84 @@ class EingangsrechnungController extends Controller
     }
 
     /**
-     * For a payment the bank did not carry out. It needs a fresh release before the next file:
+     * For a payment the bank did not carry out. After a payment file it needs a fresh release before the next file:
      * otherwise one person alone could put it into a second file while the first is still valid.
      */
     public function nichtBezahlt(Eingangsrechnung $eingangsrechnung): RedirectResponse
     {
         abort_unless($eingangsrechnung->status === 'in_zahlung' && $eingangsrechnung->bankbuchung_id === null, 403);
+        if ($eingangsrechnung->zahlungslauf_id === null) {
+            // Paid by card or in the e-banking by hand: no file is pending, the release still holds.
+            $eingangsrechnung->update(['status' => 'freigegeben']);
+
+            return back()->with('status', 'Rechnung zurück auf freigegeben. Sie kann wieder bezahlt werden.');
+        }
         $eingangsrechnung->update(['status' => 'offen', 'zahlungslauf_id' => null, 'freigabe1_von' => null, 'freigabe1_am' => null, 'freigabe2_von' => null, 'freigabe2_am' => null]);
 
         return back()->with('status', 'Rechnung zurück auf offen. Lösche die alte Zahlungsdatei im E-Banking und gib die Rechnung neu frei.');
+    }
+
+    /**
+     * Paid without a payment file. In cash: booked right away against the cash box.
+     * By card or in the e-banking: waits for the debit in the bank statement, which is then matched by amount.
+     */
+    public function vonHandBezahlt(Request $request, Eingangsrechnung $eingangsrechnung): RedirectResponse
+    {
+        $d = $request->validate([
+            'weg' => ['required', 'in:bar,bank'],
+            'datum' => ['required_if:weg,bar', 'nullable', 'date', 'before_or_equal:today'],
+            'kasse' => ['required_if:weg,bar', 'nullable', 'integer'],
+        ], [
+            'weg.required' => 'Bitte wählen, wie die Rechnung bezahlt wurde.',
+            'datum.required_if' => 'Bitte das Datum der Zahlung eingeben.',
+            'datum.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.',
+            'kasse.required_if' => 'Bitte die Kasse wählen.',
+        ], ['datum' => 'Datum', 'kasse' => 'Kasse']);
+
+        $r = DB::transaction(function () use ($eingangsrechnung, $d) {
+            $r = Eingangsrechnung::lockForUpdate()->findOrFail($eingangsrechnung->id);
+            abort_unless($r->istZahlbar(), 403, 'Diese Rechnung ist nicht zum Bezahlen freigegeben.');
+            if ($d['weg'] === 'bank') {
+                $r->update(['status' => 'in_zahlung']);
+
+                return $r;
+            }
+            $kasse = Kasse::where('aktiv', true)->find($d['kasse'])
+                ?? throw ValidationException::withMessages(['kasse' => 'Bitte eine Kasse aus der Liste wählen.']);
+            $datum = CarbonImmutable::parse($d['datum']);
+            try {
+                $this->journal->pruefeAuszahlung($kasse->konto, $datum, $r->betrag_rappen, 'datum');
+                $buchung = $this->journal->buche($datum, mb_substr("Barzahlung Rechnung {$r->lieferant}", 0, 200), [
+                    ['konto' => Konto::mitRolle('verbindlichkeiten'), 'soll' => $r->betrag_rappen],
+                    ['konto' => $kasse->konto, 'haben' => $r->betrag_rappen],
+                ]);
+            } catch (BuchungAbgelehnt $e) {
+                throw ValidationException::withMessages(['datum' => $e->getMessage()]);
+            }
+            $r->update(['status' => 'bezahlt', 'bezahlt_am' => $datum, 'zahlung_buchung_id' => $buchung->id]);
+
+            return $r;
+        });
+
+        return back()->with('status', $r->status === 'bezahlt'
+            ? "Barzahlung gebucht (Buchung {$r->zahlungBuchung->nummer}). Die Rechnung ist bezahlt."
+            : 'Die Rechnung wartet auf die Belastung im Kontoauszug. Danach gilt sie als bezahlt.');
+    }
+
+    /** Undoes a cash payment entered by mistake: the entry is reversed and the invoice is released again. */
+    public function barzahlungAufheben(Eingangsrechnung $eingangsrechnung): RedirectResponse
+    {
+        abort_unless($eingangsrechnung->status === 'bezahlt' && $eingangsrechnung->zahlung_buchung_id !== null, 403);
+        try {
+            DB::transaction(function () use ($eingangsrechnung) {
+                $this->journal->storniere($eingangsrechnung->zahlungBuchung, 'Barzahlung aufgehoben');
+                $eingangsrechnung->update(['status' => 'freigegeben', 'bezahlt_am' => null, 'zahlung_buchung_id' => null]);
+            });
+        } catch (BuchungAbgelehnt $e) {
+            return back()->with('fehler', $e->getMessage());
+        }
+
+        return back()->with('status', 'Barzahlung aufgehoben und storniert. Die Rechnung ist wieder freigegeben.');
     }
 
     public function stornieren(Eingangsrechnung $eingangsrechnung): RedirectResponse
@@ -241,6 +314,9 @@ class EingangsrechnungController extends Controller
                 'spesen' => $r->spesenzugang_id !== null,
                 'bezahltAm' => $r->bezahlt_am?->format('d.m.Y'),
                 'imZahlungslauf' => $r->status === 'in_zahlung',
+                'perKarte' => $r->status === 'in_zahlung' && $r->zahlungslauf_id === null,
+                'zahlbar' => $r->istZahlbar() && request()->user()->darfBearbeiten(),
+                'barzahlung' => $r->zahlungBuchung ? ['id' => $r->zahlungBuchung->id, 'nummer' => $r->zahlungBuchung->nummer, 'aufhebbar' => request()->user()->darfBearbeiten()] : null,
                 'veraenderbar' => $this->istVeraenderbar($r),
                 'stornierbar' => $r->istStornierbar() && ! $this->buchhaltung->jahrFuer($r->rechnungsdatum)?->istAbgeschlossen(),
                 'freigabe' => [
@@ -261,6 +337,7 @@ class EingangsrechnungController extends Controller
             'kostenstellen' => Kostenstelle::where('aktiv', true)->orderBy('nummer')->orderBy('name')->get()
                 ->mapWithKeys(fn (Kostenstelle $k) => [(string) $k->id => $k->bezeichnung()]),
             'heute' => today()->toDateString(),
+            'kassen' => $r?->istZahlbar() ? Kasse::optionen() : [],
         ]);
     }
 

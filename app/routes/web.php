@@ -243,6 +243,8 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('buchhaltung/rechnungen/{eingangsrechnung}/freigabe', [EingangsrechnungController::class, 'zuruecknehmen'])->name('buchhaltung.rechnungen.zuruecknehmen');
         Route::post('buchhaltung/rechnungen/zahlen', [EingangsrechnungController::class, 'zahlen'])->name('buchhaltung.rechnungen.zahlen');
         Route::post('buchhaltung/rechnungen/{eingangsrechnung}/nicht-bezahlt', [EingangsrechnungController::class, 'nichtBezahlt'])->name('buchhaltung.rechnungen.nicht-bezahlt');
+        Route::post('buchhaltung/rechnungen/{eingangsrechnung}/bezahlt', [EingangsrechnungController::class, 'vonHandBezahlt'])->name('buchhaltung.rechnungen.bezahlt');
+        Route::delete('buchhaltung/rechnungen/{eingangsrechnung}/bezahlt', [EingangsrechnungController::class, 'barzahlungAufheben'])->name('buchhaltung.rechnungen.barzahlung-aufheben');
         Route::post('buchhaltung/rechnungen/{eingangsrechnung}/storno', [EingangsrechnungController::class, 'stornieren'])->name('buchhaltung.rechnungen.storno');
     });
     Route::get('buchhaltung/konten/{konto}', [BuchhaltungController::class, 'kontoBearbeiten'])->name('buchhaltung.konten.bearbeiten');

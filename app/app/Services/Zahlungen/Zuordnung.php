@@ -185,8 +185,10 @@ class Zuordnung
                 return $treffer->first();
             }
         }
+        // Paid by card or in the e-banking by hand: such debits often carry neither reference nor IBAN.
+        $treffer = (clone $offen)->where('status', 'in_zahlung')->whereNull('zahlungslauf_id')->limit(2)->get();
 
-        return null;
+        return $treffer->count() === 1 ? $treffer->first() : null;
     }
 
     /** Banks often debit a payment file as one batch: a run whose open invoices add up to the amount, if exactly one fits. */

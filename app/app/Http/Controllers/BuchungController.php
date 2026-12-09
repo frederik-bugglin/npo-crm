@@ -67,7 +67,7 @@ class BuchungController extends Controller
             'buchung' => [
                 ...$this->zeile($buchung),
                 'jahr' => $buchung->geschaeftsjahr->bezeichnung(),
-                'automatisch' => $buchung->quelle_type !== null,
+                'automatisch' => $buchung->quelle_type !== null || $this->barzahlungVon($buchung) !== null,
                 'ursprung' => $this->ursprung($buchung),
                 'zeilen' => $buchung->zeilen->map(fn (Buchungszeile $z) => [
                     'konto' => "{$z->konto->nummer} {$z->konto->name}",
@@ -87,7 +87,7 @@ class BuchungController extends Controller
                     'entfernbar' => $b->entfernbar(),
                 ]),
                 'offen' => ! $buchung->geschaeftsjahr->istAbgeschlossen(),
-                'stornierbar' => ! $buchung->storno_von_id && ! $buchung->storniertDurch && ! $buchung->geschaeftsjahr->istAbgeschlossen(),
+                'stornierbar' => ! $buchung->storno_von_id && ! $buchung->storniertDurch && ! $buchung->geschaeftsjahr->istAbgeschlossen() && ! $this->barzahlungVon($buchung),
             ],
         ]);
     }
@@ -167,6 +167,9 @@ class BuchungController extends Controller
     {
         $buchung = $buchungseintrag;
         $grund = $request->validate(['grund' => ['nullable', 'string', 'max:100']])['grund'] ?? null;
+        if ($bar = $this->barzahlungVon($buchung)) {
+            return back()->with('fehler', "Diese Buchung gehört zur Barzahlung der Rechnung von {$bar->lieferant}. Hebe die Barzahlung dort auf.");
+        }
         try {
             $s = $this->journal->storniere($buchung, $grund);
         } catch (BuchungAbgelehnt $e) {
@@ -234,10 +237,19 @@ class BuchungController extends Controller
         ];
     }
 
+    /** The invoice whose cash payment this entry is, if any: such an entry is undone from the invoice. */
+    private function barzahlungVon(Buchung $b): ?Eingangsrechnung
+    {
+        return $b->storno_von_id ? null : Eingangsrechnung::where('zahlung_buchung_id', $b->id)->first();
+    }
+
     /** Where an automatic entry comes from, as a link into the CRM. */
     private function ursprung(Buchung $b): ?array
     {
         $q = $b->quelle_type ? $b->quelle : null;
+        if ($bar = $this->barzahlungVon($b)) {
+            return ['text' => "Barzahlung der Rechnung von {$bar->lieferant}", 'url' => "/buchhaltung/rechnungen/{$bar->id}"];
+        }
 
         return match (true) {
             $q instanceof Bankbuchung => ['text' => 'Zahlung im Kontoauszug', 'url' => "/zahlungen/{$q->id}"],

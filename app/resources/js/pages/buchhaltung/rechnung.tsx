@@ -1,3 +1,4 @@
+import { Bestaetigen } from '@/components/bausteine/bestaetigen';
 import { EntfernenKnopf } from '@/components/bausteine/entfernen-knopf';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Belegfeld, Textfeld } from '@/components/bausteine/felder';
@@ -17,6 +18,7 @@ import {
 import AppLayout from '@/layouts/app-layout';
 import { betrag, datum, waehrung } from '@/lib/format';
 import { qrLesen } from '@/lib/qr-lesen';
+import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FilePdfIcon, ImageIcon } from '@phosphor-icons/react';
@@ -50,11 +52,14 @@ type Rechnung = {
     statusText: string;
     bezahltAm: string | null;
     imZahlungslauf: boolean;
+    perKarte: boolean;
+    zahlbar: boolean;
+    barzahlung: { id: number; nummer: number; aufhebbar: boolean } | null;
     freigabe: { benoetigt: number; erteilt: { name: string; am: string }[]; darf: boolean; zuruecknehmbar: boolean };
     buchung: { id: number; nummer: number } | null;
     belege: BelegEintrag[];
 };
-type Props = { rechnung: Rechnung | null; konten: Liste; pflichtKonten: string[]; kostenstellen: Liste; heute: string };
+type Props = { rechnung: Rechnung | null; konten: Liste; pflichtKonten: string[]; kostenstellen: Liste; heute: string; kassen: Liste };
 
 type QrAntwort = {
     iban: string;
@@ -76,21 +81,134 @@ function xsrf(): string {
     );
 }
 
-function Freigabe({ rechnung, bearbeiten }: { rechnung: Rechnung; bearbeiten: boolean }) {
+const WEGE = { bar: 'Bar aus der Kasse', bank: 'Per Karte oder E-Banking' } as const;
+
+// Paid without a payment file: in cash it is booked at once, by card it waits for the debit in the bank statement.
+function VonHandBezahlt({ rechnung, kassen, heute }: { rechnung: Rechnung; kassen: Liste; heute: string }) {
+    const [offen, setOffen] = useState(false);
+    const { data, setData, post, processing, errors, clearErrors } = useForm({
+        weg: 'bar' as keyof typeof WEGE,
+        datum: heute,
+        kasse: Object.keys(kassen)[0] ?? '',
+    });
+    const absenden = (e: FormEvent) => {
+        e.preventDefault();
+        post(`/buchhaltung/rechnungen/${rechnung.id}/bezahlt`, { preserveScroll: true, onSuccess: () => setOffen(false) });
+    };
+
+    return (
+        <Dialog
+            open={offen}
+            onOpenChange={(o) => {
+                setOffen(o);
+                clearErrors();
+            }}
+        >
+            <DialogTrigger asChild>
+                <Button variant={rechnung.iban ? 'ghost' : 'default'} className="justify-self-start">
+                    Als bezahlt erfassen…
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <form onSubmit={absenden} noValidate className="grid gap-4">
+                    <DialogHeader>
+                        <DialogTitle>Rechnung als bezahlt erfassen</DialogTitle>
+                        <DialogDescription>
+                            Für Rechnungen, die nicht über die Zahlungsdatei laufen, zum Beispiel eine Quittung aus dem Laden.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <fieldset className="grid gap-2">
+                        <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">Bezahlt</legend>
+                        <div className="flex flex-wrap gap-2">
+                            {Object.entries(WEGE).map(([weg, name]) => (
+                                <label
+                                    key={weg}
+                                    className={cn(
+                                        'focus-within:ring-ring cursor-pointer rounded-none border px-3 py-1 text-sm focus-within:ring-2',
+                                        data.weg === weg ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted',
+                                    )}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="weg"
+                                        value={weg}
+                                        checked={data.weg === weg}
+                                        onChange={() => setData('weg', weg as keyof typeof WEGE)}
+                                        className="sr-only"
+                                    />
+                                    {name}
+                                </label>
+                            ))}
+                        </div>
+                    </fieldset>
+                    {data.weg === 'bar' ? (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Textfeld
+                                id="bar_datum"
+                                label="Bezahlt am"
+                                typ="date"
+                                pflicht
+                                wert={data.datum}
+                                setze={(w) => setData('datum', w)}
+                                fehler={errors.datum}
+                            />
+                            {Object.keys(kassen).length > 1 && (
+                                <Auswahl
+                                    id="bar_kasse"
+                                    label="Kasse"
+                                    pflicht
+                                    optionen={kassen}
+                                    wert={data.kasse}
+                                    setze={(w) => setData('kasse', w)}
+                                    fehler={errors.kasse}
+                                />
+                            )}
+                            <p className="text-muted-foreground text-sm sm:col-span-2">
+                                Die App bucht {waehrung()} {rechnung.betrag} aus der Kasse. Danach ist die Rechnung bezahlt.
+                            </p>
+                        </div>
+                    ) : (
+                        <p className="text-muted-foreground text-sm">
+                            Die Rechnung gilt als bezahlt, sobald die Belastung im Kontoauszug erscheint. Die App erkennt sie am Betrag.
+                        </p>
+                    )}
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button" variant="outline">
+                                Abbrechen
+                            </Button>
+                        </DialogClose>
+                        <Button type="submit" disabled={processing}>
+                            Als bezahlt erfassen
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function Freigabe({ rechnung, bearbeiten, kassen, heute }: { rechnung: Rechnung; bearbeiten: boolean; kassen: Liste; heute: string }) {
     const { benoetigt, erteilt, darf, zuruecknehmbar } = rechnung.freigabe;
     const fertig = rechnung.status !== 'offen';
     const stand =
         rechnung.status === 'bezahlt'
-            ? `Bezahlt am ${rechnung.bezahltAm}.`
-            : rechnung.imZahlungslauf
-              ? 'In der Zahlungsdatei. Sobald die Belastung im Kontoauszug erscheint, gilt die Rechnung als bezahlt.'
-              : fertig
-                ? 'Freigegeben, kommt in die nächste Zahlungsdatei.'
-                : erteilt.length === 0
-                  ? benoetigt === 2
-                      ? 'Noch nicht freigegeben. Es braucht zwei verschiedene Personen.'
-                      : 'Noch nicht freigegeben.'
-                  : `${erteilt.length} von ${benoetigt} Freigaben erteilt.`;
+            ? rechnung.barzahlung
+                ? `Bar bezahlt am ${rechnung.bezahltAm}.`
+                : `Bezahlt am ${rechnung.bezahltAm}.`
+            : rechnung.perKarte
+              ? 'Per Karte oder E-Banking bezahlt. Sobald die Belastung im Kontoauszug erscheint, gilt die Rechnung als bezahlt.'
+              : rechnung.imZahlungslauf
+                ? 'In der Zahlungsdatei. Sobald die Belastung im Kontoauszug erscheint, gilt die Rechnung als bezahlt.'
+                : fertig
+                  ? rechnung.iban
+                      ? 'Freigegeben, kommt in die nächste Zahlungsdatei.'
+                      : 'Freigegeben. Ohne IBAN kommt sie nicht in die Zahlungsdatei: Erfasse hier, wie sie bezahlt wurde.'
+                  : erteilt.length === 0
+                    ? benoetigt === 2
+                        ? 'Noch nicht freigegeben. Es braucht zwei verschiedene Personen.'
+                        : 'Noch nicht freigegeben.'
+                    : `${erteilt.length} von ${benoetigt} Freigaben erteilt.`;
 
     return (
         <section className="bg-card grid gap-3 border p-4" aria-labelledby="freigabe-titel">
@@ -109,7 +227,9 @@ function Freigabe({ rechnung, bearbeiten }: { rechnung: Rechnung; bearbeiten: bo
             )}
             {rechnung.imZahlungslauf && bearbeiten && (
                 <p className="text-muted-foreground text-sm">
-                    Hat die Bank die Zahlung abgelehnt? Dann kommt die Rechnung wieder in die nächste Zahlungsdatei, nach einer neuen Freigabe.
+                    {rechnung.perKarte
+                        ? 'Kommt keine Belastung, weil die Zahlung nicht geklappt hat? Dann ist die Rechnung wieder freigegeben und offen.'
+                        : 'Hat die Bank die Zahlung abgelehnt? Dann kommt die Rechnung wieder in die nächste Zahlungsdatei, nach einer neuen Freigabe.'}
                 </p>
             )}
             {rechnung.imZahlungslauf && bearbeiten && (
@@ -118,9 +238,33 @@ function Freigabe({ rechnung, bearbeiten }: { rechnung: Rechnung; bearbeiten: bo
                     className="text-muted-foreground hover:text-foreground min-h-6 justify-self-start text-sm underline-offset-4 hover:underline"
                     onClick={() => router.post(`/buchhaltung/rechnungen/${rechnung.id}/nicht-bezahlt`, {}, { preserveScroll: true })}
                 >
-                    Bank hat nicht bezahlt
+                    {rechnung.perKarte ? 'Doch nicht bezahlt' : 'Bank hat nicht bezahlt'}
                 </button>
             )}
+            {rechnung.barzahlung && (
+                <p className="text-sm">
+                    Gebucht mit{' '}
+                    <Link href={`/buchhaltung/buchungen/${rechnung.barzahlung.id}`} className="underline underline-offset-4">
+                        Buchung {rechnung.barzahlung.nummer}
+                    </Link>
+                    .
+                </p>
+            )}
+            {rechnung.barzahlung?.aufhebbar && (
+                <div>
+                    <Bestaetigen
+                        knopf="Barzahlung aufheben…"
+                        variante="ghost"
+                        titel="Barzahlung aufheben?"
+                        text={`Die Buchung ${rechnung.barzahlung.nummer} wird storniert, das Geld zählt wieder zum Kassenbestand. Die Rechnung ist danach wieder freigegeben und offen.`}
+                        ja="Aufheben"
+                        ausfuehren={(fertig) =>
+                            router.delete(`/buchhaltung/rechnungen/${rechnung.id}/bezahlt`, { preserveScroll: true, onFinish: fertig })
+                        }
+                    />
+                </div>
+            )}
+            {rechnung.zahlbar && <VonHandBezahlt rechnung={rechnung} kassen={kassen} heute={heute} />}
             {(darf || zuruecknehmbar) && (
                 <div className="flex flex-wrap items-center gap-3">
                     {darf && (
@@ -150,7 +294,7 @@ function Freigabe({ rechnung, bearbeiten }: { rechnung: Rechnung; bearbeiten: bo
     );
 }
 
-export default function RechnungFormular({ rechnung, konten, pflichtKonten, kostenstellen, heute }: Props) {
+export default function RechnungFormular({ rechnung, konten, pflichtKonten, kostenstellen, heute, kassen }: Props) {
     const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
     const bearbeitbar = Boolean(darf) && (rechnung === null || rechnung.veraenderbar);
     const titel = rechnung ? `Rechnung von ${rechnung.lieferant}` : 'Rechnung erfassen';
@@ -304,7 +448,9 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                     </section>
                 )}
 
-                {rechnung && !['storniert', 'eingereicht'].includes(rechnung.status) && <Freigabe rechnung={rechnung} bearbeiten={Boolean(darf)} />}
+                {rechnung && !['storniert', 'eingereicht'].includes(rechnung.status) && (
+                    <Freigabe rechnung={rechnung} bearbeiten={Boolean(darf)} kassen={kassen} heute={heute} />
+                )}
 
                 {rechnung && rechnung.belege.length > 0 && (
                     <section className="grid gap-2" aria-labelledby="belege-titel">
