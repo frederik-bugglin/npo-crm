@@ -13,3 +13,14 @@ PRODUCT.md
 DESIGN.md
 .impeccable/
 /build
+
+# Real contact data never goes into the repo: databases, dumps and exports
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+*.sql
+*.vcf
+*.csv
+*.xlsx
+*.xls
