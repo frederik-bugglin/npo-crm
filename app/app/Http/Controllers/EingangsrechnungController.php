@@ -262,11 +262,13 @@ class EingangsrechnungController extends Controller
     /** Undoes a cash payment entered by mistake: the entry is reversed and the invoice is released again. */
     public function barzahlungAufheben(Eingangsrechnung $eingangsrechnung): RedirectResponse
     {
-        abort_unless($eingangsrechnung->status === 'bezahlt' && $eingangsrechnung->zahlung_buchung_id !== null, 403);
         try {
             DB::transaction(function () use ($eingangsrechnung) {
-                $this->journal->storniere($eingangsrechnung->zahlungBuchung, 'Barzahlung aufgehoben');
-                $eingangsrechnung->update(['status' => 'freigegeben', 'bezahlt_am' => null, 'zahlung_buchung_id' => null]);
+                // Locked and checked again, so a double click cannot reverse the entry twice.
+                $r = Eingangsrechnung::lockForUpdate()->findOrFail($eingangsrechnung->id);
+                abort_unless($r->status === 'bezahlt' && $r->zahlung_buchung_id !== null, 403);
+                $this->journal->storniere($r->zahlungBuchung, 'Barzahlung aufgehoben');
+                $r->update(['status' => 'freigegeben', 'bezahlt_am' => null, 'zahlung_buchung_id' => null]);
             });
         } catch (BuchungAbgelehnt $e) {
             return back()->with('fehler', $e->getMessage());

@@ -81,6 +81,9 @@ class RechnungVonHandBezahltTest extends TestCase
         $this->assertSame(['freigegeben', null, null], [$r->status, $r->bezahlt_am, $r->zahlung_buchung_id]);
         $this->assertTrue(Buchung::where('storno_von_id', $buchung)->exists());
         $this->assertSame(10000, $this->kassenbestand());
+        // A second request (double click) changes nothing.
+        $this->delete("/buchhaltung/rechnungen/{$r->id}/bezahlt")->assertForbidden();
+        $this->assertSame(1, Buchung::where('storno_von_id', $buchung)->count());
     }
 
     public function test_the_cash_box_cannot_pay_more_than_it_holds(): void
