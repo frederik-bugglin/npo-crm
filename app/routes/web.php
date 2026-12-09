@@ -180,6 +180,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('buchhaltung/berichte/journal.csv', [BerichtController::class, 'journalCsv'])->name('buchhaltung.berichte.journal');
     Route::get('buchhaltung/belege/{beleg}', [BelegController::class, 'show'])->name('buchhaltung.beleg');
     Route::get('buchhaltung/rechnungen', [EingangsrechnungController::class, 'index'])->name('buchhaltung.rechnungen');
+    Route::get('buchhaltung/zahlungslaeufe/{zahlungslauf}/datei', [EingangsrechnungController::class, 'datei'])->name('buchhaltung.zahlungslauf.datei');
     Route::middleware('can:bearbeiten')->group(function () {
         Route::post('buchhaltung/einrichten', [BuchhaltungController::class, 'einrichten'])->name('buchhaltung.einrichten');
         Route::put('buchhaltung/einstellungen', [BuchhaltungController::class, 'einstellungen'])->name('buchhaltung.einstellungen');
@@ -207,6 +208,8 @@ Route::middleware(['auth'])->group(function () {
         Route::put('buchhaltung/rechnungen/{eingangsrechnung}', [EingangsrechnungController::class, 'update'])->name('buchhaltung.rechnungen.aktualisieren');
         Route::post('buchhaltung/rechnungen/{eingangsrechnung}/freigabe', [EingangsrechnungController::class, 'freigeben'])->name('buchhaltung.rechnungen.freigeben');
         Route::delete('buchhaltung/rechnungen/{eingangsrechnung}/freigabe', [EingangsrechnungController::class, 'zuruecknehmen'])->name('buchhaltung.rechnungen.zuruecknehmen');
+        Route::post('buchhaltung/rechnungen/zahlen', [EingangsrechnungController::class, 'zahlen'])->name('buchhaltung.rechnungen.zahlen');
+        Route::post('buchhaltung/rechnungen/{eingangsrechnung}/nicht-bezahlt', [EingangsrechnungController::class, 'nichtBezahlt'])->name('buchhaltung.rechnungen.nicht-bezahlt');
         Route::post('buchhaltung/rechnungen/{eingangsrechnung}/storno', [EingangsrechnungController::class, 'stornieren'])->name('buchhaltung.rechnungen.storno');
     });
     Route::get('buchhaltung/konten/{konto}', [BuchhaltungController::class, 'kontoBearbeiten'])->name('buchhaltung.konten.bearbeiten');

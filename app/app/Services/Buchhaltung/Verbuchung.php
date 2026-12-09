@@ -88,8 +88,11 @@ class Verbuchung
             }
         } elseif ($m instanceof Bankbuchung) {
             $liste[] = $m;
-        } elseif ($m instanceof Beitragsrechnung || $m instanceof Eingangsrechnung) {
+        } elseif ($m instanceof Beitragsrechnung) {
             $liste[] = $m;
+        } elseif ($m instanceof Eingangsrechnung) {
+            $liste[] = $m;
+            $liste[] = $m->bankbuchung_id ? Bankbuchung::find($m->bankbuchung_id) : null;
         }
         foreach (['bankbuchung_id'] as $feld) {
             if ($m->wasChanged($feld) && $m->getOriginal($feld) && ! $m instanceof OnlineSpende) {
@@ -183,6 +186,16 @@ class Verbuchung
         $datum = CarbonImmutable::parse($b->valuta ?? $b->buchungsdatum);
         $bank = $this->konto('bank');
         if (! $b->istGutschrift()) {
+            $bezahlt = (int) Eingangsrechnung::where('bankbuchung_id', $b->id)->where('status', 'bezahlt')->sum('betrag_rappen');
+            if ($bezahlt > 0 && ! $b->ist_rueckbuchung) {
+                $zeilen = [['konto' => $this->konto('verbindlichkeiten'), 'soll' => min($bezahlt, $b->betrag_rappen)]];
+                if ($b->betrag_rappen > $bezahlt) {
+                    $zeilen[] = ['konto' => $this->konto('ungeklaert'), 'soll' => $b->betrag_rappen - $bezahlt];
+                }
+
+                return [$datum, 'Zahlung Rechnung (Kontoauszug)', [...$zeilen, ['konto' => $bank, 'haben' => $b->betrag_rappen]]];
+            }
+
             return [$datum, $b->ist_rueckbuchung ? 'Rückbuchung (Kontoauszug)' : 'Belastung (Kontoauszug), Zuordnung offen', [
                 ['konto' => $this->konto('ungeklaert'), 'soll' => $b->betrag_rappen],
                 ['konto' => $bank, 'haben' => $b->betrag_rappen],

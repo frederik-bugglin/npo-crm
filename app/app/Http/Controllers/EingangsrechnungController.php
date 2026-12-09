@@ -7,8 +7,11 @@ use App\Models\Buchung;
 use App\Models\Eingangsrechnung;
 use App\Models\Konto;
 use App\Models\Kostenstelle;
+use App\Models\Organisation;
+use App\Models\Zahlungslauf;
 use App\Rules\GueltigeIban;
 use App\Services\Buchhaltung\Buchhaltung;
+use App\Services\Kreditoren\Zahlungsdatei;
 use App\Support\Betrag;
 use App\Support\Iban;
 use App\Support\QrZahlteil;
@@ -16,7 +19,9 @@ use App\Support\Referenz;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,6 +38,7 @@ class EingangsrechnungController extends Controller
         $liste = Eingangsrechnung::when(! $alle, fn ($q) => $q->whereIn('status', Eingangsrechnung::UNBEZAHLT))
             ->orderByRaw("CASE WHEN status IN ('offen', 'freigegeben') THEN 0 ELSE 1 END")->orderBy('faellig_am')->orderBy('id')->get();
         $offen = Eingangsrechnung::whereIn('status', Eingangsrechnung::UNBEZAHLT);
+        $freigegeben = Eingangsrechnung::where('status', 'freigegeben');
 
         return Inertia::render('buchhaltung/rechnungen', [
             'rechnungen' => $liste->map(fn (Eingangsrechnung $r) => [
@@ -41,9 +47,19 @@ class EingangsrechnungController extends Controller
                 'text' => $r->text,
                 'betrag' => Betrag::formatiere($r->betrag_rappen),
                 'faellig' => $r->faellig_am->format('d.m.Y'),
-                'status' => $r->status,
+                'status' => Eingangsrechnung::STATUS[$r->status],
                 'ueberfaellig' => $r->istUeberfaellig(),
             ]),
+            'zahlbar' => [
+                'anzahl' => (clone $freigegeben)->whereNotNull('iban')->count(),
+                'summe' => Betrag::formatiere((int) (clone $freigegeben)->whereNotNull('iban')->sum('betrag_rappen')),
+                'ohneIban' => (clone $freigegeben)->whereNull('iban')->count(),
+                'kontoFehlt' => ! Organisation::aktuelle()?->iban,
+            ],
+            'laeufe' => Zahlungslauf::latest('id')->limit(5)->get()->map(fn (Zahlungslauf $l) => [
+                'id' => $l->id, 'datum' => $l->ausfuehrung_am->format('d.m.Y'), 'anzahl' => $l->anzahl, 'summe' => Betrag::formatiere($l->summe_rappen),
+            ]),
+            'heute' => today()->toDateString(),
             'summe' => Betrag::formatiere((int) (clone $offen)->sum('betrag_rappen')),
             'anzahl' => (clone $offen)->count(),
             'alle' => $alle,
@@ -102,8 +118,21 @@ class EingangsrechnungController extends Controller
 
     public function freigeben(Request $request, Eingangsrechnung $eingangsrechnung): RedirectResponse
     {
-        abort_unless($eingangsrechnung->darfFreigeben($request->user()), 403, 'Du kannst diese Rechnung nicht freigeben.');
-        $eingangsrechnung->freigeben($request->user());
+        $stand = $request->integer('stand');
+        $eingangsrechnung = DB::transaction(function () use ($eingangsrechnung, $request, $stand) {
+            $r = Eingangsrechnung::lockForUpdate()->findOrFail($eingangsrechnung->id);
+            // The release covers what the person saw; a change in between needs a fresh look.
+            if ($r->updated_at?->getTimestamp() !== $stand) {
+                return null;
+            }
+            abort_unless($r->darfFreigeben($request->user()), 403, 'Du kannst diese Rechnung nicht freigeben.');
+            $r->freigeben($request->user());
+
+            return $r;
+        });
+        if (! $eingangsrechnung) {
+            return back()->with('fehler', 'Die Rechnung wurde inzwischen geändert. Prüfe sie und gib sie dann frei.');
+        }
 
         return back()->with('status', $eingangsrechnung->status === 'freigegeben'
             ? 'Rechnung freigegeben. Sie kann jetzt bezahlt werden.'
@@ -112,15 +141,62 @@ class EingangsrechnungController extends Controller
 
     public function zuruecknehmen(Eingangsrechnung $eingangsrechnung): RedirectResponse
     {
-        abort_unless($eingangsrechnung->istOffen() && ($eingangsrechnung->freigabe1_von || $eingangsrechnung->freigabe2_von), 403);
+        abort_unless($eingangsrechnung->istStornierbar() && ($eingangsrechnung->freigabe1_von || $eingangsrechnung->freigabe2_von), 403);
         $eingangsrechnung->freigabeZuruecknehmen();
 
         return back()->with('status', 'Freigabe zurückgenommen.');
     }
 
+    /** Puts all released invoices with an IBAN into one payment file for the e-banking. */
+    public function zahlen(Request $request, Zahlungsdatei $datei): RedirectResponse
+    {
+        $d = $request->validate(['ausfuehrung_am' => ['required', 'date', 'after_or_equal:today']], ['ausfuehrung_am.after_or_equal' => 'Das Ausführungsdatum darf nicht in der Vergangenheit liegen.']);
+        $org = Organisation::aktuelle();
+        if (! $org?->iban) {
+            return back()->with('fehler', 'Für die Zahlungsdatei fehlt die IBAN der Organisation. Trage sie unter Organisation ein.');
+        }
+        $lauf = DB::transaction(function () use ($d, $org, $datei, $request) {
+            $rechnungen = Eingangsrechnung::where('status', 'freigegeben')->whereNotNull('iban')->orderBy('faellig_am')->orderBy('id')->lockForUpdate()->get();
+            if ($rechnungen->isEmpty()) {
+                return null;
+            }
+            $msgId = Zahlungsdatei::neueMsgId();
+            $lauf = Zahlungslauf::create([
+                'msg_id' => $msgId, 'ausfuehrung_am' => $d['ausfuehrung_am'], 'anzahl' => $rechnungen->count(),
+                'summe_rappen' => $rechnungen->sum('betrag_rappen'), 'xml' => $datei->erstelle($org, $rechnungen, $d['ausfuehrung_am'], $msgId),
+                'erstellt_von' => $request->user()->id,
+            ]);
+            $rechnungen->each(fn (Eingangsrechnung $r) => $r->update(['status' => 'in_zahlung', 'zahlungslauf_id' => $lauf->id]));
+
+            return $lauf;
+        });
+        if (! $lauf) {
+            return back()->with('fehler', 'Keine freigegebene Rechnung mit IBAN zum Bezahlen.');
+        }
+
+        return back()->with('status', "Zahlungsdatei mit {$lauf->anzahl} ".($lauf->anzahl === 1 ? 'Zahlung' : 'Zahlungen').' erstellt. Lade sie herunter und gib sie im E-Banking frei.');
+    }
+
+    public function datei(Zahlungslauf $zahlungslauf): HttpResponse
+    {
+        return response($zahlungslauf->xml, 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="zahlungen-'.$zahlungslauf->ausfuehrung_am->format('Y-m-d').'-'.$zahlungslauf->id.'.xml"',
+        ]);
+    }
+
+    /** For a payment the bank did not carry out: back to released, ready for the next file. */
+    public function nichtBezahlt(Eingangsrechnung $eingangsrechnung): RedirectResponse
+    {
+        abort_unless($eingangsrechnung->status === 'in_zahlung', 403);
+        $eingangsrechnung->update(['status' => 'freigegeben', 'zahlungslauf_id' => null]);
+
+        return back()->with('status', 'Rechnung wieder freigegeben. Sie kommt in die nächste Zahlungsdatei.');
+    }
+
     public function stornieren(Eingangsrechnung $eingangsrechnung): RedirectResponse
     {
-        abort_unless($eingangsrechnung->istOffen() && ! $this->buchhaltung->jahrFuer($eingangsrechnung->rechnungsdatum)?->istAbgeschlossen(), 403, 'Diese Rechnung lässt sich nicht mehr stornieren.');
+        abort_unless($eingangsrechnung->istStornierbar() && ! $this->buchhaltung->jahrFuer($eingangsrechnung->rechnungsdatum)?->istAbgeschlossen(), 403, 'Diese Rechnung lässt sich nicht mehr stornieren.');
         $eingangsrechnung->update(['status' => 'storniert']);
 
         return back()->with('status', 'Rechnung storniert. Die Buchung ist mit einem Storno aufgehoben.');
@@ -146,15 +222,19 @@ class EingangsrechnungController extends Controller
                 'konto' => (string) $r->konto_id,
                 'kostenstelle' => $r->kostenstelle_id ? (string) $r->kostenstelle_id : '',
                 'status' => $r->status,
+                'statusText' => Eingangsrechnung::STATUS[$r->status],
+                'stand' => $r->updated_at?->getTimestamp(),
+                'bezahltAm' => $r->bezahlt_am?->format('d.m.Y'),
+                'imZahlungslauf' => $r->status === 'in_zahlung',
                 'veraenderbar' => $this->istVeraenderbar($r),
-                'stornierbar' => $r->istOffen() && ! $this->buchhaltung->jahrFuer($r->rechnungsdatum)?->istAbgeschlossen(),
+                'stornierbar' => $r->istStornierbar() && ! $this->buchhaltung->jahrFuer($r->rechnungsdatum)?->istAbgeschlossen(),
                 'freigabe' => [
                     'benoetigt' => Eingangsrechnung::benoetigteFreigaben(),
                     'erteilt' => collect([[$r->freigabe1, $r->freigabe1_am], [$r->freigabe2, $r->freigabe2_am]])
                         ->filter(fn ($f) => $f[1] !== null)
                         ->map(fn ($f) => ['name' => $f[0]?->name ?? 'unbekannt', 'am' => $f[1]->format('d.m.Y H:i')])->values(),
                     'darf' => $r->darfFreigeben(request()->user()),
-                    'zuruecknehmbar' => $r->istOffen() && ($r->freigabe1_von !== null || $r->freigabe2_von !== null) && request()->user()->darfBearbeiten(),
+                    'zuruecknehmbar' => $r->istStornierbar() && ($r->freigabe1_von !== null || $r->freigabe2_von !== null) && request()->user()->darfBearbeiten(),
                 ],
                 'buchung' => $buchung ? ['id' => $buchung->id, 'nummer' => $buchung->nummer] : null,
                 'belege' => $r->belege->map(fn (Beleg $b) => [

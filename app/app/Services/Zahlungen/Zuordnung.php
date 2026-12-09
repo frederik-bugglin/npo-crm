@@ -6,12 +6,14 @@ use App\Models\Bankbuchung;
 use App\Models\Bankverbindung;
 use App\Models\Beitragsrechnung;
 use App\Models\Beitragszahlung;
+use App\Models\Eingangsrechnung;
 use App\Models\Guthaben;
 use App\Models\Kontakt;
 use App\Models\Kontoimport;
 use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Spende;
+use App\Support\Iban;
 use App\Support\Referenz;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -136,6 +138,12 @@ class Zuordnung
     /** Debits are stored for the bookkeeping in v2; only reversals and refunds to known contacts need a decision. */
     private function belastung(Bankbuchung $b): void
     {
+        if (! $b->ist_rueckbuchung && ($rechnung = $this->bezahlteRechnung($b))) {
+            $b->fill(['status' => 'belastung', 'hinweis' => "Bezahlt: Rechnung von {$rechnung->lieferant}"])->save();
+            $rechnung->update(['status' => 'bezahlt', 'bankbuchung_id' => $b->id, 'bezahlt_am' => $b->valuta ?? $b->buchungsdatum]);
+
+            return;
+        }
         $kontakt = $b->gegenpartei_iban ? Bankverbindung::where('iban', $b->gegenpartei_iban)->first()?->kontakt : null;
         if ($b->ist_rueckbuchung || $kontakt) {
             $this->pruefen($b, $kontakt, $b->ist_rueckbuchung ? 'Rückbuchung: ursprüngliche Gutschrift wählen.' : 'Zahlung an einen Kontakt, z.B. Rückerstattung.');
@@ -144,6 +152,26 @@ class Zuordnung
         }
         $b->status = 'belastung';
         $b->save();
+    }
+
+    /** An unpaid invoice with the same amount and the same reference, or failing that the same IBAN; only if exactly one fits. */
+    private function bezahlteRechnung(Bankbuchung $b): ?Eingangsrechnung
+    {
+        if (($b->waehrung ?? 'CHF') !== 'CHF') {
+            return null;
+        }
+        $offen = Eingangsrechnung::whereIn('status', Eingangsrechnung::UNBEZAHLT)->where('betrag_rappen', $b->betrag_rappen)->whereNull('bankbuchung_id');
+        foreach ([['referenz', $b->referenz], ['iban', $b->gegenpartei_iban]] as [$feld, $wert]) {
+            if (! $wert) {
+                continue;
+            }
+            $treffer = (clone $offen)->where($feld, $feld === 'iban' ? Iban::normalisiere($wert) : $wert)->limit(2)->get();
+            if ($treffer->count() === 1) {
+                return $treffer->first();
+            }
+        }
+
+        return null;
     }
 
     private function kontaktNachName(Bankbuchung $b): ?Kontakt

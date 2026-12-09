@@ -1,9 +1,10 @@
+import { Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react';
 
 type Eintrag = { id: number; lieferant: string; text: string; betrag: string; faellig: string; status: string; ueberfaellig: boolean };
@@ -13,7 +14,96 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Rechnungen', href: '/buchhaltung/rechnungen' },
 ];
 
-export default function Rechnungen({ rechnungen, summe, anzahl, alle }: { rechnungen: Eintrag[]; summe: string; anzahl: number; alle: boolean }) {
+type Zahlbar = { anzahl: number; summe: string; ohneIban: number; kontoFehlt: boolean };
+type Lauf = { id: number; datum: string; anzahl: number; summe: string };
+
+function Zahlen({ zahlbar, laeufe, heute, darf }: { zahlbar: Zahlbar; laeufe: Lauf[]; heute: string; darf: boolean }) {
+    const form = useForm({ ausfuehrung_am: heute });
+    if (zahlbar.anzahl === 0 && zahlbar.ohneIban === 0 && laeufe.length === 0) {
+        return null;
+    }
+
+    return (
+        <section className="bg-card grid gap-3 border p-4" aria-labelledby="zahlen-titel">
+            <h2 id="zahlen-titel" className="titel-gruppe">
+                Bezahlen
+            </h2>
+            <p className="text-sm tabular-nums">
+                {zahlbar.anzahl === 0
+                    ? 'Keine freigegebene Rechnung zum Bezahlen.'
+                    : `${zahlbar.anzahl} freigegeben, total CHF ${zahlbar.summe}. Die Zahlungsdatei lädst du im E-Banking hoch und gibst sie dort frei.`}
+            </p>
+            {zahlbar.ohneIban > 0 && (
+                <p className="text-muted-foreground text-sm">
+                    {zahlbar.ohneIban === 1 ? '1 freigegebene Rechnung hat' : `${zahlbar.ohneIban} freigegebene Rechnungen haben`} keine IBAN und
+                    {zahlbar.ohneIban === 1 ? ' bleibt' : ' bleiben'} draussen.
+                </p>
+            )}
+            {darf && zahlbar.anzahl > 0 && (
+                <form
+                    className="flex flex-wrap items-end gap-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.post('/buchhaltung/rechnungen/zahlen', { preserveScroll: true });
+                    }}
+                >
+                    <Textfeld
+                        id="ausfuehrung_am"
+                        label="Ausführen am"
+                        typ="date"
+                        wert={form.data.ausfuehrung_am}
+                        setze={(w) => form.setData('ausfuehrung_am', w)}
+                        fehler={form.errors.ausfuehrung_am}
+                        className="w-44"
+                    />
+                    <Button type="submit" disabled={form.processing || zahlbar.kontoFehlt}>
+                        Zahlungsdatei erstellen
+                    </Button>
+                </form>
+            )}
+            {zahlbar.kontoFehlt && zahlbar.anzahl > 0 && (
+                <p className="text-sm">
+                    Es fehlt die IBAN der Organisation.{' '}
+                    <Link href="/organisation" className="underline underline-offset-4">
+                        Unter Organisation eintragen
+                    </Link>
+                </p>
+            )}
+            {laeufe.length > 0 && (
+                <div className="grid gap-1">
+                    <h3 className="text-muted-foreground text-sm">Letzte Zahlungsdateien</h3>
+                    <ul className="grid gap-1 text-sm tabular-nums">
+                        {laeufe.map((l) => (
+                            <li key={l.id}>
+                                <a href={`/buchhaltung/zahlungslaeufe/${l.id}/datei`} className="underline underline-offset-4">
+                                    {l.datum}: {l.anzahl} {l.anzahl === 1 ? 'Zahlung' : 'Zahlungen'}, CHF {l.summe}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+        </section>
+    );
+}
+
+export default function Rechnungen({
+    rechnungen,
+    summe,
+    anzahl,
+    alle,
+    zahlbar,
+    laeufe,
+    heute,
+}: {
+    rechnungen: Eintrag[];
+    summe: string;
+    anzahl: number;
+    alle: boolean;
+    zahlbar: Zahlbar;
+    laeufe: Lauf[];
+    heute: string;
+}) {
     const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
 
     return (
@@ -34,6 +124,7 @@ export default function Rechnungen({ rechnungen, summe, anzahl, alle }: { rechnu
                     )}
                 </div>
                 <Meldung />
+                <Zahlen zahlbar={zahlbar} laeufe={laeufe} heute={heute} darf={Boolean(darf)} />
                 <nav aria-label="Auswahl" className="flex gap-4 text-sm">
                     <Link
                         href="/buchhaltung/rechnungen"

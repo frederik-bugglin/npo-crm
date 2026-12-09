@@ -37,6 +37,10 @@ type Rechnung = {
     status: string;
     veraenderbar: boolean;
     stornierbar: boolean;
+    stand: number;
+    statusText: string;
+    bezahltAm: string | null;
+    imZahlungslauf: boolean;
     freigabe: { benoetigt: number; erteilt: { name: string; am: string }[]; darf: boolean; zuruecknehmbar: boolean };
     buchung: { id: number; nummer: number } | null;
     belege: BelegEintrag[];
@@ -62,16 +66,21 @@ function xsrf(): string {
     );
 }
 
-function Freigabe({ rechnung }: { rechnung: Rechnung }) {
+function Freigabe({ rechnung, bearbeiten }: { rechnung: Rechnung; bearbeiten: boolean }) {
     const { benoetigt, erteilt, darf, zuruecknehmbar } = rechnung.freigabe;
-    const fertig = rechnung.status === 'freigegeben';
-    const stand = fertig
-        ? 'Freigegeben, kann bezahlt werden.'
-        : erteilt.length === 0
-          ? benoetigt === 2
-              ? 'Noch nicht freigegeben. Es braucht zwei verschiedene Personen.'
-              : 'Noch nicht freigegeben.'
-          : `${erteilt.length} von ${benoetigt} Freigaben erteilt.`;
+    const fertig = rechnung.status !== 'offen';
+    const stand =
+        rechnung.status === 'bezahlt'
+            ? `Bezahlt am ${rechnung.bezahltAm}.`
+            : rechnung.imZahlungslauf
+              ? 'In der Zahlungsdatei. Sobald die Belastung im Kontoauszug erscheint, gilt die Rechnung als bezahlt.'
+              : fertig
+                ? 'Freigegeben, kommt in die nächste Zahlungsdatei.'
+                : erteilt.length === 0
+                  ? benoetigt === 2
+                      ? 'Noch nicht freigegeben. Es braucht zwei verschiedene Personen.'
+                      : 'Noch nicht freigegeben.'
+                  : `${erteilt.length} von ${benoetigt} Freigaben erteilt.`;
 
     return (
         <section className="bg-card grid gap-3 border p-4" aria-labelledby="freigabe-titel">
@@ -88,10 +97,23 @@ function Freigabe({ rechnung }: { rechnung: Rechnung }) {
                     ))}
                 </ul>
             )}
+            {rechnung.imZahlungslauf && bearbeiten && (
+                <button
+                    type="button"
+                    className="text-muted-foreground hover:text-foreground min-h-6 justify-self-start text-sm underline-offset-4 hover:underline"
+                    onClick={() => router.post(`/buchhaltung/rechnungen/${rechnung.id}/nicht-bezahlt`, {}, { preserveScroll: true })}
+                >
+                    Bank hat nicht bezahlt
+                </button>
+            )}
             {(darf || zuruecknehmbar) && (
                 <div className="flex flex-wrap items-center gap-3">
                     {darf && (
-                        <Button onClick={() => router.post(`/buchhaltung/rechnungen/${rechnung.id}/freigabe`, {}, { preserveScroll: true })}>
+                        <Button
+                            onClick={() =>
+                                router.post(`/buchhaltung/rechnungen/${rechnung.id}/freigabe`, { stand: rechnung.stand }, { preserveScroll: true })
+                            }
+                        >
                             Freigeben
                         </Button>
                     )}
@@ -200,7 +222,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                     <h1 className="titel-seite">{titel}</h1>
                     {rechnung && (
                         <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                            <Badge variant={rechnung.status === 'offen' ? 'default' : 'secondary'}>{rechnung.status}</Badge>
+                            <Badge variant={rechnung.status === 'offen' ? 'default' : 'secondary'}>{rechnung.statusText}</Badge>
                             {rechnung.buchung && (
                                 <Link href={`/buchhaltung/buchungen/${rechnung.buchung.id}`} className="underline underline-offset-4">
                                     Buchung {rechnung.buchung.nummer}
@@ -212,7 +234,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                 <Meldung />
                 <FehlerUebersicht fehler={errors} />
 
-                {rechnung && rechnung.status !== 'storniert' && <Freigabe rechnung={rechnung} />}
+                {rechnung && rechnung.status !== 'storniert' && <Freigabe rechnung={rechnung} bearbeiten={Boolean(darf)} />}
 
                 {rechnung && rechnung.belege.length > 0 && (
                     <section className="grid gap-2" aria-labelledby="belege-titel">
