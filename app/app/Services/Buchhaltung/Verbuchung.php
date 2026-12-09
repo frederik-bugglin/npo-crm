@@ -19,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Derives journal entries from the money records of the CRM and keeps them in step.
@@ -134,13 +135,48 @@ class Verbuchung
         return $z;
     }
 
+    /**
+     * Why a change to this record could not reach the books (closed year or closed cash period), or null.
+     * Call before saving or deleting, so the record and the books never drift apart silently.
+     */
+    public function sperrgrund(Model $quelle, bool $loeschen = false): ?string
+    {
+        [$datum, , $zeilen] = ($loeschen ? null : $this->soll($quelle)) ?? [null, '', []];
+        $aktuell = $quelle->exists ? $this->aktuelleBuchung($quelle) : null;
+        if ($aktuell && ! $loeschen && $datum && $aktuell->datum->toDateString() === $datum->toDateString() && $this->gleich($aktuell, $zeilen)) {
+            return null;
+        }
+        foreach (array_filter([$aktuell?->datum, $zeilen !== [] ? $datum : null]) as $d) {
+            $jahr = $this->buchhaltung->jahrFuer($d);
+            if ($jahr?->istAbgeschlossen()) {
+                return 'Das Geschäftsjahr '.$jahr->bezeichnung().' ist abgeschlossen.';
+            }
+        }
+
+        return ($aktuell ? Kassenabschluss::sperre($aktuell->zeilen->pluck('konto_id')->all(), $aktuell->datum) : null)
+            ?? ($zeilen !== [] ? Kassenabschluss::sperre(array_map(fn ($z) => $z['konto']->id, $zeilen), $datum) : null);
+    }
+
+    /** @throws ValidationException when the change could not be booked */
+    public function pruefeOffen(Model $quelle, bool $loeschen = false, string $feld = 'datum'): void
+    {
+        if ($grund = $this->sperrgrund($quelle, $loeschen)) {
+            throw ValidationException::withMessages([$feld => $grund.' Ändere das Datum oder hebe den Abschluss zuerst auf.']);
+        }
+    }
+
+    private function aktuelleBuchung(Model $quelle): ?Buchung
+    {
+        return Buchung::where('quelle_type', $quelle->getMorphClass())->where('quelle_id', $quelle->getKey())
+            ->whereNull('storno_von_id')->whereDoesntHave('storniertDurch')->with('zeilen')->latest('id')->first();
+    }
+
     /** @return 'gebucht'|'unveraendert'|'uebersprungen' */
     public function fuehreNach(Model $quelle): string
     {
         // A deleted record keeps no entry.
         [$datum, $text, $zeilen] = ($quelle->exists ? $this->soll($quelle) : null) ?? [null, '', []];
-        $aktuell = Buchung::where('quelle_type', $quelle->getMorphClass())->where('quelle_id', $quelle->getKey())
-            ->whereNull('storno_von_id')->whereDoesntHave('storniertDurch')->with('zeilen')->latest('id')->first();
+        $aktuell = $this->aktuelleBuchung($quelle);
 
         if ($aktuell && $datum && $aktuell->datum->toDateString() === $datum->toDateString() && $this->gleich($aktuell, $zeilen)) {
             return 'unveraendert';

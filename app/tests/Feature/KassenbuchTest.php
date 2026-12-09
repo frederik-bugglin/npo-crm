@@ -141,10 +141,16 @@ class KassenbuchTest extends TestCase
             ->assertSessionHasNoErrors();
         $buchung = Buchung::where('quelle_type', (new Spende)->getMorphClass())->sole();
         $this->post("/buchhaltung/buchungen/{$buchung->id}/storno")->assertSessionHas('fehler');
-        // Changing the donation does not rewrite the closed period.
+        // Changing, adding or deleting a cash donation in the closed period is refused, so record and books never drift apart.
         $spende = Spende::sole();
-        $spende->update(['betrag_rappen' => 5000]);
-        $this->assertSame(1, Buchung::where('quelle_type', $spende->getMorphClass())->count());
+        $this->put("/spenden/{$spende->id}", ['betrag' => '50', 'datum' => '2026-06-20', 'zahlungsart' => 'bar'])->assertSessionHasErrors('datum');
+        $this->post("/kontakte/{$kontakt->id}/spenden", ['betrag' => '25', 'datum' => '2026-06-25', 'zahlungsart' => 'bar'])->assertSessionHasErrors('datum');
+        $this->delete("/spenden/{$spende->id}")->assertSessionHasErrors('datum');
+        $this->assertSame(4000, $spende->fresh()->betrag_rappen);
+        $this->assertSame(1, Spende::count());
+        // A cash donation after the closing date is fine.
+        $this->post("/kontakte/{$kontakt->id}/spenden", ['betrag' => '25', 'datum' => '2026-07-02', 'zahlungsart' => 'bar'])->assertSessionHasNoErrors();
+        Spende::latest('id')->first()->delete();
 
         $this->delete("/buchhaltung/kassen/{$kasse->id}/abschluss")->assertSessionHasNoErrors();
         $this->post("/buchhaltung/buchungen/{$buchung->id}/storno")->assertSessionMissing('fehler');

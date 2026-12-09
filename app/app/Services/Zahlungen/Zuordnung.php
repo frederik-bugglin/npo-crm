@@ -13,6 +13,7 @@ use App\Models\Kontoimport;
 use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Spende;
+use App\Models\Zahlungslauf;
 use App\Support\Iban;
 use App\Support\Referenz;
 use Illuminate\Support\Facades\DB;
@@ -144,6 +145,15 @@ class Zuordnung
 
             return;
         }
+        if (! $b->ist_rueckbuchung && ($lauf = $this->bezahlterLauf($b))) {
+            $b->fill(['status' => 'belastung', 'hinweis' => "Bezahlt: Zahlungsdatei vom {$lauf->created_at->format('d.m.Y')} ({$lauf->anzahl} Rechnungen)"])->save();
+            // One by one, so each invoice fires its events and gets booked.
+            foreach ($lauf->rechnungen as $r) {
+                $r->update(['status' => 'bezahlt', 'bankbuchung_id' => $b->id, 'bezahlt_am' => $b->valuta ?? $b->buchungsdatum]);
+            }
+
+            return;
+        }
         $kontakt = $b->gegenpartei_iban ? Bankverbindung::where('iban', $b->gegenpartei_iban)->first()?->kontakt : null;
         if ($b->ist_rueckbuchung || $kontakt) {
             $this->pruefen($b, $kontakt, $b->ist_rueckbuchung ? 'Rückbuchung: ursprüngliche Gutschrift wählen.' : 'Zahlung an einen Kontakt, z.B. Rückerstattung.');
@@ -160,7 +170,11 @@ class Zuordnung
         if (($b->waehrung ?? 'CHF') !== 'CHF') {
             return null;
         }
-        $offen = Eingangsrechnung::whereIn('status', Eingangsrechnung::UNBEZAHLT)->where('betrag_rappen', $b->betrag_rappen)->whereNull('bankbuchung_id');
+        // Submitted expenses are not checked yet and have no category: paying them here would book no expense.
+        $offen = Eingangsrechnung::whereIn('status', array_diff(Eingangsrechnung::UNBEZAHLT, ['eingereicht']))
+            ->whereNotNull('konto_id')
+            ->where('betrag_rappen', $b->betrag_rappen)
+            ->whereNull('bankbuchung_id');
         foreach ([['referenz', $b->referenz], ['iban', $b->gegenpartei_iban]] as [$feld, $wert]) {
             if (! $wert) {
                 continue;
@@ -172,6 +186,19 @@ class Zuordnung
         }
 
         return null;
+    }
+
+    /** Banks often debit a payment file as one batch: a run whose open invoices add up to the amount, if exactly one fits. */
+    private function bezahlterLauf(Bankbuchung $b): ?Zahlungslauf
+    {
+        if (($b->waehrung ?? 'CHF') !== 'CHF') {
+            return null;
+        }
+        $laeufe = Zahlungslauf::where('summe_rappen', $b->betrag_rappen)->where('anzahl', '>', 1)->latest()->limit(5)->get()
+            ->filter(fn (Zahlungslauf $l) => $l->rechnungen()->count() === $l->anzahl
+                && $l->rechnungen()->where('status', 'in_zahlung')->whereNull('bankbuchung_id')->count() === $l->anzahl);
+
+        return $laeufe->count() === 1 ? $laeufe->first() : null;
     }
 
     private function kontaktNachName(Bankbuchung $b): ?Kontakt

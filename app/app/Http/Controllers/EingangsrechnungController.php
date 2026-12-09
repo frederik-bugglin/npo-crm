@@ -301,11 +301,15 @@ class EingangsrechnungController extends Controller
             throw ValidationException::withMessages(['kostenstelle' => 'Diese Kategorie verlangt eine Kostenstelle.']);
         }
         $datum = Carbon::parse($d['rechnungsdatum']);
+        if ($kostenstelle && ! $kostenstelle->gilt($datum)) {
+            throw ValidationException::withMessages(['kostenstelle' => "Die Kostenstelle {$kostenstelle->name} läuft am Rechnungsdatum nicht."]);
+        }
         $jahr = $this->buchhaltung->jahrFuer($datum);
         if (! $jahr || $jahr->istAbgeschlossen()) {
             throw ValidationException::withMessages(['rechnungsdatum' => 'Für dieses Datum gibt es kein offenes Geschäftsjahr.']);
         }
-        $referenz = ($d['referenz'] ?? null) ? str_replace(' ', '', $d['referenz']) : null;
+        $referenz = ($d['referenz'] ?? null) ? strtoupper(str_replace(' ', '', $d['referenz'])) : null;
+        $this->pruefeReferenz($referenz, $d['iban'] ?? null);
 
         return [
             'lieferant' => $d['lieferant'],
@@ -329,6 +333,25 @@ class EingangsrechnungController extends Controller
 
     /** @return array{konto: string, kostenstelle: string}|null */
     /** A category per expense item; empty means the category of the whole claim. */
+    /** Banks reject a payment whose reference does not fit the account: QR-IBAN only with a QR reference, and the reverse. */
+    private function pruefeReferenz(?string $referenz, ?string $iban): void
+    {
+        $art = $referenz ? Referenz::art($referenz) : null;
+        if ($referenz && ! $art) {
+            throw ValidationException::withMessages(['referenz' => 'Das ist keine gültige QR- oder RF-Referenz. Eine Kunden- oder Rechnungsnummer gehört in die Mitteilung.']);
+        }
+        if (! $iban) {
+            return;
+        }
+        $qrIban = Iban::istQrIban($iban);
+        if ($qrIban && $art !== 'QRR') {
+            throw ValidationException::withMessages(['referenz' => 'Zu dieser QR-IBAN gehört eine QR-Referenz (27 Ziffern). Sie steht auf dem Zahlteil der Rechnung.']);
+        }
+        if (! $qrIban && $art === 'QRR') {
+            throw ValidationException::withMessages(['iban' => 'Eine QR-Referenz geht nur mit einer QR-IBAN. Bitte die IBAN vom Zahlteil der Rechnung übernehmen.']);
+        }
+    }
+
     private function positionsKonten(Request $request, array $positionen): array
     {
         $request->validate(['positionen_konten' => ['nullable', 'array'], 'positionen_konten.*' => ['nullable', 'integer']]);

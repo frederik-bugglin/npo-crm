@@ -58,11 +58,15 @@ class BuchhaltungTest extends TestCase
 
     public function test_later_years_are_created_on_demand_and_earlier_dates_have_none(): void
     {
+        $this->travelTo('2027-06-01');
         $this->einrichten();
         $b = app(Buchhaltung::class);
 
         $this->assertNull($b->jahrFuer(new \DateTime('2025-12-31')));
         $this->assertSame('2028', $b->jahrFuer(new \DateTime('2028-03-15'))->bezeichnung());
+        $this->assertSame(3, Geschaeftsjahr::count());
+        // More than a year ahead is a typo, not a reason to create years.
+        $this->assertNull($b->jahrFuer(new \DateTime('2062-03-05')));
         $this->assertSame(3, Geschaeftsjahr::count());
     }
 

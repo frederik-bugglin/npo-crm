@@ -61,6 +61,10 @@ class Buchhaltung
         if ($jahr) {
             return $jahr;
         }
+        // A typo like 2062 must not create decades of financial years: at most one year ahead.
+        if ($datum->gt(CarbonImmutable::today()->addYear())) {
+            return null;
+        }
         $letztes = Geschaeftsjahr::orderByDesc('beginn')->first();
         $beginn = CarbonImmutable::instance($letztes->beginn);
         do {

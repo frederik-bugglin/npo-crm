@@ -14,6 +14,7 @@ use App\Models\Organisation;
 use App\Models\SelbstpflegeAnfrage;
 use App\Models\Spende;
 use App\Models\User;
+use App\Services\Buchhaltung\Buchhaltung;
 use App\Services\Buchhaltung\Verbuchung;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -32,6 +33,14 @@ class AppServiceProvider extends ServiceProvider
         //
     }
 
+    private static function pruefeOffen(Spende|Beitragszahlung $m, bool $loeschen): void
+    {
+        // Bank records are booked with their statement line and checked there.
+        if (Buchhaltung::istEingerichtet() && ! $m->bankbuchung_id && ! $m->getOriginal('bankbuchung_id')) {
+            app(Verbuchung::class)->pruefeOffen($m, $loeschen);
+        }
+    }
+
     /**
      * Bootstrap any application services.
      */
@@ -42,6 +51,11 @@ class AppServiceProvider extends ServiceProvider
         foreach ([Spende::class, Beitragszahlung::class, Guthaben::class, Bankbuchung::class, OnlineSpende::class, Beitragsrechnung::class, Eingangsrechnung::class] as $modell) {
             $modell::saved(fn ($m) => Verbuchung::vormerke($m));
             $modell::deleted(fn ($m) => Verbuchung::vormerke($m));
+        }
+        // Records entered by hand must not change a closed year or cash period: refuse instead of leaving the books behind.
+        foreach ([Spende::class, Beitragszahlung::class] as $modell) {
+            $modell::saving(fn ($m) => self::pruefeOffen($m, false));
+            $modell::deleting(fn ($m) => self::pruefeOffen($m, true));
         }
         Gate::define('bearbeiten', fn (User $user) => $user->darfBearbeiten());
         Gate::define('verwalten', fn (User $user) => $user->istAdministration());

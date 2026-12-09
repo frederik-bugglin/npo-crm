@@ -61,6 +61,20 @@ final class Referenz
         return ['zweck' => (int) substr($nutzlast, 0, 2), 'kontakt_id' => (int) substr($nutzlast, 2, 8), 'beleg_id' => (int) substr($nutzlast, 10, 8)];
     }
 
+    /** 'QRR' for a QR reference, 'SCOR' for a creditor reference (RF), null if it is neither or its check digit is wrong. */
+    public static function art(string $referenz): ?string
+    {
+        $r = strtoupper(str_replace(' ', '', $referenz));
+        if (preg_match('/^\d{27}$/', $r)) {
+            return self::mod10(substr($r, 0, 26)) === (int) $r[26] ? 'QRR' : null;
+        }
+        if (preg_match('/^RF\d{2}[A-Z0-9]{1,21}$/', $r)) {
+            return Iban::mod97(substr($r, 4).substr($r, 0, 4)) === 1 ? 'SCOR' : null;
+        }
+
+        return null;
+    }
+
     /** Recursive modulo 10 check digit as used by Swiss QR references. */
     public static function mod10(string $ziffern): int
     {

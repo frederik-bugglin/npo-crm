@@ -107,12 +107,29 @@ class Journal
     /** Balance of an account at the end of a year, or up to a date: positive = debit. */
     public function saldo(Konto $konto, Geschaeftsjahr $jahr, ?\DateTimeInterface $bis = null): int
     {
-        $eroeffnung = (int) Eroeffnungssaldo::where('geschaeftsjahr_id', $jahr->id)->where('konto_id', $konto->id)->value('saldo_rappen');
+        $eroeffnung = $this->anfangssaldo($konto, $jahr);
         $bewegung = Buchungszeile::where('konto_id', $konto->id)
             ->whereHas('buchung', fn ($q) => $q->where('geschaeftsjahr_id', $jahr->id)->when($bis, fn ($q) => $q->where('datum', '<=', $bis)))
             ->selectRaw('COALESCE(SUM(soll_rappen), 0) - COALESCE(SUM(haben_rappen), 0) AS s')->value('s');
 
         return $eroeffnung + (int) $bewegung;
+    }
+
+    /**
+     * Opening balance of an account in a year. Closing a year writes it; while the previous year is still open
+     * (usual until the general assembly) an asset or liability carries the previous year's closing balance.
+     */
+    public function anfangssaldo(Konto $konto, Geschaeftsjahr $jahr): int
+    {
+        if ($konto->istErfolgskonto()) {
+            return 0;
+        }
+        $vorjahr = Geschaeftsjahr::where('ende', '<', $jahr->beginn)->orderByDesc('ende')->first();
+        if ($vorjahr && ! $vorjahr->istAbgeschlossen()) {
+            return $this->saldo($konto, $vorjahr);
+        }
+
+        return (int) Eroeffnungssaldo::where('geschaeftsjahr_id', $jahr->id)->where('konto_id', $konto->id)->value('saldo_rappen');
     }
 
     /** @return array<int, int> konto_id => balance at the end of the year */

@@ -13,6 +13,7 @@ use App\Models\Spende;
 use App\Models\User;
 use App\Services\Buchhaltung\Journal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\PdfA;
 use Tests\TestCase;
@@ -112,7 +113,11 @@ class JahresrechnungTest extends TestCase
         $this->assertSame(0, $this->saldo('spenden', 2027));
 
         // The closed year takes no more entries.
-        $this->barspende(500, '2026-07-01');
+        try {
+            $this->barspende(500, '2026-07-01');
+            $this->fail('A cash donation in a closed year must be refused.');
+        } catch (ValidationException) {
+        }
         $this->assertSame(10000, $this->saldo('kasse', 2026));
 
         $this->delete("/buchhaltung/jahre/{$jahr->id}/abschluss")->assertSessionHas('status');

@@ -48,7 +48,7 @@ class ZahlungslaufTest extends TestCase
 
     public function test_released_invoices_go_into_a_valid_payment_file(): void
     {
-        $a = $this->freigegeben(['referenz' => '210000000003139471430009017', 'strasse' => 'Hauptstrasse', 'hausnummer' => '12', 'plz' => '3011', 'ort' => 'Bern', 'land' => 'ch']);
+        $a = $this->freigegeben(['iban' => 'CH44 3199 9123 0008 8901 2', 'referenz' => '210000000003139471430009017', 'strasse' => 'Hauptstrasse', 'hausnummer' => '12', 'plz' => '3011', 'ort' => 'Bern', 'land' => 'ch']);
         $b = $this->freigegeben(['betrag' => '75', 'text' => 'Saalmiete']);
         $this->post('/buchhaltung/rechnungen', [
             'lieferant' => 'Ohne Konto', 'betrag' => '10', 'rechnungsdatum' => '2026-03-05', 'text' => 'Bar', 'konto' => Konto::where('nummer', '6000')->sole()->id,
@@ -88,7 +88,7 @@ class ZahlungslaufTest extends TestCase
         if ($xsd === '' || ! is_file($xsd)) {
             $this->markTestSkipped('SPS_XSD zeigt auf keine Schemadatei.');
         }
-        $this->freigegeben(['referenz' => '210000000003139471430009017', 'strasse' => 'Hauptstrasse', 'hausnummer' => '12a', 'plz' => '3011', 'ort' => 'Bern', 'land' => 'CH']);
+        $this->freigegeben(['iban' => 'CH44 3199 9123 0008 8901 2', 'referenz' => '210000000003139471430009017', 'strasse' => 'Hauptstrasse', 'hausnummer' => '12a', 'plz' => '3011', 'ort' => 'Bern', 'land' => 'CH']);
         $this->freigegeben(['referenz' => 'RF18539007547034', 'lieferant' => 'Imprimerie & Fils <Genève>', 'ort' => 'Genève', 'land' => 'CH']);
         $this->freigegeben(['betrag' => '75', 'text' => 'Saalmiete mit Umlauten äöü und einem sehr langen Text, der über die Grenze von hundertvierzig Zeichen hinausgeht, damit die Kürzung geprüft wird']);
         $this->post('/buchhaltung/rechnungen/zahlen', ['ausfuehrung_am' => '2026-03-12'])->assertSessionHasNoErrors();

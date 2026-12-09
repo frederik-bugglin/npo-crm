@@ -145,7 +145,16 @@ class Berichte
         // Balance sheet.
         $umlauf = $kontoZeilen($konten->where('art', 'aktiv')->filter(fn ($k) => (int) $k->nummer < 1400), 1);
         $anlage = $kontoZeilen($konten->where('art', 'aktiv')->filter(fn ($k) => (int) $k->nummer >= 1400), 1);
-        $fremd = $kontoZeilen($konten->where('art', 'passiv')->where('rolle', '!=', 'kapital'), -1);
+        // Fund accounts (26xx) hold fund capital booked directly, e.g. an opening balance: fund capital, not liabilities.
+        $istFondskonto = fn (Konto $k) => (int) $k->nummer >= 2600 && (int) $k->nummer < 2700;
+        $fremd = $kontoZeilen($konten->where('art', 'passiv')->where('rolle', '!=', 'kapital')->reject($istFondskonto), -1);
+        $fondsKonten = $konten->where('art', 'passiv')->where('rolle', '!=', 'kapital')->filter($istFondskonto)->map(function (Konto $k) use ($salden, $jahr) {
+            $anfang = -$this->journal->anfangssaldo($k, $jahr);
+            $ende = -($salden[$k->id] ?? 0);
+
+            return ['id' => -$k->id, 'name' => "{$k->nummer} {$k->name}", 'anfang' => $anfang, 'zugang' => max(0, $ende - $anfang), 'verwendung' => max(0, $anfang - $ende), 'ende' => $ende];
+        })->filter(fn ($f) => $f['anfang'] !== 0 || $f['ende'] !== 0)->values()->all();
+        $fondsKontenEnde = array_sum(array_column($fondsKonten, 'ende'));
         $summe = fn (array $z) => array_sum(array_column($z, 'betrag'));
         $aktiven = [...$umlauf, $zeile('umlauf', 'Umlaufvermögen', $summe($umlauf), 1), ...$anlage, $zeile('anlage', 'Anlagevermögen', $summe($anlage), 1)];
         $aktiven[] = $zeile('aktiven', 'Total Aktiven', $summe($umlauf) + $summe($anlage), 2);
@@ -157,13 +166,16 @@ class Berichte
         $fondsVeraenderung = $fondsEnde - $fondsAnfang;
         $orgAnfang = $kapital - $fondsAnfang;
         $orgErgebnis = $ergebnis - $fondsVeraenderung;
-        $fondsZeilen = array_map(fn ($f) => $zeile("f{$f['id']}", $f['name'], $f['ende']), $fonds);
+        $fondsZeilen = [
+            ...array_map(fn ($f) => $zeile("f{$f['id']}", $f['name'], $f['ende']), $fonds),
+            ...array_map(fn ($f) => $zeile('k'.(-$f['id']), $f['name'], $f['ende']), $fondsKonten),
+        ];
         $passiven = [
             ...$fremd, $zeile('fremd', 'Fremdkapital', $summe($fremd), 1),
-            ...$fondsZeilen, $zeile('fonds', 'Fondskapital (zweckgebunden)', $fondsEnde, 1),
+            ...$fondsZeilen, $zeile('fonds', 'Fondskapital (zweckgebunden)', $fondsEnde + $fondsKontenEnde, 1),
             $zeile('org-anfang', 'Erarbeitetes freies Kapital', $orgAnfang), $zeile('org-ergebnis', 'Jahresergebnis', $orgErgebnis),
             $zeile('org', 'Organisationskapital', $orgAnfang + $orgErgebnis, 1),
-            $zeile('passiven', 'Total Passiven', $summe($fremd) + $fondsEnde + $orgAnfang + $orgErgebnis, 2),
+            $zeile('passiven', 'Total Passiven', $summe($fremd) + $fondsEnde + $fondsKontenEnde + $orgAnfang + $orgErgebnis, 2),
         ];
 
         // Operating statement: income by kind, expenses by function.
@@ -256,7 +268,7 @@ class Berichte
             'passiven' => $passiven,
             'betrieb' => $betrieb,
             'geldfluss' => $geldfluss,
-            'kapital' => ['fonds' => $fonds, 'organisation' => ['anfang' => $orgAnfang, 'ergebnis' => $orgErgebnis, 'ende' => $orgAnfang + $orgErgebnis]],
+            'kapital' => ['fonds' => [...$fonds, ...$fondsKonten], 'organisation' => ['anfang' => $orgAnfang, 'ergebnis' => $orgErgebnis, 'ende' => $orgAnfang + $orgErgebnis]],
             'ohne_funktion' => $ohneFunktion,
         ];
     }

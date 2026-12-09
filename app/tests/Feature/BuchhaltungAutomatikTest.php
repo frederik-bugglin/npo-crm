@@ -16,6 +16,7 @@ use App\Services\Buchhaltung\Journal;
 use App\Services\OnlineSpenden\OnlineSpenden;
 use App\Services\Zahlungen\Zuordnung;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class BuchhaltungAutomatikTest extends TestCase
@@ -136,7 +137,13 @@ class BuchhaltungAutomatikTest extends TestCase
         $this->assertSame(4000, $this->saldo('kasse'));
 
         Geschaeftsjahr::query()->update(['abgeschlossen_am' => now()]);
-        Spende::where('betrag_rappen', 4000)->first()->update(['betrag_rappen' => 4500]);
-        $this->assertSame(1, Buchung::count());
+        // A closed year refuses the change instead of leaving the books behind.
+        $this->expectException(ValidationException::class);
+        try {
+            Spende::where('betrag_rappen', 4000)->first()->update(['betrag_rappen' => 4500]);
+        } finally {
+            $this->assertSame(1, Buchung::count());
+            $this->assertSame(1, Spende::where('betrag_rappen', 4000)->count());
+        }
     }
 }

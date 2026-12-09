@@ -71,7 +71,7 @@ class KasseController extends Controller
         $jahr = ($request->query('jahr') ? Geschaeftsjahr::find($request->query('jahr')) : null)
             ?? $this->buchhaltung->jahrFuer(today()) ?? Geschaeftsjahr::orderByDesc('beginn')->firstOrFail();
         $konto = $kasse->konto;
-        $bestand = (int) $jahr->eroeffnungssalden()->where('konto_id', $konto->id)->value('saldo_rappen');
+        $bestand = $this->journal->anfangssaldo($konto, $jahr);
         $eroeffnung = $bestand;
 
         $zeilen = Buchungszeile::where('konto_id', $konto->id)
@@ -209,6 +209,25 @@ class KasseController extends Controller
         return back()->with('status', 'Abschluss per '.$a->bis->format('d.m.Y').' aufgehoben.');
     }
 
+    /** @return array{0: int, 1: CarbonImmutable} the lowest balance after a date, given the balance on it, and when */
+    private function tiefsterBestandNach(Konto $konto, CarbonImmutable $datum, int $bestand): array
+    {
+        $tiefst = [$bestand, $datum];
+        $zeilen = Buchungszeile::where('konto_id', $konto->id)
+            ->join('buchungen', 'buchungen.id', '=', 'buchungszeilen.buchung_id')
+            ->where('buchungen.datum', '>', $datum->toDateString())
+            ->orderBy('buchungen.datum')
+            ->get(['buchungszeilen.soll_rappen', 'buchungszeilen.haben_rappen', 'buchungen.datum']);
+        foreach ($zeilen as $z) {
+            $bestand += $z->soll_rappen - $z->haben_rappen;
+            if ($bestand < $tiefst[0]) {
+                $tiefst = [$bestand, CarbonImmutable::parse($z->datum)];
+            }
+        }
+
+        return $tiefst;
+    }
+
     private function bestandAm(Kasse $kasse, \DateTimeInterface $datum): int
     {
         $jahr = $this->buchhaltung->jahrFuer($datum);
@@ -263,11 +282,15 @@ class KasseController extends Controller
         $datum = CarbonImmutable::parse($d['datum']);
         $hinein = in_array($d['art'], ['einnahme', 'bezug'], true);
         if (! $hinein) {
-            // A cash box cannot hand out more than it holds.
+            // A cash box cannot hand out more than it holds, on that day or on any later day already booked.
             $jahr = $this->buchhaltung->jahrFuer($datum);
             $vorhanden = $jahr ? $this->journal->saldo($kassenkonto, $jahr, $datum) : 0;
             if ($rappen > $vorhanden) {
                 throw ValidationException::withMessages(['betrag' => 'In der Kasse sind am '.$datum->format('d.m.Y').' nur CHF '.Betrag::formatiere(max(0, $vorhanden)).'.']);
+            }
+            [$tiefst, $am] = $this->tiefsterBestandNach($kassenkonto, $datum, $vorhanden);
+            if ($rappen > $tiefst) {
+                throw ValidationException::withMessages(['betrag' => 'Damit wäre die Kasse am '.$am->format('d.m.Y').' im Minus: Dort sind nur CHF '.Betrag::formatiere(max(0, $tiefst)).'.']);
             }
         }
 

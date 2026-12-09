@@ -22,6 +22,9 @@ class Beleg extends Model
 
     protected $protokollOhne = ['pfad'];
 
+    /** Adding or removing a receipt changes what a person releases: a release based on the older page must fail. */
+    protected $touches = ['eingangsrechnung'];
+
     /** Allowed types with the extension they are stored under. */
     public const TYPEN = [
         'application/pdf' => 'pdf',
