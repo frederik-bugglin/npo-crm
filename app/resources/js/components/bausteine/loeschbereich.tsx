@@ -39,10 +39,7 @@ export function Loeschbereich({ bezeichnung, art, url, hinweis, anonymisieren = 
             </p>
             <Dialog>
                 <DialogTrigger asChild>
-                    <Button
-                        variant="outline"
-                        className="mt-3 border-red-700 text-red-800 hover:bg-red-50 hover:text-red-900 dark:border-red-400 dark:text-red-300 dark:hover:bg-red-950 dark:hover:text-red-200"
-                    >
+                    <Button variant="outline" className="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive mt-3">
                         {art} {verb}…
                     </Button>
                 </DialogTrigger>

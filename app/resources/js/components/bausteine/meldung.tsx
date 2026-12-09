@@ -7,16 +7,8 @@ export function Meldung() {
 
     return (
         <div role="status" aria-live="polite">
-            {status && (
-                <p className="rounded-md border border-green-700 bg-green-50 px-3 py-2 text-sm text-green-900 dark:border-green-400 dark:bg-green-950 dark:text-green-100">
-                    {status}
-                </p>
-            )}
-            {fehler && (
-                <p className="rounded-md border border-red-700 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-400 dark:bg-red-950 dark:text-red-100">
-                    {fehler}
-                </p>
-            )}
+            {status && <p className="border-erfolg bg-card border-l-2 px-3 py-2 text-sm">{status}</p>}
+            {fehler && <p className="border-destructive bg-card border-l-2 px-3 py-2 text-sm">{fehler}</p>}
         </div>
     );
 }

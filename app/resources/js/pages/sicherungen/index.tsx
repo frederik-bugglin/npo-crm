@@ -102,7 +102,7 @@ export default function Sicherungen({ sicherungen, regelmaessig, behalten }: Pro
                                         {s.anlass} · {s.mitDateien ? 'mit Dateien' : 'nur Datenbank'}
                                         {s.status === 'fertig' ? ` · ${groesse(s.groesse)}` : ` · ${s.statusText}`}
                                     </p>
-                                    {s.meldung && <p className="text-sm text-red-700">{s.meldung}</p>}
+                                    {s.meldung && <p className="text-destructive text-sm">{s.meldung}</p>}
                                 </div>
                                 {s.status === 'fertig' && (
                                     <Button variant="outline" asChild>

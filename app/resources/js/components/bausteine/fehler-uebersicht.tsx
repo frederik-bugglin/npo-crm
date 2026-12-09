@@ -23,7 +23,7 @@ export function FehlerUebersicht({ fehler, texte }: Props) {
             ref={ref}
             tabIndex={-1}
             role="alert"
-            className="rounded-md border border-red-700 bg-red-50 p-3 text-sm text-red-900 focus:outline-2 focus:outline-red-700 dark:border-red-400 dark:bg-red-950 dark:text-red-100"
+            className="border-destructive bg-card focus:outline-ring border-l-2 p-3 text-sm focus:outline-2 focus:outline-offset-2"
         >
             <h2 className="titel-abschnitt">
                 {texte

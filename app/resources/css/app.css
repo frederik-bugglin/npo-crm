@@ -101,6 +101,7 @@
 
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
+    --color-erfolg: var(--erfolg);
 
     --color-border: var(--border);
     --color-input: var(--input);
@@ -161,6 +162,8 @@
     /* Dark enough for small text on white and on its own light tint (WCAG AA). */
     --destructive: hsl(0, 72%, 42%);
     --destructive-foreground: oklch(0.987 0.002 197.1);
+    /* Confirmations only, always with words. Dark enough for small text (AA). */
+    --erfolg: oklch(0.47 0.11 152);
     --border: oklch(0.925 0.005 214.3);
     --input: oklch(0.56 0.021 213.5);
     --ring: oklch(0.45 0.017 213.2);
@@ -199,6 +202,7 @@
     --accent-foreground: oklch(0.987 0.002 197.1);
     --destructive: hsl(0, 84%, 64%);
     --destructive-foreground: oklch(0.148 0.004 228.8);
+    --erfolg: oklch(0.8 0.13 152);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(0.6 0.014 214.4);
     --ring: oklch(0.723 0.014 214.4);

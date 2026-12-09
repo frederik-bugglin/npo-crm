@@ -24,7 +24,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
             <Head title="E-Mail bestätigen" />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">Ein neuer Bestätigungslink ist unterwegs.</div>
+                <div className="text-erfolg mb-4 text-center text-sm font-medium">Ein neuer Bestätigungslink ist unterwegs.</div>
             )}
 
             <form onSubmit={submit} className="space-y-6 text-center">
