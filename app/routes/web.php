@@ -90,6 +90,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('kontakte/{kontakt}/spenden', [SpendeController::class, 'store'])->name('spenden.store');
         Route::put('spenden/{spende}', [SpendeController::class, 'update'])->name('spenden.update');
         Route::delete('spenden/{spende}', [SpendeController::class, 'destroy'])->name('spenden.destroy');
+        Route::put('spenden/{spende}/kostenstelle', [SpendeController::class, 'kostenstelle'])->name('spenden.kostenstelle');
 
         Route::get('zahlungen', [ZahlungController::class, 'index'])->name('zahlungen.index');
         Route::post('zahlungen/import', [ZahlungController::class, 'import'])->name('zahlungen.import');
@@ -192,6 +193,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('buchhaltung/berichte/journal.csv', [BerichtController::class, 'journalCsv'])->name('buchhaltung.berichte.journal');
     Route::get('buchhaltung/belege/{beleg}', [BelegController::class, 'show'])->name('buchhaltung.beleg');
     Route::get('buchhaltung/rechnungen', [EingangsrechnungController::class, 'index'])->name('buchhaltung.rechnungen');
+    Route::get('buchhaltung/spenden', [SpendeController::class, 'index'])->name('buchhaltung.spenden');
     Route::get('buchhaltung/zahlungslaeufe/{zahlungslauf}/datei', [EingangsrechnungController::class, 'datei'])->name('buchhaltung.zahlungslauf.datei');
     Route::middleware('can:bearbeiten')->group(function () {
         Route::post('buchhaltung/einrichten', [BuchhaltungController::class, 'einrichten'])->name('buchhaltung.einrichten');

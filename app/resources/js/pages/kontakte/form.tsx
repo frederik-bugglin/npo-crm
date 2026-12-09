@@ -71,6 +71,7 @@ type Props = {
         beziehungsarten: Record<string, string>;
         kategorien: Record<string, string>;
         zahlungsarten: Record<string, string>;
+        kostenstellen: Record<string, string>;
         haushalte: Record<string, string>;
     };
 };
@@ -87,6 +88,7 @@ type SpendeZeile = {
     manuell: boolean;
     bankbuchung_id: number | null;
     storniert: boolean;
+    kostenstelle: string | null;
 };
 
 export default function KontaktFormular({
@@ -336,6 +338,7 @@ export default function KontaktFormular({
                             beitraege={beitraege}
                             guthaben={guthaben}
                             zahlungsarten={optionen.zahlungsarten}
+                            kostenstellen={optionen.kostenstellen}
                             darfBearbeiten={darfBearbeiten}
                         />
                         <section className="grid gap-2 border-t pt-6" aria-labelledby="dokumente">
@@ -725,6 +728,7 @@ function SpendenBereich({
     beitraege,
     guthaben,
     zahlungsarten,
+    kostenstellen,
     darfBearbeiten,
 }: {
     kontaktId: number;
@@ -732,11 +736,19 @@ function SpendenBereich({
     beitraege: Props['beitraege'];
     guthaben: string;
     zahlungsarten: Record<string, string>;
+    kostenstellen: Record<string, string>;
     darfBearbeiten: boolean;
 }) {
     const [offen, setOffen] = useState(false);
     const heute = new Date().toISOString().slice(0, 10);
-    const { data, setData, post, processing, errors, reset } = useForm({ betrag: '', datum: heute, zahlungsart: 'bar', zweck: '', vermerk: '' });
+    const { data, setData, post, processing, errors, reset } = useForm({
+        betrag: '',
+        datum: heute,
+        zahlungsart: 'bar',
+        zweck: '',
+        kostenstelle: '',
+        vermerk: '',
+    });
     const absenden = (e: FormEvent) => {
         e.preventDefault();
         post(`/kontakte/${kontaktId}/spenden`, {
@@ -792,6 +804,17 @@ function SpendenBereich({
                         fehler={errors.zahlungsart}
                     />
                     <Textfeld id="spende_zweck" label="Zweck (optional)" wert={data.zweck} setze={(w) => setData('zweck', w)} fehler={errors.zweck} />
+                    {Object.keys(kostenstellen).length > 0 && (
+                        <Auswahl
+                            id="spende_kostenstelle"
+                            label="Kostenstelle"
+                            optionen={kostenstellen}
+                            leer="Keine"
+                            wert={data.kostenstelle}
+                            setze={(w) => setData('kostenstelle', w)}
+                            fehler={errors.kostenstelle}
+                        />
+                    )}
                     <Textfeld
                         id="spende_vermerk"
                         label="Vermerk (optional)"
@@ -836,7 +859,7 @@ function SpendenBereich({
                                     {s.storniert && <span className="sr-only"> (rückgebucht)</span>}
                                 </span>
                                 <span className="text-muted-foreground text-sm">
-                                    {[s.art, s.zweck, s.storniert ? 'rückgebucht' : null].filter(Boolean).join(' · ')}
+                                    {[s.art, s.zweck, s.kostenstelle, s.storniert ? 'rückgebucht' : null].filter(Boolean).join(' · ')}
                                 </span>
                             </span>
                             {s.bankbuchung_id ? (

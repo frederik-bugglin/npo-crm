@@ -76,6 +76,8 @@ class Verbuchung
             if ($m->bankbuchung_id && $m->wasChanged('bankbuchung_id')) {
                 $liste[] = $m; // no longer booked on its own
             }
+            // A donation from a provider is booked with the provider's record.
+            $liste[] = $m->online_spende_id ? OnlineSpende::find($m->online_spende_id) : null;
         } elseif ($m instanceof Beitragszahlung) {
             $liste[] = $m->bankbuchung_id ? Bankbuchung::find($m->bankbuchung_id) : $m;
         } elseif ($m instanceof Guthaben) {
@@ -204,7 +206,7 @@ class Verbuchung
 
         $haben = [];
         foreach (Spende::where('bankbuchung_id', $b->id)->whereNull('storniert_am')->get() as $s) {
-            $haben[] = ['konto' => $this->konto('spenden'), 'haben' => $s->betrag_rappen, 'kostenstelle' => $this->kostenstelleFuer($s->zweck, $datum)];
+            $haben[] = ['konto' => $this->konto('spenden'), 'haben' => $s->betrag_rappen, 'kostenstelle' => $this->kostenstelleSpende($s, $datum)];
         }
         $beitraege = (int) Beitragszahlung::where('bankbuchung_id', $b->id)->whereNull('storniert_am')->sum('betrag_rappen');
         if ($beitraege > 0) {
@@ -243,7 +245,7 @@ class Verbuchung
 
         return [$datum, $s->zahlungsart === 'bar' ? 'Barspende' : 'Spende', [
             ['konto' => $geld, 'soll' => $s->betrag_rappen],
-            ['konto' => $this->konto('spenden'), 'haben' => $s->betrag_rappen, 'kostenstelle' => $this->kostenstelleFuer($s->zweck, $datum)],
+            ['konto' => $this->konto('spenden'), 'haben' => $s->betrag_rappen, 'kostenstelle' => $this->kostenstelleSpende($s, $datum)],
         ]];
     }
 
@@ -319,7 +321,7 @@ class Verbuchung
             $zeilen[] = ['konto' => $this->konto('gebuehren'), 'soll' => $gebuehr];
         }
         $zeilen[] = $istSpende
-            ? ['konto' => $this->konto('spenden'), 'haben' => $o->betrag_rappen, 'kostenstelle' => $this->kostenstelleFuer($o->zweck, $datum)]
+            ? ['konto' => $this->konto('spenden'), 'haben' => $o->betrag_rappen, 'kostenstelle' => $this->kostenstelleSpende(Spende::where('online_spende_id', $o->id)->first(), $datum, $o->zweck)]
             : ['konto' => $this->konto('ungeklaert'), 'haben' => $o->betrag_rappen];
 
         return [$datum, 'Online-Spende '.(OnlineSpende::ANBIETER[$o->anbieter] ?? $o->anbieter).($istSpende ? '' : ', Zuordnung offen'), $zeilen];
@@ -341,17 +343,20 @@ class Verbuchung
         return $this->konten[$rolle] ?? throw new BuchungAbgelehnt("Im Kontenplan fehlt das Konto für «{$rolle}».");
     }
 
+    /** The cost centre assigned to the donation, otherwise the one its purpose names. */
+    private function kostenstelleSpende(?Spende $s, \DateTimeInterface $datum, ?string $zweck = null): ?Kostenstelle
+    {
+        if ($s?->kostenstelle_id) {
+            return Kostenstelle::find($s->kostenstelle_id);
+        }
+
+        return $this->kostenstelleFuer($zweck ?? $s?->zweck, $datum);
+    }
+
     /** A purpose that names a cost centre (by name or number) books on it, if it is valid on that date. */
     private function kostenstelleFuer(?string $zweck, \DateTimeInterface $datum): ?Kostenstelle
     {
-        $zweck = mb_strtolower(trim((string) $zweck));
-        if ($zweck === '') {
-            return null;
-        }
-        $this->kostenstellen ??= Kostenstelle::all();
-        $k = $this->kostenstellen->first(fn (Kostenstelle $k) => mb_strtolower($k->name) === $zweck || ($k->nummer && mb_strtolower($k->nummer) === $zweck));
-
-        return $k && $k->gilt($datum) ? $k : null;
+        return Kostenstelle::ausZweck($zweck, $datum, $this->kostenstellen ??= Kostenstelle::all());
     }
 
     /** For the nightly run: every organisation with books. */

@@ -47,8 +47,8 @@ export default function Buchhaltung({
                 <Meldung />
                 {auth.revisionBis && (
                     <p className="max-w-prose text-sm">
-                        Lesezugang für die Revision bis {auth.revisionBis}. Du siehst alle Buchungen, Konten und Berichte und kannst sie als PDF oder
-                        CSV herunterladen; ändern lässt sich nichts.
+                        Lesezugang für die Revision bis {auth.revisionBis}. Du siehst alle Buchungen, Konten, Spenden und Berichte und kannst sie als
+                        PDF oder CSV herunterladen; ändern lässt sich nichts.
                     </p>
                 )}
                 <ul className="grid gap-2">
@@ -59,6 +59,11 @@ export default function Buchhaltung({
                     />
                     <Eintrag href="/buchhaltung/berichte" titel="Jahresrechnung" text="Bilanz, Erfolgsrechnung, Fonds, Abschluss und Export." />
                     <Eintrag href="/buchhaltung/rechnungen" titel="Rechnungen" text="Rechnungen und Spesen zum Bezahlen, mit Beleg und Fälligkeit." />
+                    <Eintrag
+                        href="/buchhaltung/spenden"
+                        titel="Spenden"
+                        text="Alle Spenden eines Jahres mit Summe, nach Kostenstelle und Zahlungsart."
+                    />
                     {darf && (
                         <Eintrag
                             href="/buchhaltung/spesen"

@@ -9,6 +9,7 @@ use App\Models\Beziehungsart;
 use App\Models\Haushalt;
 use App\Models\Kategorie;
 use App\Models\Kontakt;
+use App\Models\Kostenstelle;
 use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
 use App\Models\Organisation;
@@ -219,7 +220,7 @@ class KontaktController extends Controller
                 ...$kontakt->beziehungen->map(fn ($b) => ['id' => $b->id, 'art' => $arten[$b->art] ?? $b->art, 'kontakt_id' => $b->bezogener_kontakt_id, 'name' => $b->bezogenerKontakt?->anzeigename(), 'richtung' => 'von']),
                 ...$kontakt->beziehungenZuMir->map(fn ($b) => ['id' => $b->id, 'art' => $arten[$b->art] ?? $b->art, 'kontakt_id' => $b->kontakt_id, 'name' => $b->kontakt?->anzeigename(), 'richtung' => 'zu']),
             ],
-            'spenden' => $kontakt->exists ? $kontakt->spenden()->orderByDesc('datum')->orderByDesc('id')->limit(100)->get()->map(fn (Spende $sp) => [
+            'spenden' => $kontakt->exists ? $kontakt->spenden()->with('kostenstelle')->orderByDesc('datum')->orderByDesc('id')->limit(100)->get()->map(fn (Spende $sp) => [
                 'id' => $sp->id,
                 'datum' => $sp->datum->format('Y-m-d'),
                 'betrag' => Betrag::formatiere($sp->betrag_rappen),
@@ -229,6 +230,7 @@ class KontaktController extends Controller
                 'manuell' => $sp->herkunft !== 'bank',
                 'bankbuchung_id' => $sp->bankbuchung_id,
                 'storniert' => $sp->storniert_am !== null,
+                'kostenstelle' => $sp->kostenstelle?->bezeichnung(),
             ]) : [],
             'beitraege' => $kontakt->exists ? $kontakt->beitragsrechnungen()->orderByDesc('jahr')->limit(20)->get()->map(fn (Beitragsrechnung $r) => [
                 'id' => $r->id,
@@ -254,6 +256,8 @@ class KontaktController extends Controller
                 'beziehungsarten' => $arten,
                 'kategorien' => Kategorie::optionen(),
                 'zahlungsarten' => collect(Spende::ZAHLUNGSARTEN)->except('bank')->all(),
+                'kostenstellen' => Kostenstelle::where('aktiv', true)->orderBy('nummer')->orderBy('name')->get()
+                    ->mapWithKeys(fn (Kostenstelle $k) => [(string) $k->id => $k->bezeichnung()])->all(),
                 'haushalte' => Haushalt::orderBy('name')->pluck('name', 'id'),
             ],
         ]);

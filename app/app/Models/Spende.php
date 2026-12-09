@@ -22,7 +22,7 @@ class Spende extends Model
 
     public const DANK = ['vorgeschlagen' => 'Dank offen', 'verschickt' => 'Verdankt', 'persoenlich' => 'Persönlich verdankt', 'nicht_noetig' => 'Kein Dank nötig'];
 
-    protected $fillable = ['kontakt_id', 'betrag_rappen', 'datum', 'zahlungsart', 'zweck', 'vermerk', 'herkunft', 'bankbuchung_id', 'online_spende_id', 'transaktions_id', 'dank_status', 'verdankung_id', 'storniert_am'];
+    protected $fillable = ['kontakt_id', 'betrag_rappen', 'datum', 'zahlungsart', 'zweck', 'vermerk', 'herkunft', 'bankbuchung_id', 'online_spende_id', 'transaktions_id', 'dank_status', 'verdankung_id', 'storniert_am', 'kostenstelle_id'];
 
     protected function casts(): array
     {
@@ -48,6 +48,11 @@ class Spende extends Model
     public function verdankung(): BelongsTo
     {
         return $this->belongsTo(Verdankung::class);
+    }
+
+    public function kostenstelle(): BelongsTo
+    {
+        return $this->belongsTo(Kostenstelle::class);
     }
 
     public function bankbuchung(): BelongsTo

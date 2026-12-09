@@ -20,7 +20,7 @@ export type Spalte<T> = {
     titel: string;
     inhalt: (eintrag: T) => ReactNode;
     // Sortable columns get a clickable header and appear in the mobile sort select.
-    sortierung?: 'text' | 'datum';
+    sortierung?: 'text' | 'datum' | 'zahl';
     // Where the value appears on the card: as card title, as badge next to it, as a labelled detail,
     // full width at the bottom, or not at all.
     karte?: 'titel' | 'marke' | 'detail' | 'unten' | 'aus';
@@ -70,8 +70,9 @@ function seitenText(label: string) {
     return label;
 }
 
-function richtungText(sortierung: 'text' | 'datum', dir: 'asc' | 'desc') {
+function richtungText(sortierung: 'text' | 'datum' | 'zahl', dir: 'asc' | 'desc') {
     if (sortierung === 'datum') return dir === 'asc' ? 'älteste zuerst' : 'neueste zuerst';
+    if (sortierung === 'zahl') return dir === 'asc' ? 'kleinste zuerst' : 'grösste zuerst';
     return dir === 'asc' ? 'A–Z' : 'Z–A';
 }
 
