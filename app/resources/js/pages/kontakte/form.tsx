@@ -5,6 +5,7 @@ import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Loeschbereich } from '@/components/bausteine/loeschbereich';
 import { Meldung } from '@/components/bausteine/meldung';
 import { PlzOrt } from '@/components/bausteine/plz-ort';
+import { Statusfigur } from '@/components/bausteine/statusfigur';
 import { VerlaufBereich, type VerlaufEintrag } from '@/components/kontakt/verlauf';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -117,7 +118,7 @@ export default function KontaktFormular({
     const darf = usePage<SharedData>().props.auth.darf;
     const darfBearbeiten = Boolean(darf?.bearbeiten);
 
-    const { data, setData, post, put, processing, errors } = useForm<KontaktDaten>({
+    const { data, setData, post, put, processing, errors, isDirty, setDefaults, recentlySuccessful } = useForm<KontaktDaten>({
         typ: text(kontakt.typ) || 'person',
         anrede: text(kontakt.anrede),
         titel: text(kontakt.titel),
@@ -155,7 +156,8 @@ export default function KontaktFormular({
     const absenden = (event: FormEvent) => {
         event.preventDefault();
         if (neu) post('/kontakte');
-        else put(`/kontakte/${kontakt.id}`, { preserveScroll: true });
+        // After saving, the saved values become the new baseline: Speichern stays off until the next change.
+        else put(`/kontakte/${kontakt.id}`, { preserveScroll: true, onSuccess: () => setDefaults() });
     };
 
     const feld = (name: keyof KontaktDaten) => ({
@@ -337,13 +339,20 @@ export default function KontaktFormular({
 
                     <div className="flex flex-wrap gap-2">
                         {darfBearbeiten && (
-                            <Button type="submit" disabled={processing}>
+                            <Button type="submit" disabled={processing || (!neu && !isDirty)}>
                                 {neu ? 'Erfassen' : 'Speichern'}
                             </Button>
                         )}
                         <Button asChild variant="outline">
-                            <Link href="/kontakte">{darfBearbeiten ? 'Abbrechen' : 'Zurück zur Liste'}</Link>
+                            <Link href="/kontakte">{darfBearbeiten && isDirty ? 'Abbrechen' : 'Zur Liste'}</Link>
                         </Button>
+                        {/* Beside the button, where the eye is after saving; the message at the top announces it. */}
+                        {!neu && recentlySuccessful && !isDirty && (
+                            <span className="inline-flex items-center gap-2 text-sm font-bold">
+                                <Statusfigur figur="voll" />
+                                Gespeichert
+                            </span>
+                        )}
                     </div>
                 </form>
 

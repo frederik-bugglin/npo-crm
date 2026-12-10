@@ -53,7 +53,8 @@ class EingangsrechnungController extends Controller
                 'betrag' => Betrag::formatiere($r->betrag_rappen),
                 'fremd' => $r->istFremdwaehrung() ? $r->zahlwaehrung().' '.Betrag::formatiere($r->zahlbetragRappen()) : null,
                 'faellig' => $r->faellig_am->format('d.m.Y'),
-                'status' => Eingangsrechnung::STATUS[$r->status],
+                'status' => $r->status,
+                'statusText' => Eingangsrechnung::STATUS[$r->status],
                 'ueberfaellig' => $r->istUeberfaellig(),
             ]),
             'zahlbar' => [

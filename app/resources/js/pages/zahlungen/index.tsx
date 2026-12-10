@@ -1,6 +1,7 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Dateifeld } from '@/components/bausteine/felder';
+import { figurFuerZahlung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { datum, waehrung } from '@/lib/format';
@@ -85,13 +86,14 @@ export default function Zahlungen({ buchungen, filter, optionen, anzahlPruefen }
                             href={`/zahlungen?status=${schluessel}`}
                             aria-current={filter.status === schluessel ? 'page' : undefined}
                             className={cn(
-                                'rounded-none border px-3 py-1 text-sm',
+                                'inline-flex items-center gap-2 rounded-none border px-3 py-1 text-sm',
                                 filter.status === schluessel ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted',
                             )}
                         >
+                            <Statusfigur figur={figurFuerZahlung(schluessel)} />
                             {text}
                             {schluessel === 'vorgeschlagen' && anzahlPruefen > 0 && (
-                                <span className="ml-1 font-semibold tabular-nums">{anzahlPruefen}</span>
+                                <span className="font-semibold tabular-nums">{anzahlPruefen}</span>
                             )}
                         </Link>
                     ))}

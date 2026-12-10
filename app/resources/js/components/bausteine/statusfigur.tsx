@@ -21,3 +21,30 @@ const beitragsfiguren: Record<string, Figur> = { bezahlt: 'voll', teilweise: 'ha
 export function figurFuerBeitrag(status: string): Figur {
     return beitragsfiguren[status] ?? 'leer';
 }
+
+// Incoming invoices: to check and open are empty, released and in a payment run half, paid full, cancelled struck.
+const rechnungsfiguren: Record<string, Figur> = {
+    eingereicht: 'leer',
+    offen: 'leer',
+    freigegeben: 'halb',
+    in_zahlung: 'halb',
+    bezahlt: 'voll',
+    storniert: 'gestrichen',
+};
+
+export function figurFuerRechnung(status: string): Figur {
+    return rechnungsfiguren[status] ?? 'leer';
+}
+
+// Bank entries: to check is empty, matched or confirmed full, debits full (nothing left to do), no match struck.
+const zahlungsfiguren: Record<string, Figur> = {
+    vorgeschlagen: 'leer',
+    automatisch: 'voll',
+    bestaetigt: 'voll',
+    belastung: 'voll',
+    ignoriert: 'gestrichen',
+};
+
+export function figurFuerZahlung(status: string): Figur {
+    return zahlungsfiguren[status] ?? 'leer';
+}
