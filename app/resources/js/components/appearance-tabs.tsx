@@ -13,7 +13,7 @@ export default function AppearanceToggleTab({ className = '', ...props }: HTMLAt
     ];
 
     return (
-        <div role="group" aria-label="Darstellung" className={cn('inline-flex gap-1 border p-1', className)} {...props}>
+        <div role="group" aria-label="Darstellung" className={cn('inline-flex flex-wrap gap-1 border p-1', className)} {...props}>
             {tabs.map(({ value, icon: Icon, label }) => (
                 <button
                     key={value}
@@ -25,7 +25,7 @@ export default function AppearanceToggleTab({ className = '', ...props }: HTMLAt
                         appearance === value ? 'bg-foreground text-background' : 'text-foreground hover:bg-muted',
                     )}
                 >
-                    <Icon className="-ml-1 h-4 w-4" />
+                    <Icon aria-hidden className="-ml-1 h-4 w-4" />
                     <span className="ml-1.5 text-sm">{label}</span>
                 </button>
             ))}

@@ -6,14 +6,24 @@ interface AppShellProps {
     variant?: 'header' | 'sidebar';
 }
 
+// Storage can be blocked (private mode, strict settings); the sidebar then starts open and forgets its state.
+const sidebarGespeichert = () => {
+    try {
+        return localStorage.getItem('sidebar') !== 'false';
+    } catch {
+        return true;
+    }
+};
+
 export function AppShell({ children, variant = 'header' }: AppShellProps) {
-    const [isOpen, setIsOpen] = useState(() => (typeof window !== 'undefined' ? localStorage.getItem('sidebar') !== 'false' : true));
+    const [isOpen, setIsOpen] = useState(sidebarGespeichert);
 
     const handleSidebarChange = (open: boolean) => {
         setIsOpen(open);
-
-        if (typeof window !== 'undefined') {
+        try {
             localStorage.setItem('sidebar', String(open));
+        } catch {
+            // Not persisted.
         }
     };
 
