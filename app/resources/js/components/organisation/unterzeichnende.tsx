@@ -162,7 +162,7 @@ export function Unterzeichnende({ personen }: { personen: Person[] }) {
                                         {p.bild ? (
                                             <img src={p.bild} alt="" className="max-h-10 max-w-16 object-contain sm:max-h-12 sm:max-w-24" />
                                         ) : (
-                                            <span className="text-xs text-[oklch(0.5_0.021_213.5)]">ohne Bild</span>
+                                            <span className="text-muted-foreground text-xs">ohne Bild</span>
                                         )}
                                     </span>
                                 </button>

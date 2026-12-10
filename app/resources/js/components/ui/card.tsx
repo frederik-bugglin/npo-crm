@@ -13,7 +13,7 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
 CardHeader.displayName = 'CardHeader';
 
 const CardTitle = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('text-lg font-semibold uppercase tracking-wider', className)} {...props} />
+    <div ref={ref} className={cn('titel-abschnitt', className)} {...props} />
 ));
 CardTitle.displayName = 'CardTitle';
 

@@ -1,6 +1,7 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
+import { figurFuerBeitrag, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { datum, kassenAuswahl, waehrung } from '@/lib/format';
@@ -58,7 +59,8 @@ export default function Rechnung({ rechnung: r, heute, kassen }: Props) {
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-1">
                     <h1 className="titel-seite">{titel}</h1>
-                    <p className="text-muted-foreground text-sm">
+                    <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                        <Statusfigur figur={figurFuerBeitrag(r.status)} className="text-foreground" />
                         {r.status_text}
                         {r.mahnstufe > 0 && r.gemahnt_am ? ` · ${r.mahnstufe}. Erinnerung vom ${datum(r.gemahnt_am)}` : ''}
                     </p>

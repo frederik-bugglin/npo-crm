@@ -8,9 +8,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Type roles: one family, three heading steps. Sections speak in tracked capitals, like the Sera style. */
-/* Sera field: no box, one line underneath. The line is dark enough to read as a field (3:1);
-   focus doubles it in the ink colour. */
+/* Type roles (Reihe): one family, Mona Sans, whose width axis carries the hierarchy:
+   wide and black for titles, normal for text, narrow for labels and large figures. */
+/* Field: no box, one line underneath. The line is dark enough to read as a field (3:1);
+   focus doubles it to 4px in the ink colour, drawn as a shadow so the text does not move. */
 @utility feld {
     display: block;
     width: 100%;
@@ -18,7 +19,7 @@
     height: 2.5rem;
     padding: 0.25rem 0;
     border: 0;
-    border-bottom: 1px solid var(--input);
+    border-bottom: 2px solid var(--input);
     border-radius: 0;
     background-color: transparent;
     color: var(--foreground);
@@ -32,19 +33,9 @@
         border-color 150ms,
         background-color 150ms,
         box-shadow 150ms;
-    /*
-     * The active field lifts onto the card white. Shadows widen white and line by 0.5rem on each
-     * side without moving the text; the line is drawn by shadows only, so its ends line up.
-     */
     &:focus-visible {
-        border-bottom-color: var(--card);
-        background-color: var(--card);
-        box-shadow:
-            -0.5rem 0 0 0 var(--card),
-            0.5rem 0 0 0 var(--card),
-            0 2px 0 0 var(--foreground),
-            -0.5rem 2px 0 0 var(--foreground),
-            0.5rem 2px 0 0 var(--foreground);
+        border-bottom-color: var(--foreground);
+        box-shadow: 0 2px 0 0 var(--foreground);
     }
     &[aria-invalid='true'] {
         border-bottom-color: var(--destructive);
@@ -54,27 +45,39 @@
 /* Titles grow fluidly from a 320px to a 1440px window (Utopia method); the preset sizes are the floor.
    Body text, fields and tables stay fixed so data keeps its density and iOS does not zoom into fields. */
 @utility titel-seite {
-    font-size: clamp(1.5rem, 1.3571rem + 0.7143vw, 2rem); /* 24 → 32 */
-    line-height: 1.2;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-size: clamp(1.75rem, 1.4643rem + 1.4286vw, 2.75rem); /* 28 → 44 */
+    line-height: 1.05;
+    font-weight: 900;
+    font-stretch: 125%;
+    letter-spacing: -0.03em;
     text-wrap: balance;
 }
 
 @utility titel-abschnitt {
-    font-size: clamp(1rem, 0.9643rem + 0.1786vw, 1.125rem); /* 16 → 18 */
-    line-height: 1.3;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: clamp(1.125rem, 1.0179rem + 0.5357vw, 1.5rem); /* 18 → 24 */
+    line-height: 1.15;
+    font-weight: 900;
+    font-stretch: 125%;
+    letter-spacing: -0.01em;
     text-wrap: balance;
 }
 
 @utility titel-gruppe {
-    font-size: 1rem;
-    line-height: 1.3;
-    font-weight: 600;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-weight: 900;
+    font-stretch: 125%;
     text-wrap: balance;
+}
+
+/* Labels, column heads and badges: small capitals on the narrow width. */
+@utility beschriftung {
+    font-size: 0.875rem;
+    line-height: 1.3;
+    font-weight: 700;
+    font-stretch: 85%;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
 }
 
 /*
@@ -108,7 +111,7 @@
 
 @theme {
     --font-sans:
-        'Figtree Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     /*
      * Fluid layout spacing (Utopia method): linear from a 320px to a 1440px window, clamped at both ends.
@@ -194,82 +197,83 @@
 
 :root {
     color-scheme: light;
-    /* Mist: cool blue-grey neutrals. Input and ring darker than the preset so field lines and focus reach 3:1.
-       The page is light grey; cards, lists and popovers stay white on it. */
-    --background: oklch(0.975 0.002 197.1);
-    --foreground: oklch(0.148 0.004 228.8);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.148 0.004 228.8);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.148 0.004 228.8);
-    --primary: oklch(0.218 0.008 223.9);
-    --primary-foreground: oklch(0.987 0.002 197.1);
-    --secondary: oklch(0.963 0.002 197.1);
-    --secondary-foreground: oklch(0.218 0.008 223.9);
-    --muted: oklch(0.963 0.002 197.1);
-    --muted-foreground: oklch(0.5 0.021 213.5);
-    --accent: oklch(0.963 0.002 197.1);
-    --accent-foreground: oklch(0.218 0.008 223.9);
-    /* Dark enough for small text on white and on its own light tint (WCAG AA). */
-    --destructive: hsl(0, 72%, 42%);
-    --destructive-foreground: oklch(0.987 0.002 197.1);
-    /* Confirmations only, always with words. Dark enough for small text (AA). */
-    --erfolg: oklch(0.47 0.11 152);
-    --border: oklch(0.925 0.005 214.3);
-    --input: oklch(0.56 0.021 213.5);
-    --ring: oklch(0.45 0.017 213.2);
-    --chart-1: oklch(0.872 0.007 219.6);
-    --chart-2: oklch(0.56 0.021 213.5);
-    --chart-3: oklch(0.45 0.017 213.2);
-    --chart-4: oklch(0.378 0.015 216);
-    --chart-5: oklch(0.275 0.011 216.9);
+    /* Reihe: eight greys in one series, no brand hue. Text greys hold 4.5:1 on white and on the fill,
+       field lines and focus at least 3:1. The one colour is red, for errors only, always with words. */
+    --background: #ffffff;
+    --foreground: #0e0e0e;
+    --card: #ffffff;
+    --card-foreground: #0e0e0e;
+    --popover: #ffffff;
+    --popover-foreground: #0e0e0e;
+    --primary: #0e0e0e;
+    --primary-foreground: #ffffff;
+    --secondary: #f0f0f0;
+    --secondary-foreground: #0e0e0e;
+    --muted: #f0f0f0;
+    --muted-foreground: #474747;
+    --accent: #f0f0f0;
+    --accent-foreground: #0e0e0e;
+    --destructive: #b42318;
+    --destructive-foreground: #ffffff;
+    /* Confirmations speak in ink, beside a full square and words. */
+    --erfolg: #0e0e0e;
+    --border: #d6d6d6;
+    --input: #636363;
+    --ring: #0e0e0e;
+    /* The series for charts, light to dark. */
+    --chart-1: #d6d6d6;
+    --chart-2: #b3b3b3;
+    --chart-3: #8a8a8a;
+    --chart-4: #474747;
+    --chart-5: #0e0e0e;
     --radius: 0px;
-    --sidebar-background: oklch(0.987 0.002 197.1);
-    --sidebar-foreground: oklch(0.148 0.004 228.8);
-    --sidebar-primary: oklch(0.218 0.008 223.9);
-    --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-accent: oklch(0.963 0.002 197.1);
-    --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
-    --sidebar-border: oklch(0.925 0.005 214.3);
-    --sidebar-ring: oklch(0.45 0.017 213.2);
+    /* The sidebar stays black in both appearances. */
+    --sidebar-background: #0e0e0e;
+    --sidebar-foreground: #c4c4c4;
+    --sidebar-primary: #ffffff;
+    --sidebar-primary-foreground: #0e0e0e;
+    --sidebar-accent: #2b2b2b;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #2b2b2b;
+    --sidebar-ring: #ffffff;
 }
 
-/* Dark appearance is the same field inverted. */
+/* Dark appearance: the series turned round. The red lightens to keep 4.5:1. */
 .dark {
     color-scheme: dark;
-    --background: oklch(0.148 0.004 228.8);
-    --foreground: oklch(0.987 0.002 197.1);
-    --card: oklch(0.218 0.008 223.9);
-    --card-foreground: oklch(0.987 0.002 197.1);
-    --popover: oklch(0.218 0.008 223.9);
-    --popover-foreground: oklch(0.987 0.002 197.1);
-    --primary: oklch(0.925 0.005 214.3);
-    --primary-foreground: oklch(0.218 0.008 223.9);
-    --secondary: oklch(0.275 0.011 216.9);
-    --secondary-foreground: oklch(0.987 0.002 197.1);
-    --muted: oklch(0.275 0.011 216.9);
-    --muted-foreground: oklch(0.723 0.014 214.4);
-    --accent: oklch(0.275 0.011 216.9);
-    --accent-foreground: oklch(0.987 0.002 197.1);
-    --destructive: hsl(0, 84%, 64%);
-    --destructive-foreground: oklch(0.148 0.004 228.8);
-    --erfolg: oklch(0.8 0.13 152);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(0.6 0.014 214.4);
-    --ring: oklch(0.723 0.014 214.4);
-    --chart-1: oklch(0.872 0.007 219.6);
-    --chart-2: oklch(0.56 0.021 213.5);
-    --chart-3: oklch(0.45 0.017 213.2);
-    --chart-4: oklch(0.378 0.015 216);
-    --chart-5: oklch(0.275 0.011 216.9);
-    --sidebar-background: oklch(0.218 0.008 223.9);
-    --sidebar-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-primary: oklch(0.925 0.005 214.3);
-    --sidebar-primary-foreground: oklch(0.218 0.008 223.9);
-    --sidebar-accent: oklch(0.275 0.011 216.9);
-    --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.723 0.014 214.4);
+    --background: #141414;
+    --foreground: #f2f2f2;
+    --card: #1c1c1c;
+    --card-foreground: #f2f2f2;
+    --popover: #1c1c1c;
+    --popover-foreground: #f2f2f2;
+    --primary: #f2f2f2;
+    --primary-foreground: #0e0e0e;
+    --secondary: #232323;
+    --secondary-foreground: #f2f2f2;
+    --muted: #232323;
+    --muted-foreground: #b3b3b3;
+    --accent: #232323;
+    --accent-foreground: #f2f2f2;
+    --destructive: #ff7a6e;
+    --destructive-foreground: #0e0e0e;
+    --erfolg: #f2f2f2;
+    --border: #333333;
+    --input: #8a8a8a;
+    --ring: #f2f2f2;
+    --chart-1: #2b2b2b;
+    --chart-2: #474747;
+    --chart-3: #636363;
+    --chart-4: #b3b3b3;
+    --chart-5: #f2f2f2;
+    --sidebar-background: #000000;
+    --sidebar-foreground: #a8a8a8;
+    --sidebar-primary: #f2f2f2;
+    --sidebar-primary-foreground: #0e0e0e;
+    --sidebar-accent: #262626;
+    --sidebar-accent-foreground: #f2f2f2;
+    --sidebar-border: #262626;
+    --sidebar-ring: #f2f2f2;
 }
 
 @layer base {
@@ -298,12 +302,14 @@
         font-variant-numeric: tabular-nums;
     }
 
-    /* Underlines follow the typeface instead of the browser default. Plain selectors: preflight resets these with shorthands. */
+    /* Thin underlines with room below the letters: the typeface's own underline is too heavy next to
+       black titles. Plain selectors: preflight resets these with shorthands. */
     a,
     button,
     u,
     abbr {
-        text-decoration-thickness: from-font;
+        text-decoration-thickness: max(1px, 0.07em);
+        text-underline-offset: 0.2em;
     }
 
     ::placeholder {
@@ -338,7 +344,7 @@
         -webkit-appearance: none;
         appearance: none;
         padding-right: 1.5rem;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%237b868c' d='M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32Z'/%3E%3C/svg%3E");
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%23636363' d='M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32Z'/%3E%3C/svg%3E");
         background-repeat: no-repeat;
         background-position: right 0.125rem center;
         background-size: 0.875rem;
@@ -358,7 +364,7 @@
         width: 1rem;
         height: 1rem;
         margin: 0;
-        border: 1px solid var(--input);
+        border: 2px solid var(--input);
         background: transparent;
         flex-shrink: 0;
     }
@@ -391,7 +397,7 @@
     }
     input[type='checkbox']:focus-visible,
     input[type='radio']:focus-visible {
-        outline: 2px solid var(--ring);
+        outline: 3px solid var(--ring);
         outline-offset: 2px;
     }
     input[type='checkbox']:disabled,
