@@ -67,7 +67,8 @@ class VersandController extends Controller
                 'dank_offen' => app(Verdankungen::class)->offeneSpenden()->count(),
             ],
             // Printing goes in batches; each batch PDF holds exactly the letters it later marks as printed.
-            'druck_stapel' => PdfTeile::stapel($this->druckReihenfolge()->pluck('id')),
+            // A household's envelope never splits across two batches.
+            'druck_stapel' => PdfTeile::stapel(Versand::couverts($this->druckReihenfolge())->map(fn (Collection $c) => $c->pluck('id')->all())),
             'limit' => $o->mail_limit_stunde,
             'kontingent' => $this->versand->kontingent($o),
             // Without a recent cron run, mails only go out through the button.
@@ -137,10 +138,12 @@ class VersandController extends Controller
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="briefe-'.today()->format('Y-m-d').'.pdf"']);
     }
 
-    /** @return Collection<int, Sendung> letters waiting for print, by name as they go into the envelope */
+    /** @return Collection<int, Sendung> letters waiting for print, by name, letters for one envelope next to each other */
     private function druckReihenfolge(): Collection
     {
-        return Sendung::postOffen()->with(['kontakt', 'bezug'])->orderBy('id')->get()->sortBy(fn ($s) => $s->kontakt->listenname())->values();
+        $nachName = Sendung::postOffen()->with(['kontakt', 'bezug'])->orderBy('id')->get()->sortBy(fn ($s) => $s->kontakt->listenname())->values();
+
+        return Versand::couverts($nachName)->flatten(1)->values();
     }
 
     public function gedruckt(Request $request): RedirectResponse

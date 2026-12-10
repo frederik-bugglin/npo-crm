@@ -1,4 +1,4 @@
-{{-- Table of donations; shared by receipts and thank-you letters. Expects $positionen, $total, $totalText, $sprache. --}}
+{{-- Table of donations; shared by receipts and thank-you letters. Expects $positionen (optional key person), $total, $totalText, $sprache. --}}
 @php
     $sprache ??= 'de';
     // Positions are stored in German; their kind and the fee year are shown in the recipient's language.
@@ -13,7 +13,7 @@
         @foreach ($positionen as $p)
             <tr>
                 <td>{{ \Illuminate\Support\Carbon::parse($p['datum'])->format('d.m.Y') }}</td>
-                <td>{{ $art($p['art']) }}{{ filled($p['zweck'] ?? null) && $p['art'] === 'Spende' ? ', '.$zweck($p['zweck']) : '' }}</td>
+                <td>{{ $art($p['art']) }}{{ filled($p['zweck'] ?? null) && $p['art'] === 'Spende' ? ', '.$zweck($p['zweck']) : '' }}{{ filled($p['person'] ?? null) ? ' ('.$p['person'].')' : '' }}</td>
                 <td class="betrag">{{ \App\Support\Betrag::formatiere($p['betrag_rappen']) }}</td>
             </tr>
         @endforeach

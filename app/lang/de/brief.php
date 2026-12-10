@@ -22,6 +22,12 @@ return [
         'du' => ['eine' => 'deine Spende von :betrag vom :datum', 'mehrere' => 'deine :anzahl Spenden von insgesamt :betrag'],
         'sie' => ['eine' => 'Ihre Spende von :betrag vom :datum', 'mehrere' => 'Ihre :anzahl Spenden von insgesamt :betrag'],
     ],
+    // Thank-you letter to several people of one household.
+    'spenden_text_haushalt' => [
+        'du' => ['eine' => 'eure Spende von :betrag vom :datum', 'mehrere' => 'eure :anzahl Spenden von insgesamt :betrag'],
+        'sie' => ['eine' => 'Ihre Spende von :betrag vom :datum', 'mehrere' => 'Ihre :anzahl Spenden von insgesamt :betrag'],
+    ],
+    'und' => 'und',
     'datum' => 'Datum',
     'zuwendung' => 'Zuwendung',
     'total' => 'Total',

@@ -21,6 +21,11 @@ return [
         'du' => ['eine' => 'ton don de :betrag du :datum', 'mehrere' => 'tes :anzahl dons d’un total de :betrag'],
         'sie' => ['eine' => 'votre don de :betrag du :datum', 'mehrere' => 'vos :anzahl dons d’un total de :betrag'],
     ],
+    'spenden_text_haushalt' => [
+        'du' => ['eine' => 'votre don de :betrag du :datum', 'mehrere' => 'vos :anzahl dons d’un total de :betrag'],
+        'sie' => ['eine' => 'votre don de :betrag du :datum', 'mehrere' => 'vos :anzahl dons d’un total de :betrag'],
+    ],
+    'und' => 'et',
     'datum' => 'Date',
     'zuwendung' => 'Libéralité',
     'total' => 'Total',

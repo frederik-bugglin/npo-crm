@@ -28,6 +28,11 @@ return [
             'text' => "{anrede_du}\n\nMerci de tout cœur pour {spenden_text}. Ton soutien nous aide beaucoup.\n\n{zuwendungen}\n\nAmicalement",
             'mail_zusatz' => '',
         ],
+        'dankesbrief_haushalt' => [
+            'betreff' => 'Merci pour votre soutien',
+            'text' => "{anrede_du}\n\nMerci de tout cœur pour {spenden_text}. Votre soutien nous aide beaucoup.\n\n{zuwendungen}\n\nAmicalement",
+            'mail_zusatz' => '',
+        ],
         'selbstpflege' => [
             'betreff' => 'Tes coordonnées sont-elles à jour ?',
             'text' => "{anrede_du}\n\nAfin que les factures et les attestations arrivent à la bonne adresse, nous te prions de vérifier brièvement ton adresse et ton e-mail. Cela prend une minute :\n\n{link}\n\nPas d’accès à Internet ? Appelle-nous ou écris-nous, nous nous en chargerons. Merci de le faire d’ici au {frist}.\n\nAmicalement",
@@ -61,6 +66,11 @@ return [
             'mail_zusatz' => 'Vous trouverez l’attestation avec toutes les libéralités en PDF en pièce jointe. Veuillez la conserver pour votre déclaration d’impôt.',
         ],
         'dankesbrief' => [
+            'betreff' => 'Merci pour votre soutien',
+            'text' => "{anrede}\n\nMerci de tout cœur pour {spenden_text}. Votre soutien nous aide beaucoup.\n\n{zuwendungen}\n\nAvec nos meilleures salutations",
+            'mail_zusatz' => '',
+        ],
+        'dankesbrief_haushalt' => [
             'betreff' => 'Merci pour votre soutien',
             'text' => "{anrede}\n\nMerci de tout cœur pour {spenden_text}. Votre soutien nous aide beaucoup.\n\n{zuwendungen}\n\nAvec nos meilleures salutations",
             'mail_zusatz' => '',

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Kontakt extends Model
 {
@@ -104,15 +105,47 @@ class Kontakt extends Model
             $zeilen[] = Anrede::fuer($this)?->text('anschrift', StandardVorlagen::sprache($this->sprache));
             $zeilen[] = trim("{$this->titel} {$this->vorname} {$this->nachname}");
         }
-        $zeilen[] = $this->adresszusatz;
-        $zeilen[] = $this->strasse;
-        $zeilen[] = $this->postfach;
-        $zeilen[] = trim(($this->land !== $heimatland ? $this->land.'-' : '')."{$this->plz} {$this->ort}");
+
+        return array_values(array_filter([...$zeilen, ...$this->postzeilen($heimatland)], fn ($z) => $z !== null && trim($z) !== ''));
+    }
+
+    /** The lines below the name: addition, street, PO box, town, and the country for mail abroad. */
+    public function postzeilen(string $heimatland = 'CH'): array
+    {
+        $zeilen = [$this->adresszusatz, $this->strasse, $this->postfach, trim(($this->land !== $heimatland ? $this->land.'-' : '')."{$this->plz} {$this->ort}")];
         if ($this->land !== $heimatland) {
             $zeilen[] = self::LAENDER[$this->land] ?? $this->land;
         }
 
         return array_values(array_filter($zeilen, fn ($z) => $z !== null && trim($z) !== ''));
+    }
+
+    /**
+     * One address for several people of a household: «Anna und Beat Muster»,
+     * or «Anna Muster und Beat Keller» when the last names differ.
+     *
+     * @param  Collection<int, Kontakt>  $personen
+     */
+    public static function gemeinsameAdresszeilen(Collection $personen, string $heimatland = 'CH'): array
+    {
+        $erste = $personen->first();
+        $kurz = $personen->pluck('nachname')->unique()->count() === 1 && $personen->every(fn (Kontakt $k) => filled($k->vorname));
+        $namen = $personen->map(fn (Kontakt $k) => trim($kurz ? "{$k->titel} {$k->vorname}" : "{$k->titel} {$k->vorname} {$k->nachname}"))->values()->all();
+        $letzter = array_pop($namen);
+        $name = $namen ? implode(', ', $namen).' '.__('brief.und', [], StandardVorlagen::sprache($erste->sprache)).' '.$letzter : $letzter;
+
+        return [$kurz ? "{$name} {$erste->nachname}" : $name, ...$erste->postzeilen($heimatland)];
+    }
+
+    /** Same household and same postal address, so letters can share an envelope. */
+    public function couvertSchluessel(): ?string
+    {
+        if (! $this->haushalt_id || $this->istOrganisation() || ! $this->hatPostadresse()) {
+            return null;
+        }
+        $teile = array_map(fn ($w) => mb_strtolower(preg_replace('/\s+/', ' ', trim((string) $w))), [$this->adresszusatz, $this->strasse, $this->postfach, $this->plz, $this->ort, $this->land]);
+
+        return $this->haushalt_id.'|'.implode('|', $teile);
     }
 
     public function hatPostadresse(): bool

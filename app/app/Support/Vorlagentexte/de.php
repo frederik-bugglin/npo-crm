@@ -60,6 +60,17 @@ Herzlichen Dank für {spenden_text}. Deine Unterstützung hilft uns sehr.
 Freundliche Grüsse',
             'mail_zusatz' => '',
         ],
+        'dankesbrief_haushalt' => [
+            'betreff' => 'Herzlichen Dank für eure Unterstützung',
+            'text' => '{anrede_du}
+
+Herzlichen Dank für {spenden_text}. Eure Unterstützung hilft uns sehr.
+
+{zuwendungen}
+
+Freundliche Grüsse',
+            'mail_zusatz' => '',
+        ],
         'selbstpflege' => [
             'betreff' => 'Stimmen deine Angaben noch?',
             'text' => '{anrede_du}
@@ -131,6 +142,17 @@ Freundliche Grüsse',
             'mail_zusatz' => 'Die Bescheinigung mit allen Zuwendungen finden Sie als PDF im Anhang. Bitte bewahren Sie sie für Ihre Steuererklärung auf.',
         ],
         'dankesbrief' => [
+            'betreff' => 'Herzlichen Dank für Ihre Unterstützung',
+            'text' => '{anrede}
+
+Herzlichen Dank für {spenden_text}. Ihre Unterstützung hilft uns sehr.
+
+{zuwendungen}
+
+Freundliche Grüsse',
+            'mail_zusatz' => '',
+        ],
+        'dankesbrief_haushalt' => [
             'betreff' => 'Herzlichen Dank für Ihre Unterstützung',
             'text' => '{anrede}
 

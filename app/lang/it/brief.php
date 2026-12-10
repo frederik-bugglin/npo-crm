@@ -21,6 +21,11 @@ return [
         'du' => ['eine' => 'la tua donazione di :betrag del :datum', 'mehrere' => 'le tue :anzahl donazioni per un totale di :betrag'],
         'sie' => ['eine' => 'la Sua donazione di :betrag del :datum', 'mehrere' => 'le Sue :anzahl donazioni per un totale di :betrag'],
     ],
+    'spenden_text_haushalt' => [
+        'du' => ['eine' => 'la vostra donazione di :betrag del :datum', 'mehrere' => 'le vostre :anzahl donazioni per un totale di :betrag'],
+        'sie' => ['eine' => 'la Vostra donazione di :betrag del :datum', 'mehrere' => 'le Vostre :anzahl donazioni per un totale di :betrag'],
+    ],
+    'und' => 'e',
     'datum' => 'Data',
     'zuwendung' => 'Liberalità',
     'total' => 'Totale',

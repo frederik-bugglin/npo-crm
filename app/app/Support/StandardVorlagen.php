@@ -55,6 +55,12 @@ final class StandardVorlagen
             'beschreibung' => 'Dank für alle noch nicht verdankten Spenden einer Person in einem Brief.',
             'platzhalter' => ['spenden_text' => '«deine Spende von CHF 50.00 vom 01.04.2026» oder bei mehreren «deine 3 Spenden von insgesamt CHF 320.00»', 'betrag' => 'Total der verdankten Spenden ohne Währung', 'spendendatum' => 'Datum der letzten Spende', 'anzahl' => 'Anzahl Spenden', 'zuwendungen' => 'Liste der Spenden als eigener Absatz, nur bei mehreren Spenden (ohne diesen Platzhalter steht sie nach dem Text)'],
         ],
+        'dankesbrief_haushalt' => [
+            'titel' => 'Dankesbrief an einen Haushalt',
+            'mail' => false,
+            'beschreibung' => 'Gemeinsamer Brief, wenn mehrere Personen am selben Wohnort per Post verdankt werden. Wer E-Mail hat, bekommt den persönlichen Dankesbrief. Die Unterschriften sind dieselben wie beim Dankesbrief, solange ihr hier keine eigenen wählt.',
+            'platzhalter' => ['spenden_text' => '«eure Spende von CHF 50.00 vom 01.04.2026» oder bei mehreren «eure 3 Spenden von insgesamt CHF 320.00»', 'betrag' => 'Total der verdankten Spenden ohne Währung', 'spendendatum' => 'Datum der letzten Spende', 'anzahl' => 'Anzahl Spenden', 'zuwendungen' => 'Liste der Spenden mit Vornamen als eigener Absatz, nur bei mehreren Spenden'],
+        ],
         'selbstpflege' => [
             'titel' => 'Adressen prüfen lassen',
             'mail' => true,

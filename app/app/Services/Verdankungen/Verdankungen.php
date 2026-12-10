@@ -138,42 +138,72 @@ class Verdankungen
     /** Letter for a thank-you; also works for an unsaved one (preview). */
     public function brief(Verdankung $v, ?Organisation $o = null): array
     {
+        return $this->haushaltsbrief(collect([$v]), $o);
+    }
+
+    /** Whether these people may get one shared thank-you letter: same language and same form of address. */
+    public static function gemeinsamVerdankbar(Collection $kontakte, ?Organisation $o = null): bool
+    {
+        return $kontakte->map(fn (Kontakt $k) => StandardVorlagen::sprache($k->sprache).'|'.$k->anredeformFuer($o))->unique()->count() === 1;
+    }
+
+    /**
+     * One thank-you letter for the given records. Several records (people of one household
+     * at one address) get the household template, a joint greeting and a list with first names.
+     *
+     * @param  Collection<int, Verdankung>  $verdankungen
+     */
+    public function haushaltsbrief(Collection $verdankungen, ?Organisation $o = null): array
+    {
         $o ??= Organisation::aktuelle();
-        $k = $v->kontakt;
-        $spenden = $v->spenden;
+        $kontakte = $verdankungen->map(fn (Verdankung $v) => $v->kontakt)->values();
+        $k = $kontakte->first();
+        $haushalt = $kontakte->count() > 1;
+        $spenden = $verdankungen->flatMap(fn (Verdankung $v) => $v->spenden->map(fn (Spende $s) => [$s, $v->kontakt]))
+            ->sortBy(fn (array $p) => $p[0]->datum->format('Y-m-d'))->values();
+        $total = (int) $verdankungen->sum('betrag_rappen');
         $sprache = StandardVorlagen::sprache($k->sprache);
+        $form = $k->anredeformFuer($o);
         $mehrere = $spenden->count() > 1;
         $werte = [
             ...StandardVorlagen::organisationWerte($o),
-            ...StandardVorlagen::kontaktWerte($k),
-            'betrag' => Betrag::formatiere($v->betrag_rappen),
-            'spendendatum' => $spenden->last()->datum->format('d.m.Y'),
+            ...($haushalt ? self::haushaltWerte($kontakte, $sprache) : StandardVorlagen::kontaktWerte($k)),
+            'betrag' => Betrag::formatiere($total),
+            'spendendatum' => $spenden->last()[0]->datum->format('d.m.Y'),
             'anzahl' => (string) $spenden->count(),
-            'spenden_text' => __('brief.spenden_text.'.$k->anredeformFuer($o).'.'.($mehrere ? 'mehrere' : 'eine'), [
+            'spenden_text' => __('brief.'.($haushalt ? 'spenden_text_haushalt' : 'spenden_text').'.'.$form.'.'.($mehrere ? 'mehrere' : 'eine'), [
                 'anzahl' => $spenden->count(),
-                'betrag' => Betrag::mitWaehrung($v->betrag_rappen),
-                'datum' => $spenden->first()->datum->format('d.m.Y'),
+                'betrag' => Betrag::mitWaehrung($total),
+                'datum' => $spenden->first()[0]->datum->format('d.m.Y'),
             ], $sprache),
         ];
-        $vorlage = Vorlage::fuer('dankesbrief', $sprache, $k->anredeformFuer($o));
+        $art = $haushalt ? 'dankesbrief_haushalt' : 'dankesbrief';
+        $vorlage = Vorlage::fuer($art, $sprache, $form);
         $absaetze = Vorlage::absaetze(Vorlage::fuelle($vorlage->text, $werte));
         $stelle = array_search('{zuwendungen}', $absaetze, true);
         if ($stelle !== false) {
             array_splice($absaetze, $stelle, 1);
         }
         $brief = [
-            'empfaenger' => $k->hatPostadresse() ? $k->adresszeilen($o->land) : [$k->anzeigename()],
+            'empfaenger' => match (true) {
+                $haushalt => Kontakt::gemeinsameAdresszeilen($kontakte, $o->land),
+                $k->hatPostadresse() => $k->adresszeilen($o->land),
+                default => [$k->anzeigename()],
+            },
             'betreff' => Vorlage::fuelle($vorlage->betreff, $werte),
-            'art' => 'dankesbrief',
+            'art' => $art,
             'absaetze' => $absaetze,
             'mail_zusatz' => Vorlage::fuelle($vorlage->mailZusatz(), $werte),
             'sprache' => $sprache,
         ];
-        // A single donation is named in the text; several get a list.
+        // A single donation is named in the text; several get a list, with first names in a household letter.
         if ($mehrere) {
             $brief['zusatz'] = view('pdf.zuwendungen', [
-                'positionen' => $spenden->map(fn (Spende $s) => ['datum' => $s->datum->format('Y-m-d'), 'betrag_rappen' => $s->betrag_rappen, 'art' => 'Spende', 'zweck' => $s->zweck])->all(),
-                'total' => $v->betrag_rappen,
+                'positionen' => $spenden->map(fn (array $p) => [
+                    'datum' => $p[0]->datum->format('Y-m-d'), 'betrag_rappen' => $p[0]->betrag_rappen, 'art' => 'Spende', 'zweck' => $p[0]->zweck,
+                    'person' => $haushalt ? ($p[1]->vorname ?: $p[1]->anzeigename()) : null,
+                ])->all(),
+                'total' => $total,
                 'totalText' => __('brief.total', [], $sprache),
                 'sprache' => $sprache,
             ])->render();
@@ -181,6 +211,41 @@ class Verdankungen
         }
 
         return $brief;
+    }
+
+    /**
+     * Placeholder values for a household: the greetings of all people in one line
+     * («Liebe Anna, lieber Beat»), first names joined, the shared name.
+     *
+     * @param  Collection<int, Kontakt>  $kontakte
+     */
+    public static function haushaltWerte(Collection $kontakte, string $sprache): array
+    {
+        $einzeln = $kontakte->map(fn (Kontakt $k) => StandardVorlagen::kontaktWerte($k, $sprache));
+        $und = ' '.__('brief.und', [], $sprache).' ';
+        $vornamen = $kontakte->map(fn (Kontakt $k) => (string) $k->vorname)->filter()->values()->all();
+        $letzter = array_pop($vornamen);
+
+        return [
+            'anrede' => self::gemeinsameAnrede($einzeln->pluck('anrede')->all(), $sprache),
+            'anrede_du' => self::gemeinsameAnrede($einzeln->pluck('anrede_du')->all(), $sprache),
+            'vorname' => $vornamen ? implode(', ', $vornamen).$und.$letzter : (string) $letzter,
+            'nachname' => (string) $kontakte->first()->nachname,
+            'name' => Kontakt::gemeinsameAdresszeilen($kontakte)[0],
+        ];
+    }
+
+    /** Greetings joined by commas; French keeps «Madame, Monsieur» capitalised, German and Italian continue in lower case. */
+    private static function gemeinsameAnrede(array $anreden, string $sprache): string
+    {
+        $komma = str_ends_with(trim($anreden[0]), ',');
+        $teile = array_values(array_unique(array_map(fn (string $a) => rtrim(trim($a), ','), $anreden)));
+        $text = array_shift($teile);
+        foreach ($teile as $teil) {
+            $text .= ', '.($sprache === 'fr' ? $teil : mb_lcfirst($teil));
+        }
+
+        return $text.($komma ? ',' : '');
     }
 
     /** Unsaved thank-you for the preview of open donations. */

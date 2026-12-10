@@ -216,17 +216,65 @@ class Versand
      */
     public function postPdf(Collection $sendungen): ?string
     {
+        $briefe = $this->postBriefe($sendungen);
+
+        return $briefe ? $this->dokument->briefe(Organisation::aktuelle(), $briefe) : null;
+    }
+
+    /**
+     * The letters for printing, one envelope after the other.
+     *
+     * @param  Collection<int, Sendung>  $sendungen
+     */
+    public function postBriefe(Collection $sendungen): array
+    {
         $o = Organisation::aktuelle();
-        $briefe = $sendungen->filter(function (Sendung $s) {
+        $gueltig = $sendungen->filter(function (Sendung $s) {
             $grund = $this->grundHinfaellig($s);
             if ($grund) {
                 $this->alsHinfaelligMarkieren($s, $grund);
             }
 
             return ! $grund;
-        })->map(fn (Sendung $s) => $this->brief($s, $o))->values()->all();
+        });
 
-        return $briefe ? $this->dokument->briefe($o, $briefe) : null;
+        return self::couverts($gueltig)->flatMap(fn (Collection $c) => $this->couvertBriefe($c, $o))->values()->all();
+    }
+
+    /**
+     * Letters of the same kind to people of one household at one address share an envelope.
+     * Groups keep the order of their first letter; letters of a group move up next to it.
+     *
+     * @param  Collection<int, Sendung>  $sendungen
+     * @return Collection<int, Collection<int, Sendung>>
+     */
+    public static function couverts(Collection $sendungen): Collection
+    {
+        return $sendungen->values()
+            ->groupBy(fn (Sendung $s) => ($schluessel = $s->kontakt->couvertSchluessel()) ? $s->art.'|'.$schluessel : 'einzeln|'.$s->id)
+            ->values()
+            ->map(fn (Collection $c) => $c->values());
+    }
+
+    /**
+     * The letters of one envelope: a thank-you letter is written once for everybody, other letters
+     * stay personal (own payment part, own receipt) and only the first one shows the shared address.
+     *
+     * @param  Collection<int, Sendung>  $couvert
+     */
+    private function couvertBriefe(Collection $couvert, Organisation $o): array
+    {
+        if ($couvert->count() === 1) {
+            return [$this->brief($couvert->first(), $o)];
+        }
+        $kontakte = $couvert->map(fn (Sendung $s) => $s->kontakt)->values();
+        if ($couvert->first()->art === 'dankesbrief' && Verdankungen::gemeinsamVerdankbar($kontakte, $o)) {
+            return [app(Verdankungen::class)->haushaltsbrief($couvert->map(fn (Sendung $s) => $s->bezug)->values(), $o)];
+        }
+        $briefe = $couvert->map(fn (Sendung $s) => $this->brief($s, $o))->values()->all();
+        $briefe[0]['empfaenger'] = Kontakt::gemeinsameAdresszeilen($kontakte, $o->land);
+
+        return $briefe;
     }
 
     /** @param  Collection<int, Sendung>  $sendungen */

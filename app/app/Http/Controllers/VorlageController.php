@@ -8,6 +8,7 @@ use App\Models\Unterzeichnende;
 use App\Models\Vorlage;
 use App\Services\Dokument;
 use App\Services\QrRechnung;
+use App\Services\Verdankungen\Verdankungen;
 use App\Support\Betrag;
 use App\Support\Referenz;
 use App\Support\StandardVorlagen;
@@ -119,6 +120,13 @@ class VorlageController extends Controller
             'spenden_text' => __('brief.spenden_text.'.$this->form($request).'.eine', ['betrag' => Betrag::mitWaehrung(5000), 'datum' => now()->format('d.m.Y')], $sprache),
             'link' => config('app.url').'/angaben/ABCD-EFGH', 'code' => 'ABCD-EFGH', 'frist' => now()->addDays(21)->format('d.m.Y'),
         ];
+        $empfaenger = $beispiel->adresszeilen($o->land);
+        if ($art === 'dankesbrief_haushalt') {
+            $haushalt = collect([$beispiel, new Kontakt(['typ' => 'person', 'anrede' => 'herr', 'vorname' => 'Beat', 'nachname' => 'Muster', ...$beispiel->only(['strasse', 'plz', 'ort', 'land'])])]);
+            $werte = [...$werte, ...Verdankungen::haushaltWerte($haushalt, $sprache),
+                'spenden_text' => __('brief.spenden_text_haushalt.'.$this->form($request).'.eine', ['betrag' => Betrag::mitWaehrung(5000), 'datum' => now()->format('d.m.Y')], $sprache)];
+            $empfaenger = Kontakt::gemeinsameAdresszeilen($haushalt, $o->land);
+        }
         $betreff = Vorlage::fuelle((string) $request->input('betreff', ''), $werte);
         $text = Vorlage::fuelle((string) $request->input('text', ''), $werte);
 
@@ -141,7 +149,7 @@ class VorlageController extends Controller
             'art' => $art,
             'foto_platz' => $fotoPlatz = in_array($request->input('foto_platz'), array_keys(Unterzeichnende::FOTO_PLAETZE), true) ? $request->input('foto_platz') : Unterzeichnende::fotoPlatz($art, $o),
             'unterschriften' => Unterzeichnende::fuerBrief($personen, $fotoPlatz),
-            'empfaenger' => $beispiel->adresszeilen($o->land),
+            'empfaenger' => $empfaenger,
             'betreff' => $betreff,
             'absaetze' => Vorlage::absaetze($text),
             'zahlteil' => $zahlteil,

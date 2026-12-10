@@ -58,7 +58,7 @@ class Unterzeichnende extends Model
     }
 
     /** Kinds of letter that take their signers and photo place from another until set themselves. */
-    public const ERBT_VON = ['mahnung_2' => 'mahnung'];
+    public const ERBT_VON = ['mahnung_2' => 'mahnung', 'dankesbrief_haushalt' => 'dankesbrief'];
 
     public static function fotoPlatz(string $art, ?Organisation $o = null): string
     {

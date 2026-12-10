@@ -55,9 +55,24 @@ class PdfTeile
         return $liste->slice(($teil - 1) * $groesse, $groesse)->values();
     }
 
-    /** @return int[][] the ids in parts, in the order given */
-    public static function stapel(Collection $ids): array
+    /**
+     * The ids in parts, in the order given; each group (the letters of one envelope) stays in one part.
+     *
+     * @param  Collection<int, int[]>  $gruppen
+     * @return int[][]
+     */
+    public static function stapel(Collection $gruppen): array
     {
-        return $ids->values()->chunk(self::groesse())->map(fn (Collection $c) => $c->values()->all())->all();
+        $teile = [];
+        $teil = [];
+        foreach ($gruppen as $ids) {
+            if ($teil && count($teil) + count($ids) > self::groesse()) {
+                $teile[] = $teil;
+                $teil = [];
+            }
+            array_push($teil, ...$ids);
+        }
+
+        return $teil ? [...$teile, $teil] : $teile;
     }
 }

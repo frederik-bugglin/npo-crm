@@ -28,6 +28,11 @@ return [
             'text' => "{anrede_du}\n\nGrazie di cuore per {spenden_text}. Il tuo sostegno ci aiuta molto.\n\n{zuwendungen}\n\nUn caro saluto",
             'mail_zusatz' => '',
         ],
+        'dankesbrief_haushalt' => [
+            'betreff' => 'Grazie per il vostro sostegno',
+            'text' => "{anrede_du}\n\nGrazie di cuore per {spenden_text}. Il vostro sostegno ci aiuta molto.\n\n{zuwendungen}\n\nUn caro saluto",
+            'mail_zusatz' => '',
+        ],
         'selbstpflege' => [
             'betreff' => 'I tuoi dati sono ancora corretti?',
             'text' => "{anrede_du}\n\nAffinché fatture e attestazioni arrivino all’indirizzo giusto, ti preghiamo di verificare brevemente il tuo indirizzo e la tua e-mail. Ci vuole un minuto:\n\n{link}\n\nNon hai accesso a Internet? Telefonaci o scrivici, ce ne occuperemo noi. Entro il {frist}, per favore.\n\nUn caro saluto",
@@ -63,6 +68,11 @@ return [
         'dankesbrief' => [
             'betreff' => 'Grazie per il Suo sostegno',
             'text' => "{anrede}\n\nLa ringraziamo di cuore per {spenden_text}. Il Suo sostegno ci aiuta molto.\n\n{zuwendungen}\n\nCordiali saluti",
+            'mail_zusatz' => '',
+        ],
+        'dankesbrief_haushalt' => [
+            'betreff' => 'Grazie per il Vostro sostegno',
+            'text' => "{anrede}\n\nVi ringraziamo di cuore per {spenden_text}. Il Vostro sostegno ci aiuta molto.\n\n{zuwendungen}\n\nCordiali saluti",
             'mail_zusatz' => '',
         ],
         'selbstpflege' => [
