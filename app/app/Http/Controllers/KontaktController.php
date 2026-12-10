@@ -10,6 +10,7 @@ use App\Models\Haushalt;
 use App\Models\Kasse;
 use App\Models\Kategorie;
 use App\Models\Kontakt;
+use App\Models\KontaktEmail;
 use App\Models\Kostenstelle;
 use App\Models\Mitgliedschaft;
 use App\Models\Mitgliedschaftstyp;
@@ -166,6 +167,10 @@ class KontaktController extends Controller
         $wieder = DB::transaction(function () use ($kontakt, $daten, $neueAdresse, $versand, $request) {
             $kontakt->update($daten);
             $kontakt->kategorien()->sync($request->input('kategorien', []));
+            if ($neueAdresse) {
+                // A further address that just became the main one is not listed twice.
+                $kontakt->emails()->where('email', mb_strtolower(trim((string) $daten['email'])))->delete();
+            }
 
             return $neueAdresse ? $versand->nachEmailKorrektur($kontakt) : 0;
         });
@@ -196,7 +201,7 @@ class KontaktController extends Controller
     private function formular(Kontakt $kontakt): Response
     {
         $arten = Beziehungsart::optionen();
-        $kontakt->loadMissing(['kategorien:id', 'mitgliedschaften.typ', 'bankverbindungen', 'beziehungen.bezogenerKontakt', 'beziehungenZuMir.kontakt', 'haushalt.mitglieder']);
+        $kontakt->loadMissing(['kategorien:id', 'mitgliedschaften.typ', 'bankverbindungen', 'emails', 'beziehungen.bezogenerKontakt', 'beziehungenZuMir.kontakt', 'haushalt.mitglieder']);
         $heute = today();
 
         return Inertia::render('kontakte/form', [
@@ -220,6 +225,8 @@ class KontaktController extends Controller
                 'ende' => $m->ende?->format('Y-m-d'),
                 'aktiv' => $m->istAktivAm($heute),
             ]),
+            'emails' => $kontakt->emails->map(fn ($e) => ['id' => $e->id, 'email' => $e->email, 'art' => KontaktEmail::ARTEN[$e->art] ?? $e->art]),
+            'emailArten' => KontaktEmail::ARTEN,
             'bankverbindungen' => $kontakt->bankverbindungen->map(fn ($b) => ['id' => $b->id, 'iban' => Iban::formatiere($b->iban), 'inhaber' => $b->inhaber]),
             'beziehungen' => [
                 ...$kontakt->beziehungen->map(fn ($b) => ['id' => $b->id, 'art' => $arten[$b->art] ?? $b->art, 'kontakt_id' => $b->bezogener_kontakt_id, 'name' => $b->bezogenerKontakt?->anzeigename(), 'richtung' => 'von']),

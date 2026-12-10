@@ -57,6 +57,8 @@ type Props = {
     kontakt: Record<string, string | number | boolean | null> & { id: number | null; name: string | null };
     mitgliedschaften: Mitgliedschaft[];
     bankverbindungen: { id: number; iban: string; inhaber: string | null }[];
+    emails: { id: number; email: string; art: string }[];
+    emailArten: Record<string, string>;
     beziehungen: { id: number; art: string; kontakt_id: number; name: string | null; richtung: 'von' | 'zu' }[];
     haushalt: { id: number; name: string; mitglieder: { id: number; name: string }[] } | null;
     spenden: SpendeZeile[];
@@ -101,6 +103,8 @@ export default function KontaktFormular({
     kontakt,
     mitgliedschaften,
     bankverbindungen,
+    emails,
+    emailArten,
     beziehungen,
     haushalt,
     spenden,
@@ -241,7 +245,14 @@ export default function KontaktFormular({
                         </Gruppe>
 
                         <Gruppe titel="Erreichbarkeit">
-                            <Textfeld label="E-Mail" {...feld('email')} typ="email" autoComplete="email" inputMode="email" />
+                            <Textfeld
+                                label="E-Mail"
+                                {...feld('email')}
+                                typ="email"
+                                autoComplete="email"
+                                inputMode="email"
+                                hinweis={neu ? undefined : 'Hauptadresse für Briefe und Links. Weitere Adressen weiter unten.'}
+                            />
                             <Textfeld label="Telefon" {...feld('telefon')} typ="tel" autoComplete="tel" inputMode="tel" />
                             <Auswahl label="Korrespondenzsprache" {...feld('sprache')} optionen={optionen.sprachen} pflicht />
                             <Auswahl
@@ -344,6 +355,7 @@ export default function KontaktFormular({
                             typen={optionen.mitgliedschaftstypen}
                             darfBearbeiten={darfBearbeiten}
                         />
+                        <EmailBereich kontaktId={kontakt.id} eintraege={emails} arten={emailArten} darfBearbeiten={darfBearbeiten} />
                         <BankBereich kontaktId={kontakt.id} eintraege={bankverbindungen} darfBearbeiten={darfBearbeiten} />
                         <BeziehungenBereich
                             kontaktId={kontakt.id}
@@ -585,6 +597,105 @@ function MitgliedschaftenBereich({
                     ),
                 )}
             </ul>
+        </Bereich>
+    );
+}
+
+function EmailBereich({
+    kontaktId,
+    eintraege,
+    arten,
+    darfBearbeiten,
+}: {
+    kontaktId: number;
+    eintraege: { id: number; email: string; art: string }[];
+    arten: Record<string, string>;
+    darfBearbeiten: boolean;
+}) {
+    const [offen, setOffen] = useState(false);
+    const { data, setData, post, processing, errors, reset, clearErrors } = useForm({ email: '', art: 'privat' });
+    const absenden = (e: FormEvent) => {
+        e.preventDefault();
+        post(`/kontakte/${kontaktId}/emails`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                setOffen(false);
+            },
+        });
+    };
+
+    if (!darfBearbeiten && eintraege.length === 0) {
+        return null;
+    }
+
+    return (
+        <Bereich
+            titel="Weitere E-Mail-Adressen"
+            aktion={
+                darfBearbeiten &&
+                !offen && (
+                    <Button variant="outline" size="sm" onClick={() => setOffen(true)}>
+                        Adresse erfassen
+                    </Button>
+                )
+            }
+        >
+            <p className="text-muted-foreground text-sm">Zum Nachschlagen und Finden. Briefe und Links gehen weiterhin an die Hauptadresse.</p>
+            {offen && (
+                <form onSubmit={absenden} noValidate className="bg-muted/40 raster border p-3">
+                    <Textfeld
+                        id="weitere_email"
+                        label="E-Mail"
+                        typ="email"
+                        autoComplete="off"
+                        inputMode="email"
+                        wert={data.email}
+                        setze={(w) => setData('email', w)}
+                        fehler={errors.email}
+                        pflicht
+                    />
+                    <Auswahl
+                        id="weitere_email_art"
+                        label="Art"
+                        optionen={arten}
+                        wert={data.art}
+                        setze={(w) => setData('art', w)}
+                        fehler={errors.art}
+                        pflicht
+                    />
+                    <div className="col-span-full flex gap-2">
+                        <Button type="submit" disabled={processing}>
+                            Speichern
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                setOffen(false);
+                                clearErrors();
+                            }}
+                        >
+                            Abbrechen
+                        </Button>
+                    </div>
+                </form>
+            )}
+            {eintraege.length > 0 && (
+                <ul className="grid gap-2">
+                    {eintraege.map((e) => (
+                        <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 border p-3">
+                            <span className="grid">
+                                <a href={`mailto:${e.email}`} className="text-sm [overflow-wrap:anywhere] underline-offset-4 hover:underline">
+                                    {e.email}
+                                </a>
+                                <span className="text-muted-foreground text-sm">{e.art}</span>
+                            </span>
+                            {darfBearbeiten && <EntfernenKnopf was={`E-Mail ${e.email}`} url={`/kontakt-emails/${e.id}`} />}
+                        </li>
+                    ))}
+                </ul>
+            )}
         </Bereich>
     );
 }

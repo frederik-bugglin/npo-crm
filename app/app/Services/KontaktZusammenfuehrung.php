@@ -20,6 +20,7 @@ class KontaktZusammenfuehrung
     public const VERWEISE = [
         'mitgliedschaften' => ['kontakt_id'],
         'bankverbindungen' => ['kontakt_id'],
+        'kontakt_emails' => ['kontakt_id'],
         'beziehungen' => ['kontakt_id', 'bezogener_kontakt_id'],
         'spenden' => ['kontakt_id'],
         'beitragsrechnungen' => ['kontakt_id'],
@@ -71,6 +72,7 @@ class KontaktZusammenfuehrung
             $bleibt->kategorien()->syncWithoutDetaching(DB::table('kategorie_kontakt')->where('kontakt_id', $dublette->id)->pluck('kategorie_id')->all());
             DB::table('kategorie_kontakt')->where('kontakt_id', $dublette->id)->delete();
 
+            $this->emailsVorbereiten($bleibt, $dublette);
             foreach (self::VERWEISE as $tabelle => $spalten) {
                 foreach ($spalten as $spalte) {
                     DB::table($tabelle)->where($spalte, $dublette->id)->update([$spalte => $bleibt->id]);
@@ -93,6 +95,27 @@ class KontaktZusammenfuehrung
 
             return $bleibt->refresh();
         });
+    }
+
+    /**
+     * No address gets lost and none is doubled: further addresses equal to the main one or to an address
+     * of the remaining contact go, the duplicate's main address becomes a further one. Runs before the
+     * duplicate's rows move over, which a unique key on contact and address would refuse.
+     */
+    private function emailsVorbereiten(Kontakt $bleibt, Kontakt $dublette): void
+    {
+        $gesehen = array_filter([mb_strtolower(trim((string) $bleibt->email))]);
+        foreach ([...$bleibt->emails()->get(), ...$dublette->emails()->get()] as $e) {
+            if (in_array($e->email, $gesehen, true)) {
+                $e->delete();
+            } else {
+                $gesehen[] = $e->email;
+            }
+        }
+        $alt = mb_strtolower(trim((string) $dublette->email));
+        if ($alt !== '' && ! in_array($alt, $gesehen, true)) {
+            $bleibt->emails()->create(['email' => $alt, 'art' => 'andere']);
+        }
     }
 
     /**

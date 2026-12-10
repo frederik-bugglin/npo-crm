@@ -19,6 +19,7 @@ use App\Http\Controllers\EinzahlungsscheinController;
 use App\Http\Controllers\JahreskalenderController;
 use App\Http\Controllers\KasseController;
 use App\Http\Controllers\KontaktController;
+use App\Http\Controllers\KontaktEmailController;
 use App\Http\Controllers\KostenstelleController;
 use App\Http\Controllers\MitgliedschaftController;
 use App\Http\Controllers\MitgliedschaftstypController;
@@ -91,6 +92,8 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('mitgliedschaften/{mitgliedschaft}', [MitgliedschaftController::class, 'destroy'])->name('mitgliedschaften.destroy');
         Route::post('kontakte/{kontakt}/bankverbindungen', [BankverbindungController::class, 'store'])->name('bankverbindungen.store');
         Route::delete('bankverbindungen/{bankverbindung}', [BankverbindungController::class, 'destroy'])->name('bankverbindungen.destroy');
+        Route::post('kontakte/{kontakt}/emails', [KontaktEmailController::class, 'store'])->name('kontakt-emails.store');
+        Route::delete('kontakt-emails/{kontaktEmail}', [KontaktEmailController::class, 'destroy'])->name('kontakt-emails.destroy');
         Route::post('kontakte/{kontakt}/beziehungen', [BeziehungController::class, 'store'])->name('beziehungen.store');
         Route::delete('beziehungen/{beziehung}', [BeziehungController::class, 'destroy'])->name('beziehungen.destroy');
         Route::post('kontakte/{kontakt}/verlauf', [VerlaufController::class, 'store'])->name('verlauf.store');

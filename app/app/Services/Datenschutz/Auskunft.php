@@ -7,6 +7,7 @@ use App\Models\Bankbuchung;
 use App\Models\Beitragsrechnung;
 use App\Models\Bescheinigung;
 use App\Models\Kontakt;
+use App\Models\KontaktEmail;
 use App\Models\OnlineSpende;
 use App\Models\Protokoll;
 use App\Models\SelbstpflegeAnfrage;
@@ -26,7 +27,7 @@ class Auskunft
     /** @return list<array{titel: string, spalten: list<string>, zeilen: list<list<string|null>>}> */
     public function bereiche(Kontakt $k): array
     {
-        $k->loadMissing(['haushalt', 'mitgliedschaften.typ', 'bankverbindungen', 'beziehungen.bezogenerKontakt', 'beziehungenZuMir.kontakt']);
+        $k->loadMissing(['haushalt', 'mitgliedschaften.typ', 'bankverbindungen', 'emails', 'beziehungen.bezogenerKontakt', 'beziehungenZuMir.kontakt']);
         $d = fn ($datum) => $datum?->format('d.m.Y');
         $ja = fn (bool $wert) => $wert ? 'ja' : 'nein';
 
@@ -46,6 +47,7 @@ class Auskunft
             ['Stammdaten', ['Feld', 'Wert'], array_values(array_filter($stammdaten, fn ($z) => filled($z[1])))],
             ['Mitgliedschaften', ['Art', 'Beginn', 'Ende', "Beitrag {$w}"], $k->mitgliedschaften->map(fn ($m) => [
                 $m->typ?->name, $d($m->beginn), $d($m->ende), Betrag::formatiere($m->beitragRappen())])->all()],
+            ['Weitere E-Mail-Adressen', ['E-Mail', 'Art'], $k->emails->map(fn ($e) => [$e->email, KontaktEmail::ARTEN[$e->art] ?? $e->art])->all()],
             ['Bankverbindungen', ['IBAN', 'Inhaber'], $k->bankverbindungen->map(fn ($b) => [Iban::formatiere($b->iban), $b->inhaber])->all()],
             ['Beziehungen', ['Art', 'Person'], [
                 ...$k->beziehungen->map(fn ($b) => [$b->art, $b->bezogenerKontakt?->anzeigename()])->all(),

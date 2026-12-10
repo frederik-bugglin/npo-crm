@@ -137,6 +137,7 @@ class Kontakt extends Model
             ->orWhere('firma', 'like', "%{$suche}%")
             ->orWhere('email', 'like', "%{$suche}%")
             ->orWhere('ort', 'like', "%{$suche}%")
+            ->orWhereHas('emails', fn ($e) => $e->where('email', 'like', "%{$suche}%"))
             // The contact number shown on the contact page.
             ->when(ctype_digit(trim($suche)), fn ($w) => $w->orWhere('id', (int) trim($suche))));
     }
@@ -154,6 +155,12 @@ class Kontakt extends Model
     public function bankverbindungen(): HasMany
     {
         return $this->hasMany(Bankverbindung::class);
+    }
+
+    /** Further e-mail addresses; letters and links go to the main address in email. */
+    public function emails(): HasMany
+    {
+        return $this->hasMany(KontaktEmail::class)->orderBy('id');
     }
 
     public function spenden(): HasMany

@@ -10,6 +10,7 @@ use App\Models\Beziehung;
 use App\Models\Guthaben;
 use App\Models\Haushalt;
 use App\Models\Kontakt;
+use App\Models\KontaktEmail;
 use App\Models\Mitgliedschaft;
 use App\Models\OnlineSpende;
 use App\Models\Protokoll;
@@ -55,6 +56,7 @@ class Anonymisierung
             ]);
 
             Bankverbindung::where('kontakt_id', $k->id)->delete();
+            KontaktEmail::where('kontakt_id', $k->id)->delete();
             DB::table('kategorie_kontakt')->where('kontakt_id', $k->id)->delete();
             Beziehung::where('kontakt_id', $k->id)->orWhere('bezogener_kontakt_id', $k->id)->delete();
             SelbstpflegeAnfrage::where('kontakt_id', $k->id)->delete();
@@ -94,6 +96,7 @@ class Anonymisierung
         return [
             'Kontakt' => [$k->id],
             'Bankverbindung' => Bankverbindung::where('kontakt_id', $k->id)->pluck('id')->all(),
+            'KontaktEmail' => KontaktEmail::where('kontakt_id', $k->id)->pluck('id')->all(),
             'Beziehung' => Beziehung::where('kontakt_id', $k->id)->orWhere('bezogener_kontakt_id', $k->id)->pluck('id')->all(),
             'Mitgliedschaft' => Mitgliedschaft::where('kontakt_id', $k->id)->pluck('id')->all(),
             'SelbstpflegeAnfrage' => SelbstpflegeAnfrage::where('kontakt_id', $k->id)->pluck('id')->all(),
