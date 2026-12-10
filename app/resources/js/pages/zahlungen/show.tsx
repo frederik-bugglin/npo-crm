@@ -2,6 +2,7 @@ import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Textfeld } from '@/components/bausteine/felder';
 import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Meldung } from '@/components/bausteine/meldung';
+import { figurFuerZahlung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { datum, waehrung } from '@/lib/format';
@@ -74,7 +75,8 @@ export default function Buchung({ buchung, vorschlag, kostenstellen, kandidaten,
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-1">
                     <h1 className="titel-seite">{titel}</h1>
-                    <p className="text-muted-foreground text-sm">
+                    <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                        <Statusfigur figur={figurFuerZahlung(buchung.status)} className="text-foreground" />
                         {buchung.status_text}
                         {buchung.hinweis ? ` · ${buchung.hinweis}` : ''}
                     </p>

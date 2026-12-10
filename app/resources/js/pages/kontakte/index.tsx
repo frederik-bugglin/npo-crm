@@ -1,5 +1,6 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { datum, waehrung } from '@/lib/format';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -127,6 +128,20 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
                 zustand={filter}
                 schluessel={(k) => k.id}
                 href={(k) => `/kontakte/${k.id}/edit`}
+                leerText={
+                    darf?.verwalten
+                        ? 'Die Mitgliederliste aus der bisherigen Software oder aus Excel importieren, oder den ersten Kontakt von Hand erfassen.'
+                        : darf?.bearbeiten
+                          ? 'Den ersten Kontakt von Hand erfassen.'
+                          : undefined
+                }
+                leerAktionen={
+                    darf?.verwalten ? (
+                        <Button asChild>
+                            <Link href="/umzug">Mitgliederliste importieren</Link>
+                        </Button>
+                    ) : undefined
+                }
             />
             {darf?.bearbeiten && (
                 <p className="px-rand pb-6 text-sm">

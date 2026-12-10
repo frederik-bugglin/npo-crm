@@ -11,7 +11,7 @@ import {
     MagnifyingGlassIcon as Search,
     SlidersHorizontalIcon as SlidersHorizontal,
 } from '@phosphor-icons/react';
-import { FormEvent, ReactNode, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Meldung } from './meldung';
 
 // One column definition drives both layouts: the table (from md up) and the card (below md).
@@ -61,6 +61,10 @@ type Props<T> = {
     href?: (eintrag: T) => string;
     // 2 when the page already has its own h1 above the list.
     titelEbene?: 1 | 2;
+    // Shown while the list is still empty (no search, no filter): what to do first.
+    leerText?: string;
+    // Further first actions next to neuHref in the empty list, e.g. an import link.
+    leerAktionen?: ReactNode;
 };
 
 // Radix Select cannot hold an empty value, so "all" stands for "no filter".
@@ -126,9 +130,12 @@ export function Datenliste<T>({
     schluessel,
     href,
     titelEbene = 1,
+    leerText,
+    leerAktionen,
 }: Props<T>) {
     const [q, setQ] = useState(zustand.q);
     const [filterOffen, setFilterOffen] = useState(false);
+    const laedt = useLaden(basisUrl);
 
     const sortierbar = spalten.filter((s) => s.sortierung);
     const aktiveFilter = filter.filter((f) => zustand[f.key]).length;
@@ -142,6 +149,12 @@ export function Datenliste<T>({
         const neu = { ...zustand, q, ...aenderung };
         const parameter = Object.fromEntries(Object.entries(neu).filter(([, wert]) => wert !== '' && wert !== ALLE));
         router.get(basisUrl, parameter, { preserveState: true, preserveScroll: true });
+    };
+
+    const gesetzteFilter = filter.filter((f) => zustand[f.key] && zustand[f.key] !== ALLE);
+    const zuruecksetzen = () => {
+        setQ('');
+        laden({ q: '', page: 1, ...Object.fromEntries(filter.map((f) => [f.key, ALLE])) });
     };
 
     const suchen = (event: FormEvent) => {
@@ -232,129 +245,155 @@ export function Datenliste<T>({
                 </div>
             </search>
 
-            {/* Narrow frame: one card per entry; the whole card opens the entry (stretched link on the title). */}
-            <ul className="raster gap-3 [--raster-spalte:20rem] @3xl:hidden" aria-label={titel}>
-                {eintraege.data.length === 0 && <li className="bg-card col-span-full border px-3 py-6 text-center">Keine {einheit} gefunden.</li>}
-                {eintraege.data.map((e) => (
-                    <li
-                        key={schluessel(e)}
-                        className={`bg-card relative border p-3 ${href ? 'focus-within:bg-foreground focus-within:text-background pr-10 transition-colors duration-150 [&:hover_a]:underline' : ''}`}
-                    >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                            {href ? (
-                                <Link href={href(e)} className="font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden">
-                                    {titelSpalte.inhalt(e)}
-                                </Link>
-                            ) : (
-                                <span className="font-medium">{titelSpalte.inhalt(e)}</span>
-                            )}
-                            {marken.map((s) => (
-                                <span key={s.key} className={s.zahl ? 'tabular-nums' : undefined}>
-                                    {s.inhalt(e)}
-                                </span>
-                            ))}
-                        </div>
-                        {details.length > 0 && (
-                            <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm tabular-nums max-[359px]:grid-cols-1 max-[359px]:gap-y-0">
-                                {details.map((s) => {
-                                    const wert = s.inhalt(e);
-                                    if (wert === '' || wert === null || wert === undefined) return null;
-                                    return (
-                                        <div key={s.key} className="contents">
-                                            <dt className="text-xs leading-5 tracking-wider uppercase">{s.titel}</dt>
-                                            <dd className="min-w-0 [overflow-wrap:anywhere] max-[359px]:mb-1.5">{wert}</dd>
-                                        </div>
-                                    );
-                                })}
-                            </dl>
-                        )}
-                        {unten.map((s) => (
-                            <div key={s.key} className="mt-3">
-                                {s.inhalt(e)}
-                            </div>
-                        ))}
-                        {href && <ChevronRight className="absolute top-3 right-3 size-5" aria-hidden="true" />}
-                    </li>
-                ))}
-            </ul>
-
-            <div className="bg-card hidden overflow-x-auto border @3xl:block">
-                <table className="w-full text-sm tabular-nums">
-                    <caption className="sr-only">
-                        {titel}, {eintraege.total} Einträge
-                        {aktiveSpalte && `, sortiert nach ${aktiveSpalte.titel} ${richtungText(aktiveSpalte.sortierung!, zustand.dir)}`}
-                    </caption>
-                    <thead className="border-b text-xs tracking-wider uppercase">
-                        <tr>
-                            {spalten.map((s) => {
-                                if (!s.sortierung) {
-                                    return (
-                                        <th
-                                            key={s.key}
-                                            scope="col"
-                                            className={`px-3 py-2 font-medium whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
-                                        >
-                                            {s.titel}
-                                        </th>
-                                    );
-                                }
-                                const aktiv = zustand.sort === s.key;
-                                const Icon = !aktiv ? ArrowUpDown : zustand.dir === 'asc' ? ArrowUp : ArrowDown;
-                                return (
-                                    <th
-                                        key={s.key}
-                                        scope="col"
-                                        aria-sort={aktiv ? (zustand.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                        className={`px-3 py-2 font-medium whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
-                                    >
-                                        <button
-                                            type="button"
-                                            className="focus-visible:ring-ring inline-flex min-h-6 items-center gap-1 tracking-wider uppercase focus-visible:ring-2 focus-visible:outline-hidden"
-                                            onClick={() => laden({ sort: s.key, dir: aktiv && zustand.dir === 'asc' ? 'desc' : 'asc' })}
-                                        >
-                                            {s.titel}
-                                            <Icon className="size-4" aria-hidden="true" />
-                                        </button>
-                                    </th>
-                                );
-                            })}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {eintraege.data.length === 0 && (
-                            <tr>
-                                <td colSpan={spalten.length} className="px-3 py-6 text-center">
-                                    Keine {einheit} gefunden.
-                                </td>
-                            </tr>
-                        )}
+            <p className="sr-only" role="status">
+                {laedt ? `${einheit} werden geladen …` : ''}
+            </p>
+            {laedt ? (
+                <Platzhalter einheit={einheit} />
+            ) : eintraege.total === 0 ? (
+                <LeereListe
+                    einheit={einheit}
+                    suche={zustand.q}
+                    suchHinweis={suchHinweis}
+                    filter={gesetzteFilter.map((f) => `${f.titel} ${f.optionen[String(zustand[f.key])] ?? zustand[f.key]}`)}
+                    zuruecksetzen={zuruecksetzen}
+                    leerText={leerText}
+                    ebene={titelEbene === 1 ? 2 : 3}
+                    aktionen={
+                        leerAktionen || neuHref ? (
+                            <>
+                                {leerAktionen}
+                                {neuHref && (
+                                    <Button asChild variant={leerAktionen ? 'outline' : 'default'}>
+                                        <Link href={neuHref}>{neuText}</Link>
+                                    </Button>
+                                )}
+                            </>
+                        ) : undefined
+                    }
+                />
+            ) : (
+                <>
+                    {/* Narrow frame: one card per entry; the whole card opens the entry (stretched link on the title). */}
+                    <ul className="raster gap-3 [--raster-spalte:20rem] @3xl:hidden" aria-label={titel}>
                         {eintraege.data.map((e) => (
-                            // The title cell's link stretches over the whole row, so any click on the row opens the entry.
-                            <tr
+                            <li
                                 key={schluessel(e)}
-                                className="focus-within:bg-foreground focus-within:text-background relative border-b transition-colors duration-150 last:border-0 [&:hover_a]:underline"
+                                className={`bg-card relative border p-3 ${href ? 'focus-within:bg-foreground focus-within:text-background pr-10 transition-colors duration-150 [&:hover_a]:underline' : ''}`}
                             >
-                                {spalten.map((s) => (
-                                    <td key={s.key} className={s.zahl ? 'px-3 py-2 text-right whitespace-nowrap' : 'px-3 py-2'}>
-                                        {s === titelSpalte && href ? (
-                                            <Link
-                                                href={href(e)}
-                                                className="font-medium underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus:outline-hidden focus-visible:underline"
-                                            >
-                                                {s.inhalt(e)}
-                                            </Link>
-                                        ) : (
-                                            s.inhalt(e)
-                                        )}
-                                    </td>
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                    {href ? (
+                                        <Link
+                                            href={href(e)}
+                                            className="font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
+                                        >
+                                            {titelSpalte.inhalt(e)}
+                                        </Link>
+                                    ) : (
+                                        <span className="font-medium">{titelSpalte.inhalt(e)}</span>
+                                    )}
+                                    {marken.map((s) => (
+                                        <span key={s.key} className={s.zahl ? 'tabular-nums' : undefined}>
+                                            {s.inhalt(e)}
+                                        </span>
+                                    ))}
+                                </div>
+                                {details.length > 0 && (
+                                    <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm tabular-nums max-[359px]:grid-cols-1 max-[359px]:gap-y-0">
+                                        {details.map((s) => {
+                                            const wert = s.inhalt(e);
+                                            if (wert === '' || wert === null || wert === undefined) return null;
+                                            return (
+                                                <div key={s.key} className="contents">
+                                                    <dt className="text-xs leading-5 tracking-wider uppercase">{s.titel}</dt>
+                                                    <dd className="min-w-0 [overflow-wrap:anywhere] max-[359px]:mb-1.5">{wert}</dd>
+                                                </div>
+                                            );
+                                        })}
+                                    </dl>
+                                )}
+                                {unten.map((s) => (
+                                    <div key={s.key} className="mt-3">
+                                        {s.inhalt(e)}
+                                    </div>
                                 ))}
-                            </tr>
+                                {href && <ChevronRight className="absolute top-3 right-3 size-5" aria-hidden="true" />}
+                            </li>
                         ))}
-                    </tbody>
-                </table>
-            </div>
+                    </ul>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                    <div className="bg-card hidden overflow-x-auto border @3xl:block">
+                        <table className="w-full text-sm tabular-nums">
+                            <caption className="sr-only">
+                                {titel}, {eintraege.total} Einträge
+                                {aktiveSpalte && `, sortiert nach ${aktiveSpalte.titel} ${richtungText(aktiveSpalte.sortierung!, zustand.dir)}`}
+                            </caption>
+                            <thead className="border-b text-xs tracking-wider uppercase">
+                                <tr>
+                                    {spalten.map((s) => {
+                                        if (!s.sortierung) {
+                                            return (
+                                                <th
+                                                    key={s.key}
+                                                    scope="col"
+                                                    className={`px-3 py-2 font-medium whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
+                                                >
+                                                    {s.titel}
+                                                </th>
+                                            );
+                                        }
+                                        const aktiv = zustand.sort === s.key;
+                                        const Icon = !aktiv ? ArrowUpDown : zustand.dir === 'asc' ? ArrowUp : ArrowDown;
+                                        return (
+                                            <th
+                                                key={s.key}
+                                                scope="col"
+                                                aria-sort={aktiv ? (zustand.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                                className={`px-3 py-2 font-medium whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    className="focus-visible:ring-ring inline-flex min-h-6 items-center gap-1 tracking-wider uppercase focus-visible:ring-2 focus-visible:outline-hidden"
+                                                    onClick={() => laden({ sort: s.key, dir: aktiv && zustand.dir === 'asc' ? 'desc' : 'asc' })}
+                                                >
+                                                    {s.titel}
+                                                    <Icon className="size-4" aria-hidden="true" />
+                                                </button>
+                                            </th>
+                                        );
+                                    })}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {eintraege.data.map((e) => (
+                                    // The title cell's link stretches over the whole row, so any click on the row opens the entry.
+                                    <tr
+                                        key={schluessel(e)}
+                                        className="focus-within:bg-foreground focus-within:text-background relative border-b transition-colors duration-150 last:border-0 [&:hover_a]:underline"
+                                    >
+                                        {spalten.map((s) => (
+                                            <td key={s.key} className={s.zahl ? 'px-3 py-2 text-right whitespace-nowrap' : 'px-3 py-2'}>
+                                                {s === titelSpalte && href ? (
+                                                    <Link
+                                                        href={href(e)}
+                                                        className="font-medium underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus:outline-hidden focus-visible:underline"
+                                                    >
+                                                        {s.inhalt(e)}
+                                                    </Link>
+                                                ) : (
+                                                    s.inhalt(e)
+                                                )}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
+            )}
+
+            <div className={`flex flex-wrap items-center justify-between gap-3 text-sm ${eintraege.total === 0 && !laedt ? 'hidden' : ''}`}>
                 <p className="hidden @3xl:block">
                     {eintraege.from ?? 0} bis {eintraege.to ?? 0} von {eintraege.total}
                 </p>
@@ -412,6 +451,102 @@ export function Datenliste<T>({
                     </ul>
                 </nav>
             </div>
+        </div>
+    );
+}
+
+// Loading shows after a short wait only, so quick searches do not flash. A visit to the list's own address counts,
+// whether it comes from the search, a filter or a page link.
+function useLaden(basisUrl: string) {
+    const [laedt, setLaedt] = useState(false);
+    useEffect(() => {
+        let warten: ReturnType<typeof setTimeout> | undefined;
+        const ende = router.on('finish', () => {
+            clearTimeout(warten);
+            setLaedt(false);
+        });
+        const start = router.on('start', (event) => {
+            if (event.detail.visit.url.pathname !== new URL(basisUrl, window.location.origin).pathname) return;
+            warten = setTimeout(() => setLaedt(true), 300);
+        });
+        return () => {
+            clearTimeout(warten);
+            start();
+            ende();
+        };
+    }, [basisUrl]);
+    return laedt;
+}
+
+// Fixed placeholders, no animation: the list keeps its shape while the status line says what happens.
+function Platzhalter({ einheit }: { einheit: string }) {
+    return (
+        <div className="bg-card border" aria-hidden="true">
+            <p className="text-muted-foreground px-3 pt-3 text-sm">{einheit} werden geladen …</p>
+            {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="flex gap-6 px-3 py-3">
+                    <span className="bg-muted block h-4 w-2/5" />
+                    <span className="bg-muted block h-4 w-1/5" />
+                    <span className="bg-muted hidden h-4 w-1/5 @3xl:block" />
+                </div>
+            ))}
+        </div>
+    );
+}
+
+// Empty list. Without search or filter it is the first start: say what to do. Otherwise name the search and the
+// filters that found nothing, and offer to clear both.
+function LeereListe({
+    einheit,
+    suche,
+    suchHinweis,
+    filter,
+    zuruecksetzen,
+    leerText,
+    aktionen,
+    ebene,
+}: {
+    einheit: string;
+    suche: string;
+    suchHinweis: string;
+    filter: string[];
+    zuruecksetzen: () => void;
+    leerText?: string;
+    aktionen?: ReactNode;
+    ebene: 2 | 3;
+}) {
+    const Titel = ebene === 2 ? 'h2' : 'h3';
+    const gesucht = suche !== '' || filter.length > 0;
+    return (
+        <div className="grid justify-items-start gap-3 border-2 p-6">
+            <Titel className="titel-abschnitt">
+                {!gesucht
+                    ? aktionen || leerText
+                        ? `Noch keine ${einheit}`
+                        : `Keine ${einheit}`
+                    : suche
+                      ? `Keine ${einheit} zu «${suche}»`
+                      : `Keine ${einheit} mit diesem Filter`}
+            </Titel>
+            {!gesucht ? (
+                leerText && <p className="text-muted-foreground max-w-prose">{leerText}</p>
+            ) : (
+                <p className="text-muted-foreground max-w-prose">
+                    {suche && `Gesucht wird in: ${suchHinweis}. `}
+                    {filter.length > 0 && `${filter.length === 1 ? 'Aktiver Filter' : 'Aktive Filter'}: ${filter.join(', ')}.`}
+                </p>
+            )}
+            {(gesucht || aktionen) && (
+                <div className="flex flex-wrap gap-2">
+                    {gesucht ? (
+                        <Button type="button" variant="outline" onClick={zuruecksetzen}>
+                            {suche && filter.length > 0 ? 'Suche und Filter zurücksetzen' : suche ? 'Suche zurücksetzen' : 'Filter zurücksetzen'}
+                        </Button>
+                    ) : (
+                        aktionen
+                    )}
+                </div>
+            )}
         </div>
     );
 }

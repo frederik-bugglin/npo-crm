@@ -3,6 +3,7 @@ import { EntfernenKnopf } from '@/components/bausteine/entfernen-knopf';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Belegfeld, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
+import { figurFuerRechnung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -413,7 +414,10 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                     <h1 className="titel-seite">{titel}</h1>
                     {rechnung && (
                         <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                            <Badge variant={rechnung.status === 'offen' ? 'default' : 'secondary'}>{rechnung.statusText}</Badge>
+                            <Badge variant={rechnung.status === 'offen' ? 'default' : 'secondary'}>
+                                <Statusfigur figur={figurFuerRechnung(rechnung.status)} />
+                                {rechnung.statusText}
+                            </Badge>
                             {rechnung.buchung && (
                                 <Link href={`/buchhaltung/buchungen/${rechnung.buchung.id}`} className="underline underline-offset-4">
                                     Buchung {rechnung.buchung.nummer}

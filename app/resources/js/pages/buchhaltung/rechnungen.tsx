@@ -1,5 +1,6 @@
 import { Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
+import { figurFuerRechnung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -16,6 +17,7 @@ type Eintrag = {
     fremd: string | null;
     faellig: string;
     status: string;
+    statusText: string;
     ueberfaellig: boolean;
 };
 
@@ -186,7 +188,12 @@ export default function Rechnungen({
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                     <span className="tabular-nums">fällig {r.faellig}</span>
                                     {r.ueberfaellig && <Badge variant="destructive">überfällig</Badge>}
-                                    {r.status !== 'offen' && <Badge variant="secondary">{r.status}</Badge>}
+                                    {r.status !== 'offen' && (
+                                        <Badge variant="secondary">
+                                            <Statusfigur figur={figurFuerRechnung(r.status)} />
+                                            {r.statusText}
+                                        </Badge>
+                                    )}
                                 </div>
                                 <ChevronRight className="text-muted-foreground absolute top-1/2 right-3 size-5 -translate-y-1/2" aria-hidden="true" />
                             </li>
