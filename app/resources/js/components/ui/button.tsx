@@ -7,21 +7,21 @@ import { cn } from '@/lib/utils';
 // Long uppercase labels may wrap on phones instead of pushing the page sideways (max-w-full, max-sm:whitespace-normal);
 // heights are minimums for the same reason.
 const buttonVariants = cva(
-    'inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-center max-sm:whitespace-normal rounded-none border border-transparent text-xs font-semibold uppercase tracking-widest ring-offset-background transition-all select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0',
+    'inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-center max-sm:whitespace-normal rounded-none border border-transparent text-base font-extrabold ring-offset-background transition-all select-none focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0',
     {
         variants: {
             variant: {
                 default: 'bg-primary text-primary-foreground hover:bg-primary/80',
-                destructive: 'bg-destructive/10 text-destructive hover:bg-destructive/20',
+                destructive: 'border-2 border-destructive bg-transparent text-destructive hover:bg-destructive/10',
                 outline: 'border-input bg-transparent hover:bg-muted hover:text-foreground',
                 secondary: 'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]',
                 ghost: 'hover:bg-muted hover:text-foreground',
                 link: 'text-primary underline underline-offset-4',
             },
             size: {
-                default: 'min-h-10 px-6 py-2',
-                sm: 'min-h-9 px-4 py-2',
-                lg: 'min-h-11 px-8 py-2',
+                default: 'min-h-11 px-5 py-2',
+                sm: 'min-h-9 px-3 py-1.5 text-sm',
+                lg: 'min-h-12 px-7 py-2',
                 icon: 'size-10',
             },
         },

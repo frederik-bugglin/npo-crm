@@ -159,7 +159,7 @@ export function Datenliste<T>({
             <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-3">
                 <div className="flex items-baseline gap-3">
                     {titelEbene === 1 ? <h1 className="titel-seite">{titel}</h1> : <h2 className="titel-abschnitt">{titel}</h2>}
-                    <span className="text-sm tabular-nums">{eintraege.total}</span>
+                    <span className="text-muted-foreground text-2xl font-extrabold font-stretch-75% tabular-nums">{eintraege.total}</span>
                 </div>
                 {neuHref && (
                     <Button asChild>

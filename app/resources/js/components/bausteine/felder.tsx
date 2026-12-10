@@ -161,7 +161,7 @@ export function Ankreuzfeld({
 export function Gruppe({ titel, children, className }: { titel: string; children: ReactNode; className?: string }) {
     return (
         <fieldset className={cn('raster', className)}>
-            <legend className="titel-gruppe mb-2">{titel}</legend>
+            <legend className="titel-gruppe border-foreground mb-2 w-full border-b-4 pb-3">{titel}</legend>
             {children}
         </fieldset>
     );

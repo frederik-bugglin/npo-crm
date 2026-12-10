@@ -1,6 +1,6 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
 import { PdfTeile } from '@/components/bausteine/pdf-teile';
-import { Badge } from '@/components/ui/badge';
+import { figurFuerBeitrag, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { datum, waehrung } from '@/lib/format';
@@ -41,10 +41,11 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
             titel: 'Status',
             karte: 'marke',
             inhalt: (r) => (
-                <Badge variant={r.status === 'bezahlt' || r.status === 'erlassen' ? 'secondary' : 'outline'}>
+                <span className="inline-flex items-center gap-2">
+                    <Statusfigur figur={figurFuerBeitrag(r.status)} />
                     {r.status_text}
                     {r.mahnstufe > 0 ? `, ${r.mahnstufe}. Erinnerung` : ''}
-                </Badge>
+                </span>
             ),
         },
         { key: 'mitgliedschaft', titel: 'Mitgliedschaft', karte: 'detail', inhalt: (r) => r.mitgliedschaft ?? '' },
