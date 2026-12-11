@@ -1,5 +1,6 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Textfeld } from '@/components/bausteine/felder';
+import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { betrag, liesBetrag, waehrung } from '@/lib/format';
@@ -29,7 +30,7 @@ function chf(r: number): string {
 }
 
 export default function Eroeffnung({ jahr, konten, kapital }: Props) {
-    const { data, setData, put, processing, errors } = useForm<{ betraege: Record<string, string> }>({
+    const { data, setData, put, processing, errors, isDirty, setDefaults, recentlySuccessful } = useForm<{ betraege: Record<string, string> }>({
         betraege: Object.fromEntries(konten.map((k) => [String(k.id), k.betrag])),
     });
     const fehler = errors as Record<string, string>;
@@ -37,7 +38,7 @@ export default function Eroeffnung({ jahr, konten, kapital }: Props) {
     const kapitalRappen = summe('aktiv') - summe('passiv');
     const absenden = (e: FormEvent) => {
         e.preventDefault();
-        put('/buchhaltung/eroeffnung', { preserveScroll: true });
+        put('/buchhaltung/eroeffnung', { preserveScroll: true, onSuccess: () => setDefaults() });
     };
     const feld = (k: Konto) => (
         <Textfeld
@@ -85,13 +86,14 @@ export default function Eroeffnung({ jahr, konten, kapital }: Props) {
                     </p>
                     <div className="flex flex-wrap gap-2">
                         {!jahr.abgeschlossen && (
-                            <Button type="submit" disabled={processing}>
+                            <Button type="submit" disabled={processing || !isDirty}>
                                 Speichern
                             </Button>
                         )}
                         <Button asChild variant="outline">
-                            <Link href="/buchhaltung">Abbrechen</Link>
+                            <Link href="/buchhaltung">{isDirty ? 'Abbrechen' : 'Zur Buchhaltung'}</Link>
                         </Button>
+                        <Gespeichert sichtbar={recentlySuccessful && !isDirty} />
                     </div>
                 </form>
             </div>

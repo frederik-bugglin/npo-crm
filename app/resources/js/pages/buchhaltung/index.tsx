@@ -1,6 +1,7 @@
 import { Ankreuzfeld } from '@/components/bausteine/felder';
+import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { Meldung } from '@/components/bausteine/meldung';
-import { Badge } from '@/components/ui/badge';
+import { Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
@@ -65,7 +66,10 @@ function AlsNaechstes({ eintraege }: { eintraege: Naechstes[] }) {
 }
 
 function Einstellungen({ debitoren, freigabeZwei, verwalten }: { debitoren: boolean; freigabeZwei: boolean; verwalten: boolean }) {
-    const { data, setData, setDefaults, put, transform, processing, isDirty } = useForm({ debitoren, freigabe_zwei: freigabeZwei });
+    const { data, setData, setDefaults, put, transform, processing, isDirty, recentlySuccessful } = useForm({
+        debitoren,
+        freigabe_zwei: freigabeZwei,
+    });
     const speichern = (e: FormEvent) => {
         e.preventDefault();
         // Only the administration may send the release setting; the server refuses it from anyone else.
@@ -95,10 +99,11 @@ function Einstellungen({ debitoren, freigabeZwei, verwalten }: { debitoren: bool
                     hinweis="Vier-Augen-Prinzip: Zwei verschiedene Personen geben jede Zahlung frei, wie es etwa die ZEWO verlangt. Sonst genügt eine."
                 />
             )}
-            <div>
+            <div className="flex flex-wrap items-center gap-3">
                 <Button type="submit" variant="outline" disabled={processing || !isDirty}>
                     Einstellungen speichern
                 </Button>
+                <Gespeichert sichtbar={recentlySuccessful && !isDirty} />
             </div>
         </form>
     );
@@ -207,7 +212,10 @@ export default function Buchhaltung({
                                 <li key={j.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
                                     <span className="font-medium">{j.bezeichnung}</span>
                                     <span className="text-muted-foreground tabular-nums">{j.zeitraum}</span>
-                                    <Badge variant={j.abgeschlossen ? 'secondary' : 'outline'}>{j.abgeschlossen ? 'abgeschlossen' : 'offen'}</Badge>
+                                    <span className="inline-flex items-center gap-2">
+                                        <Statusfigur figur={j.abgeschlossen ? 'voll' : 'leer'} />
+                                        {j.abgeschlossen ? 'abgeschlossen' : 'offen'}
+                                    </span>
                                 </li>
                             ))}
                         </ul>

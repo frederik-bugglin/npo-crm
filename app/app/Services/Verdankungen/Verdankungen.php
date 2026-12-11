@@ -67,14 +67,9 @@ class Verdankungen
         return match (true) {
             $o->dank_persoenlich_ab_rappen !== null && $betrag >= $o->dank_persoenlich_ab_rappen => 'persoenlich',
             $betrag < $o->dank_ab_rappen => 'klein',
-            ! $this->erreichbar($k) => 'unerreichbar',
+            ! $k->istErreichbar() => 'unerreichbar',
             default => 'brief',
         };
-    }
-
-    private function erreichbar(Kontakt $k): bool
-    {
-        return $k->istPerMailErreichbar() || (! $k->keine_post && $k->hatPostadresse());
     }
 
     /**
@@ -87,7 +82,7 @@ class Verdankungen
     {
         // Only donors a letter can reach; others keep their donations open for a personal thank-you.
         $offen = $this->offen(null, $kontaktIds)
-            ->filter(fn ($z) => ($kontaktIds !== null || $z['gruppe'] === 'brief') && $this->erreichbar($z['kontakt']));
+            ->filter(fn ($z) => ($kontaktIds !== null || $z['gruppe'] === 'brief') && $z['kontakt']->istErreichbar());
         $ohne = $kontaktIds === null ? 0 : count($kontaktIds) - $offen->count();
 
         $zahl = DB::transaction(fn () => $versand->vormerken('dankesbrief', $offen->map(fn ($z) => $this->erfasse($z, 'brief'))->values()));
@@ -167,7 +162,7 @@ class Verdankungen
         $mehrere = $spenden->count() > 1;
         $werte = [
             ...StandardVorlagen::organisationWerte($o),
-            ...($haushalt ? self::haushaltWerte($kontakte, $sprache) : StandardVorlagen::kontaktWerte($k)),
+            ...($haushalt ? StandardVorlagen::haushaltWerte($kontakte, $sprache) : StandardVorlagen::kontaktWerte($k)),
             'betrag' => Betrag::formatiere($total),
             'spendendatum' => $spenden->last()[0]->datum->format('d.m.Y'),
             'anzahl' => (string) $spenden->count(),
@@ -211,41 +206,6 @@ class Verdankungen
         }
 
         return $brief;
-    }
-
-    /**
-     * Placeholder values for a household: the greetings of all people in one line
-     * («Liebe Anna, lieber Beat»), first names joined, the shared name.
-     *
-     * @param  Collection<int, Kontakt>  $kontakte
-     */
-    public static function haushaltWerte(Collection $kontakte, string $sprache): array
-    {
-        $einzeln = $kontakte->map(fn (Kontakt $k) => StandardVorlagen::kontaktWerte($k, $sprache));
-        $und = ' '.__('brief.und', [], $sprache).' ';
-        $vornamen = $kontakte->map(fn (Kontakt $k) => (string) $k->vorname)->filter()->values()->all();
-        $letzter = array_pop($vornamen);
-
-        return [
-            'anrede' => self::gemeinsameAnrede($einzeln->pluck('anrede')->all(), $sprache),
-            'anrede_du' => self::gemeinsameAnrede($einzeln->pluck('anrede_du')->all(), $sprache),
-            'vorname' => $vornamen ? implode(', ', $vornamen).$und.$letzter : (string) $letzter,
-            'nachname' => (string) $kontakte->first()->nachname,
-            'name' => Kontakt::gemeinsameAdresszeilen($kontakte)[0],
-        ];
-    }
-
-    /** Greetings joined by commas; French keeps «Madame, Monsieur» capitalised, German and Italian continue in lower case. */
-    private static function gemeinsameAnrede(array $anreden, string $sprache): string
-    {
-        $komma = str_ends_with(trim($anreden[0]), ',');
-        $teile = array_values(array_unique(array_map(fn (string $a) => rtrim(trim($a), ','), $anreden)));
-        $text = array_shift($teile);
-        foreach ($teile as $teil) {
-            $text .= ', '.($sprache === 'fr' ? $teil : mb_lcfirst($teil));
-        }
-
-        return $text.($komma ? ',' : '');
     }
 
     /** Unsaved thank-you for the preview of open donations. */

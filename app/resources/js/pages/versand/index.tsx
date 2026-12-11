@@ -1,5 +1,5 @@
 import { Datenliste, type ListenZustand, type Seite, type Spalte } from '@/components/bausteine/datenliste';
-import { Badge } from '@/components/ui/badge';
+import { figurFuerSendung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { datum } from '@/lib/format';
@@ -29,7 +29,13 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_sta
             titel: 'Status',
             karte: 'marke',
             inhalt: (s) => (
-                <Badge variant={s.status === 'fehler' || s.status === 'ruecklaeufer' ? 'destructive' : 'secondary'}>{s.status_text}</Badge>
+                <span className="inline-flex items-center gap-2">
+                    <Statusfigur
+                        figur={figurFuerSendung(s.status)}
+                        className={s.status === 'fehler' || s.status === 'ruecklaeufer' ? 'text-destructive' : undefined}
+                    />
+                    {s.status_text}
+                </span>
             ),
         },
         { key: 'art', titel: 'Art', karte: 'detail', inhalt: (s) => s.art },
@@ -108,27 +114,40 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_sta
                         )}
                     </section>
                 </div>
-                <section aria-labelledby="dank-titel" className="grid gap-2 rounded-lg border p-4">
-                    <h2 id="dank-titel" className="titel-abschnitt">
-                        Dankesbriefe
-                    </h2>
-                    <p className="text-sm">
-                        {zahlen.dank_offen > 0 ? (
-                            <>
-                                <strong className="tabular-nums">{zahlen.dank_offen}</strong> Spenden sind noch nicht verdankt.
-                            </>
-                        ) : (
-                            'Alle Spenden sind verdankt.'
-                        )}
-                    </p>
-                    {zahlen.dank_offen > 0 && (
+                <div className="grid gap-4 md:grid-cols-2">
+                    <section aria-labelledby="rund-titel" className="grid content-start gap-2 rounded-lg border p-4">
+                        <h2 id="rund-titel" className="titel-abschnitt">
+                            Rundschreiben
+                        </h2>
+                        <p className="text-sm">Eine Einladung oder Mitteilung an alle Mitglieder oder eine Kategorie.</p>
                         <div>
                             <Button variant="outline" asChild>
-                                <Link href="/verdankungen">Zu den Verdankungen</Link>
+                                <Link href="/rundschreiben">Zu den Rundschreiben</Link>
                             </Button>
                         </div>
-                    )}
-                </section>
+                    </section>
+                    <section aria-labelledby="dank-titel" className="grid content-start gap-2 rounded-lg border p-4">
+                        <h2 id="dank-titel" className="titel-abschnitt">
+                            Dankesbriefe
+                        </h2>
+                        <p className="text-sm">
+                            {zahlen.dank_offen > 0 ? (
+                                <>
+                                    <strong className="tabular-nums">{zahlen.dank_offen}</strong> Spenden sind noch nicht verdankt.
+                                </>
+                            ) : (
+                                'Alle Spenden sind verdankt.'
+                            )}
+                        </p>
+                        {zahlen.dank_offen > 0 && (
+                            <div>
+                                <Button variant="outline" asChild>
+                                    <Link href="/verdankungen">Zu den Verdankungen</Link>
+                                </Button>
+                            </div>
+                        )}
+                    </section>
+                </div>
             </div>
             <Datenliste
                 titel="Sendungen"
@@ -136,6 +155,7 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_sta
                 einheit="Sendungen"
                 basisUrl="/versand"
                 suchHinweis="Name, E-Mail oder Ort"
+                leerText="Rechnungen, Verdankungen und Rundschreiben erscheinen hier, sobald sie per E-Mail oder Brief verschickt werden."
                 spalten={spalten}
                 filter={[
                     { key: 'status', titel: 'Status', optionen: optionen.status },

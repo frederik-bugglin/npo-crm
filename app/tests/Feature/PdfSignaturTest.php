@@ -56,7 +56,9 @@ class PdfSignaturTest extends TestCase
         [$a, $b, $c, $d] = array_map('intval', array_slice($m, 1));
         $this->assertSame([0, strlen($pdf)], [$a, $c + $d], 'Die Signatur deckt das ganze Dokument ab.');
         $hex = substr($pdf, $b + 1, $c - $b - 2);
-        $der = hex2bin(strlen(rtrim($hex, '0')) % 2 ? rtrim($hex, '0').'0' : rtrim($hex, '0'));
+        // The length comes from the DER header (30 82 + two bytes): trimming the zero padding would also cut a signature that ends in 00.
+        $this->assertStringStartsWith('3082', $hex);
+        $der = substr(hex2bin($hex), 0, 4 + hexdec(substr($hex, 4, 4)));
 
         $sig = tempnam(sys_get_temp_dir(), 'sig');
         $daten = tempnam(sys_get_temp_dir(), 'dat');

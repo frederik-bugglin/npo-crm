@@ -2,9 +2,11 @@ import { Bestaetigen } from '@/components/bausteine/bestaetigen';
 import { EntfernenKnopf } from '@/components/bausteine/entfernen-knopf';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Belegfeld, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Loeschbereich } from '@/components/bausteine/loeschbereich';
 import { Meldung } from '@/components/bausteine/meldung';
+import { figurFuerSendung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -25,7 +27,15 @@ type Sitzung = {
     vorbei?: boolean;
 };
 type Anhang = { id: number; dateiname: string; groesse: string };
-type Teilnahme = { id: number; kontakt_id: number; name: string; ort: string | null; weg: string; einladung: string | null };
+type Teilnahme = {
+    id: number;
+    kontakt_id: number;
+    name: string;
+    ort: string | null;
+    weg: string;
+    einladung: string | null;
+    einladung_status: string | null;
+};
 
 const gleich = (a: Traktandum[], b: string[]) => a.length === b.length && a.every((t, i) => t.titel === b[i] && !t.beschreibung);
 
@@ -50,7 +60,7 @@ export default function SitzungFormular({
     const darf = auth.darf?.bearbeiten;
     const neu = !sitzung.id;
     const titel = neu ? 'Neue Sitzung' : sitzung.titel;
-    const { data, setData, post, put, processing, errors } = useForm({
+    const { data, setData, post, put, processing, errors, isDirty, recentlySuccessful } = useForm({
         art: sitzung.art,
         titel: sitzung.titel,
         datum: sitzung.datum,
@@ -221,13 +231,14 @@ export default function SitzungFormular({
                     </fieldset>
                     <div className="flex flex-wrap gap-2">
                         {darf && (
-                            <Button type="submit" disabled={processing}>
+                            <Button type="submit" disabled={processing || (!neu && !isDirty)}>
                                 Speichern
                             </Button>
                         )}
                         <Button asChild variant="outline">
-                            <Link href="/sitzungen">{darf ? 'Abbrechen' : 'Zurück'}</Link>
+                            <Link href="/sitzungen">{darf && isDirty ? 'Abbrechen' : 'Zur Liste'}</Link>
                         </Button>
+                        <Gespeichert sichtbar={!neu && recentlySuccessful && !isDirty} />
                     </div>
                 </form>
 
@@ -355,7 +366,14 @@ function Eingeladene({ sitzungId, teilnehmende, darf }: { sitzungId: number; tei
                                     {t.ort && <span className="text-muted-foreground">, {t.ort}</span>}
                                 </span>
                                 <span className="flex items-center gap-2">
-                                    <span className="text-muted-foreground">{t.einladung ? `Einladung: ${t.einladung}` : t.weg}</span>
+                                    {t.einladung && t.einladung_status ? (
+                                        <span className="flex items-center gap-1.5">
+                                            <Statusfigur figur={figurFuerSendung(t.einladung_status)} />
+                                            Einladung: {t.einladung}
+                                        </span>
+                                    ) : (
+                                        <span className="text-muted-foreground">{t.weg}</span>
+                                    )}
                                     {darf && <EntfernenKnopf was={t.name} url={`/sitzung-teilnahmen/${t.id}`} />}
                                 </span>
                             </li>

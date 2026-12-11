@@ -1,7 +1,7 @@
 import { Auswahl } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
 import { PdfTeile } from '@/components/bausteine/pdf-teile';
-import { Badge } from '@/components/ui/badge';
+import { figurFuerBescheinigung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { waehrung } from '@/lib/format';
@@ -195,9 +195,10 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                                                 )}
                                             </p>
                                         </div>
-                                        <Badge variant={z.status === 'ausgestellt' || z.status === 'unter_minimum' ? 'secondary' : 'outline'}>
+                                        <span className="inline-flex items-center gap-2 text-sm">
+                                            <Statusfigur figur={figurFuerBescheinigung(z.status)} />
                                             {z.status_text}
-                                        </Badge>
+                                        </span>
                                     </div>
                                     {(z.hinweise.length > 0 || z.bescheinigung) && (
                                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">

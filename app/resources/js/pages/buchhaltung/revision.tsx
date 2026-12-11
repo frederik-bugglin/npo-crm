@@ -1,6 +1,6 @@
 import { Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
-import { Badge } from '@/components/ui/badge';
+import { type Figur, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -15,6 +15,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 const statusText = { eingeladen: 'eingeladen', aktiv: 'aktiv', beendet: 'beendet' };
+const statusFigur: Record<Zugang['status'], Figur> = { eingeladen: 'leer', aktiv: 'voll', beendet: 'gestrichen' };
 
 function Einladungslink({ link }: { link: string }) {
     const [kopiert, setKopiert] = useState(false);
@@ -117,7 +118,10 @@ export default function Revision({ zugaenge, vorschlag, link }: { zugaenge: Zuga
                                 <li key={z.id} className="bg-card grid gap-2 border p-3 text-sm">
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                         <span className="font-medium">{z.name}</span>
-                                        <Badge variant={z.status === 'beendet' ? 'secondary' : 'default'}>{statusText[z.status]}</Badge>
+                                        <span className="inline-flex items-center gap-2">
+                                            <Statusfigur figur={statusFigur[z.status]} />
+                                            {statusText[z.status]}
+                                        </span>
                                     </div>
                                     <span className="text-muted-foreground break-all">{z.email}</span>
                                     <span className="tabular-nums">

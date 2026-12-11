@@ -1,6 +1,7 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Textfeld } from '@/components/bausteine/felder';
 import { Meldung } from '@/components/bausteine/meldung';
+import { Statusfigur } from '@/components/bausteine/statusfigur';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -54,7 +55,12 @@ function Zeile({ b, rollen }: { b: Benutzer; rollen: Record<string, string> }) {
                     <span className="text-muted-foreground break-all">{b.email}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    {b.stand !== 'aktiv' && <Badge variant={b.stand === 'gesperrt' ? 'destructive' : 'secondary'}>{b.stand}</Badge>}
+                    {b.stand !== 'aktiv' && (
+                        <span className="inline-flex items-center gap-2 text-sm">
+                            <Statusfigur figur={b.stand === 'gesperrt' ? 'gestrichen' : 'leer'} />
+                            {b.stand}
+                        </span>
+                    )}
                     {b.ich && <Badge variant="secondary">{rollen[b.rolle]}</Badge>}
                 </div>
             </div>

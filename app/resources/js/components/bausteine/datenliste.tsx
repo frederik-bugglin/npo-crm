@@ -305,7 +305,7 @@ export function Datenliste<T>({
                                             if (wert === '' || wert === null || wert === undefined) return null;
                                             return (
                                                 <div key={s.key} className="contents">
-                                                    <dt className="text-xs leading-5 tracking-wider uppercase">{s.titel}</dt>
+                                                    <dt className="beschriftung leading-5">{s.titel}</dt>
                                                     <dd className="min-w-0 [overflow-wrap:anywhere] max-[359px]:mb-1.5">{wert}</dd>
                                                 </div>
                                             );
@@ -328,7 +328,7 @@ export function Datenliste<T>({
                                 {titel}, {eintraege.total} Einträge
                                 {aktiveSpalte && `, sortiert nach ${aktiveSpalte.titel} ${richtungText(aktiveSpalte.sortierung!, zustand.dir)}`}
                             </caption>
-                            <thead className="border-b text-xs tracking-wider uppercase">
+                            <thead className="beschriftung border-b">
                                 <tr>
                                     {spalten.map((s) => {
                                         if (!s.sortierung) {
@@ -336,7 +336,7 @@ export function Datenliste<T>({
                                                 <th
                                                     key={s.key}
                                                     scope="col"
-                                                    className={`px-3 py-2 font-medium whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
+                                                    className={`px-3 py-2 whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
                                                 >
                                                     {s.titel}
                                                 </th>
@@ -349,11 +349,11 @@ export function Datenliste<T>({
                                                 key={s.key}
                                                 scope="col"
                                                 aria-sort={aktiv ? (zustand.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                                className={`px-3 py-2 font-medium whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
+                                                className={`px-3 py-2 whitespace-nowrap ${s.zahl ? 'text-right' : 'text-left'}`}
                                             >
                                                 <button
                                                     type="button"
-                                                    className="focus-visible:ring-ring inline-flex min-h-6 items-center gap-1 tracking-wider uppercase focus-visible:ring-2 focus-visible:outline-hidden"
+                                                    className="focus-visible:ring-ring beschriftung inline-flex min-h-6 items-center gap-1 focus-visible:ring-2 focus-visible:outline-hidden"
                                                     onClick={() => laden({ sort: s.key, dir: aktiv && zustand.dir === 'asc' ? 'desc' : 'asc' })}
                                                 >
                                                     {s.titel}

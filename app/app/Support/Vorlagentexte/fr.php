@@ -43,6 +43,11 @@ return [
             'text' => "{anrede_du}\n\nNous avons le plaisir de t’inviter.\n\n{sitzung}\n{sitzungsdatum}, {zeit}\n{ort}\n\nOrdre du jour\n\n{traktanden}\n\n{hinweis}\n\nAmicalement",
             'mail_zusatz' => 'Tu trouveras les documents en annexe.',
         ],
+        'rundschreiben' => [
+            'betreff' => 'Invitation à l’assemblée générale',
+            'text' => "{anrede_du}\n\nNous vous invitons cordialement à notre prochaine assemblée générale.\n\nDate : [date]\nHeure : [heure]\nLieu : [lieu]\n\nOrdre du jour :\n[ordre du jour]\n\nNous nous réjouissons de vous voir.\n\nAmicalement",
+            'mail_zusatz' => '',
+        ],
         'brief' => [
             'betreff' => 'Bulletin de versement',
             'text' => "{anrede_du}\n\nTu trouveras ci-dessous un bulletin de versement pour ton paiement à {organisation}. Un grand merci.\n\nAmicalement",
@@ -89,6 +94,11 @@ return [
             'betreff' => 'Invitation : {sitzung}',
             'text' => "{anrede}\n\nNous avons le plaisir de vous inviter.\n\n{sitzung}\n{sitzungsdatum}, {zeit}\n{ort}\n\nOrdre du jour\n\n{traktanden}\n\n{hinweis}\n\nAvec nos meilleures salutations",
             'mail_zusatz' => 'Vous trouverez les documents en annexe.',
+        ],
+        'rundschreiben' => [
+            'betreff' => 'Invitation à l’assemblée générale',
+            'text' => "{anrede}\n\nNous vous invitons cordialement à notre prochaine assemblée générale.\n\nDate : [date]\nHeure : [heure]\nLieu : [lieu]\n\nOrdre du jour :\n[ordre du jour]\n\nNous nous réjouissons de vous accueillir.\n\nAvec nos meilleures salutations",
+            'mail_zusatz' => '',
         ],
         'brief' => [
             'betreff' => 'Bulletin de versement',

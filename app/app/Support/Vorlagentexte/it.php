@@ -43,6 +43,11 @@ return [
             'text' => "{anrede_du}\n\nAbbiamo il piacere di invitarti.\n\n{sitzung}\n{sitzungsdatum}, ore {zeit}\n{ort}\n\nOrdine del giorno\n\n{traktanden}\n\n{hinweis}\n\nUn caro saluto",
             'mail_zusatz' => 'Trovi i documenti in allegato.',
         ],
+        'rundschreiben' => [
+            'betreff' => 'Invito all’assemblea generale',
+            'text' => "{anrede_du}\n\nVi invitiamo cordialmente alla nostra prossima assemblea generale.\n\nData: [data]\nOra: [ora]\nLuogo: [luogo]\n\nOrdine del giorno:\n[ordine del giorno]\n\nSaremo lieti di vedervi.\n\nUn caro saluto",
+            'mail_zusatz' => '',
+        ],
         'brief' => [
             'betreff' => 'Polizza di versamento',
             'text' => "{anrede_du}\n\nQui sotto trovi una polizza di versamento per il tuo pagamento a {organisation}. Grazie di cuore.\n\nUn caro saluto",
@@ -89,6 +94,11 @@ return [
             'betreff' => 'Invito: {sitzung}',
             'text' => "{anrede}\n\nAbbiamo il piacere di invitarLa.\n\n{sitzung}\n{sitzungsdatum}, ore {zeit}\n{ort}\n\nOrdine del giorno\n\n{traktanden}\n\n{hinweis}\n\nCordiali saluti",
             'mail_zusatz' => 'Trova i documenti in allegato.',
+        ],
+        'rundschreiben' => [
+            'betreff' => 'Invito all’assemblea generale',
+            'text' => "{anrede}\n\nVi invitiamo cordialmente alla nostra prossima assemblea generale.\n\nData: [data]\nOra: [ora]\nLuogo: [luogo]\n\nOrdine del giorno:\n[ordine del giorno]\n\nSaremo lieti di accogliervi.\n\nCordiali saluti",
+            'mail_zusatz' => '',
         ],
         'brief' => [
             'betreff' => 'Polizza di versamento',

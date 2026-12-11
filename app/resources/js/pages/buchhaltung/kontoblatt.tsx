@@ -26,7 +26,7 @@ export default function Kontoblatt({ konto, jahr, jahre, eroeffnung, zeilen, sch
             <div className="grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-4 p-4">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <h1 className="titel-seite">{titel}</h1>
-                    <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                    <label className="beschriftung grid gap-1.5">
                         Geschäftsjahr
                         <select
                             value={jahr}
@@ -50,24 +50,24 @@ export default function Kontoblatt({ konto, jahr, jahre, eroeffnung, zeilen, sch
                     tabIndex={0}
                 >
                     <table className="w-full min-w-[34rem] text-sm">
-                        <thead>
+                        <thead className="beschriftung">
                             <tr className="bg-muted/50 border-b text-left">
-                                <th scope="col" className="p-2 font-medium">
+                                <th scope="col" className="p-2">
                                     Datum
                                 </th>
-                                <th scope="col" className="p-2 font-medium">
+                                <th scope="col" className="p-2">
                                     Nr.
                                 </th>
-                                <th scope="col" className="p-2 font-medium">
+                                <th scope="col" className="p-2">
                                     Text
                                 </th>
-                                <th scope="col" className="p-2 text-right font-medium">
+                                <th scope="col" className="p-2 text-right">
                                     Soll
                                 </th>
-                                <th scope="col" className="p-2 text-right font-medium">
+                                <th scope="col" className="p-2 text-right">
                                     Haben
                                 </th>
-                                <th scope="col" className="p-2 text-right font-medium">
+                                <th scope="col" className="p-2 text-right">
                                     Saldo
                                 </th>
                             </tr>

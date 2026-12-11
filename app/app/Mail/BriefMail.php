@@ -37,8 +37,8 @@ class BriefMail extends Mailable
 
     public function attachments(): array
     {
-        // The check-your-details mail only carries the link; a PDF of the letter would add nothing.
-        if ($this->art === 'selbstpflege') {
+        // These mails already say everything; a PDF of the letter would add nothing.
+        if (in_array($this->art, ['selbstpflege', 'rundschreiben'], true)) {
             return [];
         }
         // An invitation stands in the mail itself; it carries the meeting documents instead.

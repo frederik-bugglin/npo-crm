@@ -89,6 +89,24 @@ Freundliche Grüsse',
             'text' => "{anrede_du}\n\nWir laden dich herzlich ein.\n\n{sitzung}\n{sitzungsdatum}, {zeit} Uhr\n{ort}\n\nTraktanden\n\n{traktanden}\n\n{hinweis}\n\nFreundliche Grüsse",
             'mail_zusatz' => 'Die Unterlagen findest du im Anhang.',
         ],
+        'rundschreiben' => [
+            'betreff' => 'Einladung zur Vereinsversammlung',
+            'text' => '{anrede_du}
+
+Wir laden euch herzlich zur nächsten Vereinsversammlung ein.
+
+Datum: [Datum]
+Zeit: [Zeit]
+Ort: [Ort]
+
+Traktanden:
+[Traktanden]
+
+Wir freuen uns auf euch.
+
+Freundliche Grüsse',
+            'mail_zusatz' => '',
+        ],
         'brief' => [
             'betreff' => 'Einzahlungsschein',
             'text' => '{anrede_du}
@@ -185,6 +203,24 @@ Freundliche Grüsse',
             'betreff' => 'Einladung: {sitzung}',
             'text' => "{anrede}\n\nWir laden Sie herzlich ein.\n\n{sitzung}\n{sitzungsdatum}, {zeit} Uhr\n{ort}\n\nTraktanden\n\n{traktanden}\n\n{hinweis}\n\nFreundliche Grüsse",
             'mail_zusatz' => 'Die Unterlagen finden Sie im Anhang.',
+        ],
+        'rundschreiben' => [
+            'betreff' => 'Einladung zur Vereinsversammlung',
+            'text' => '{anrede}
+
+Wir laden Sie herzlich zur nächsten Vereinsversammlung ein.
+
+Datum: [Datum]
+Zeit: [Zeit]
+Ort: [Ort]
+
+Traktanden:
+[Traktanden]
+
+Wir freuen uns auf Sie.
+
+Freundliche Grüsse',
+            'mail_zusatz' => '',
         ],
         'brief' => [
             'betreff' => 'Einzahlungsschein',

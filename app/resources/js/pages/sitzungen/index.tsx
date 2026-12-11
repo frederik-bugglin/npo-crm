@@ -1,4 +1,5 @@
 import { Meldung } from '@/components/bausteine/meldung';
+import { Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -29,7 +30,10 @@ function Liste({ id, titel, eintraege }: { id: string; titel: string; eintraege:
                             {s.titel}
                         </Link>
                         <span className="text-muted-foreground text-sm">{[s.art, s.wann, s.ort].filter(Boolean).join(' · ')}</span>
-                        <span className="text-sm">{s.eingeladen === null ? 'Noch nicht eingeladen' : `${s.eingeladen} eingeladen`}</span>
+                        <span className="flex items-center gap-1.5 text-sm">
+                            <Statusfigur figur={s.eingeladen === null ? 'leer' : 'voll'} />
+                            {s.eingeladen === null ? 'Noch nicht eingeladen' : `${s.eingeladen} eingeladen`}
+                        </span>
                         <ChevronRight className="text-muted-foreground absolute top-1/2 right-3 size-5 -translate-y-1/2" aria-hidden="true" />
                     </li>
                 ))}

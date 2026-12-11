@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Anrede;
 use App\Models\Kontakt;
 use App\Models\Organisation;
+use Illuminate\Support\Collection;
 
 /**
  * Built-in texts for every document type. Organisations may override them per language;
@@ -73,6 +74,12 @@ final class StandardVorlagen
             'beschreibung' => 'Einladung zur Mitgliederversammlung, Vorstandssitzung oder einer anderen Sitzung, mit Traktanden. Der Satz für die E-Mail erscheint nur, wenn Unterlagen angehängt sind.',
             'platzhalter' => ['sitzung' => 'Titel der Sitzung', 'sitzungsdatum' => 'Datum mit Wochentag, z.B. «Freitag, 20. März 2027»', 'zeit' => 'Beginn, z.B. 19:30', 'ort' => 'Ort', 'traktanden' => 'Traktandenliste als eigener Absatz, nummeriert', 'hinweis' => 'Hinweis aus der Sitzung, z.B. Anmeldung oder Apéro'],
         ],
+        'rundschreiben' => [
+            'titel' => 'Rundschreiben und Einladung',
+            'mail' => false,
+            'beschreibung' => 'Anfangstext für ein neues Rundschreiben, z.B. die Einladung zur Vereinsversammlung. Angaben in eckigen Klammern füllt ihr bei jedem Versand aus.',
+            'platzhalter' => [],
+        ],
         'brief' => [
             'titel' => 'Allgemeiner Brief',
             'beschreibung' => 'Grundlage für einzelne Briefe und den Einzahlungsschein ohne Rechnung.',
@@ -131,5 +138,40 @@ final class StandardVorlagen
         }
 
         return ['anrede' => $anrede, 'anrede_du' => $du, ...$werte, 'name' => $k->anzeigename()];
+    }
+
+    /**
+     * Placeholder values for a household: the greetings of all people in one line
+     * («Liebe Anna, lieber Beat»), first names joined, the shared name.
+     *
+     * @param  Collection<int, Kontakt>  $kontakte
+     */
+    public static function haushaltWerte(Collection $kontakte, string $sprache): array
+    {
+        $einzeln = $kontakte->map(fn (Kontakt $k) => self::kontaktWerte($k, $sprache));
+        $und = ' '.__('brief.und', [], $sprache).' ';
+        $vornamen = $kontakte->map(fn (Kontakt $k) => (string) $k->vorname)->filter()->values()->all();
+        $letzter = array_pop($vornamen);
+
+        return [
+            'anrede' => self::gemeinsameAnrede($einzeln->pluck('anrede')->all(), $sprache),
+            'anrede_du' => self::gemeinsameAnrede($einzeln->pluck('anrede_du')->all(), $sprache),
+            'vorname' => $vornamen ? implode(', ', $vornamen).$und.$letzter : (string) $letzter,
+            'nachname' => (string) $kontakte->first()->nachname,
+            'name' => Kontakt::gemeinsameAdresszeilen($kontakte)[0],
+        ];
+    }
+
+    /** Greetings joined by commas; French keeps «Madame, Monsieur» capitalised, German and Italian continue in lower case. */
+    private static function gemeinsameAnrede(array $anreden, string $sprache): string
+    {
+        $komma = str_ends_with(trim($anreden[0]), ',');
+        $teile = array_values(array_unique(array_map(fn (string $a) => rtrim(trim($a), ','), $anreden)));
+        $text = array_shift($teile);
+        foreach ($teile as $teil) {
+            $text .= ', '.($sprache === 'fr' ? $teil : mb_lcfirst($teil));
+        }
+
+        return $text.($komma ? ',' : '');
     }
 }

@@ -1,4 +1,5 @@
 import { Meldung } from '@/components/bausteine/meldung';
+import { Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
@@ -115,7 +116,10 @@ export default function Dashboard({ durchgang, schritte, naechster, aufgaben }: 
                                     {s.ziel ? <span className="text-muted-foreground"> {s.ziel}</span> : null}
                                 </span>
                                 <span className="flex flex-wrap items-center gap-2 text-sm">
-                                    <span className={cn(s.status === 'faellig' && 'font-semibold')}>{STATUS[s.status]}</span>
+                                    <span className={cn('inline-flex items-center gap-2', s.status === 'faellig' && 'font-semibold')}>
+                                        <Statusfigur figur={s.status === 'erledigt' ? 'voll' : 'leer'} />
+                                        {STATUS[s.status]}
+                                    </span>
                                     {darf?.bearbeiten && !s.automatisch && (
                                         <button
                                             type="button"

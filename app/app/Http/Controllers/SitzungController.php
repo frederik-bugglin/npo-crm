@@ -114,6 +114,7 @@ class SitzungController extends Controller
                         default => 'nicht erreichbar',
                     },
                     'einladung' => $sendung?->statusText(),
+                    'einladung_status' => $sendung?->status,
                 ];
             });
 

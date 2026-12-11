@@ -1,6 +1,7 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Meldung } from '@/components/bausteine/meldung';
+import { figurFuerOnlineSpende, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { datum, waehrung } from '@/lib/format';
@@ -54,7 +55,8 @@ export default function OnlineSpende({ spende }: { spende: Spende }) {
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-1">
                     <h1 className="titel-seite">{titel}</h1>
-                    <p className="text-muted-foreground text-sm">
+                    <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                        <Statusfigur figur={figurFuerOnlineSpende(spende.status)} className="text-foreground" />
                         {spende.status_text}
                         {spende.hinweis ? ` · ${spende.hinweis}` : ''}
                     </p>

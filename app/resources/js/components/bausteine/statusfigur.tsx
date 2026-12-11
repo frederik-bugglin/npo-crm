@@ -48,3 +48,46 @@ const zahlungsfiguren: Record<string, Figur> = {
 export function figurFuerZahlung(status: string): Figur {
     return zahlungsfiguren[status] ?? 'leer';
 }
+
+// Online donations: like bank entries; refunded is struck.
+const onlinefiguren: Record<string, Figur> = { ...zahlungsfiguren, erstattet: 'gestrichen' };
+
+export function figurFuerOnlineSpende(status: string): Figur {
+    return onlinefiguren[status] ?? 'leer';
+}
+
+// Letters and mails: waiting empty, on its way half, sent or printed full, failed, undeliverable or no longer needed struck.
+const sendungsfiguren: Record<string, Figur> = {
+    wartend: 'leer',
+    sendet: 'halb',
+    gesendet: 'voll',
+    gedruckt: 'voll',
+    fehler: 'gestrichen',
+    ruecklaeufer: 'gestrichen',
+    hinfaellig: 'gestrichen',
+};
+
+export function figurFuerSendung(status: string): Figur {
+    return sendungsfiguren[status] ?? 'leer';
+}
+
+// Donation receipts: to issue empty, changed since issue half, issued full, below minimum, no gifts or revoked struck.
+const bescheinigungsfiguren: Record<string, Figur> = {
+    neu: 'leer',
+    geaendert: 'halb',
+    ausgestellt: 'voll',
+    unter_minimum: 'gestrichen',
+    ohne_zuwendung: 'gestrichen',
+    widerrufen: 'gestrichen',
+};
+
+export function figurFuerBescheinigung(status: string): Figur {
+    return bescheinigungsfiguren[status] ?? 'leer';
+}
+
+// Backups: running half, done full, failed struck.
+const sicherungsfiguren: Record<string, Figur> = { laufend: 'halb', fertig: 'voll', fehler: 'gestrichen' };
+
+export function figurFuerSicherung(status: string): Figur {
+    return sicherungsfiguren[status] ?? 'leer';
+}

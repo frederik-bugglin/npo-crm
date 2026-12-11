@@ -158,6 +158,12 @@ class Kontakt extends Model
         return filled($this->email) && ! $this->email_ungueltig && ! $this->keine_mail;
     }
 
+    /** By mail, or by post unless the person does not want any. For letters that are not mandatory. */
+    public function istErreichbar(): bool
+    {
+        return $this->istPerMailErreichbar() || (! $this->keine_post && $this->hatPostadresse());
+    }
+
     public function scopeSuche(Builder $query, ?string $suche): Builder
     {
         if (blank($suche)) {
