@@ -34,7 +34,7 @@ class RundschreibenTest extends TestCase
         $this->user = User::factory()->create();
         $this->actingAs($this->user);
         $this->user->organisation->update(['strasse' => 'Dorfstrasse 12', 'plz' => '3000', 'ort' => 'Bern', 'anredeform' => 'du']);
-        $this->vorstand = Kategorie::create(['name' => 'Vorstand']);
+        $this->vorstand = Kategorie::where('name', 'Vorstand')->sole();
     }
 
     private function person(string $vorname, array $mehr = []): Kontakt

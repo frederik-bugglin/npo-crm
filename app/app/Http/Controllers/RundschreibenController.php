@@ -7,6 +7,7 @@ use App\Models\Rundschreiben;
 use App\Models\Sendung;
 use App\Models\Vorlage;
 use App\Services\Dokument;
+use App\Services\Kontakte\Adresslisten;
 use App\Services\Versand\Rundversand;
 use App\Services\Versand\Versand;
 use App\Support\StandardVorlagen;
@@ -55,7 +56,7 @@ class RundschreibenController extends Controller
         $von = $request->query('von') ? Rundschreiben::find((int) $request->query('von')) : null;
         $vorlage = $this->vorlagen()['de'];
 
-        return $this->formular($request, $von?->replicate(['versendet_am', 'user_id']) ?? new Rundschreiben([...$vorlage, 'auswahl' => 'mitglieder']));
+        return $this->formular($request, $von?->replicate(['versendet_am', 'user_id']) ?? new Rundschreiben([...$vorlage, 'auswahl' => (string) $request->query('auswahl', Adresslisten::MITGLIEDER)]));
     }
 
     public function store(Request $request): RedirectResponse

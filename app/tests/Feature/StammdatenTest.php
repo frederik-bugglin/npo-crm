@@ -24,6 +24,8 @@ class StammdatenTest extends TestCase
         parent::setUp();
         $this->admin = User::factory()->create();
         $this->actingAs($this->admin);
+        // These tests bring their own categories; the standard ones are covered in AdresslistenTest.
+        Kategorie::query()->delete();
     }
 
     protected function tearDown(): void

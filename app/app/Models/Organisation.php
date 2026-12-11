@@ -81,6 +81,7 @@ class Organisation extends Model
         static::created(function (self $o) {
             Beziehungsart::legeStandardAn($o);
             Anrede::legeStandardAn($o);
+            Kategorie::legeStandardAn($o);
         });
         static::saved(function (self $o) {
             unset(self::$regionen[$o->id]);

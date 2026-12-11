@@ -2,12 +2,12 @@
 
 namespace App\Services\Versand;
 
-use App\Models\Kategorie;
 use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Rundschreiben;
 use App\Models\Vorlage;
+use App\Services\Kontakte\Adresslisten;
 use App\Support\StandardVorlagen;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -21,19 +21,14 @@ class Rundversand
     /** @return array<string, string> groups to choose from */
     public static function auswahlen(): array
     {
-        return ['mitglieder' => 'Alle aktiven Mitglieder',
-            ...Kategorie::orderBy('name')->get()->mapWithKeys(fn (Kategorie $k) => ["kategorie:{$k->id}" => "Kategorie {$k->name}"])->all()];
+        return collect(Adresslisten::alle())
+            ->map(fn (string $name, string $liste) => $liste === Adresslisten::MITGLIEDER ? 'Alle aktiven Mitglieder' : "Kategorie {$name}")->all();
     }
 
     /** @return Collection<int, Kontakt> everyone in the group, reachable or not */
     public function empfaenger(string $auswahl): Collection
     {
-        $kategorie = str_starts_with($auswahl, 'kategorie:') ? (int) substr($auswahl, 10) : null;
-
-        return Kontakt::whereNull('anonymisiert_am')
-            ->when($kategorie !== null, fn ($q) => $q->whereHas('kategorien', fn ($k) => $k->where('kategorien.id', $kategorie)),
-                fn ($q) => $q->whereHas('mitgliedschaften', fn ($m) => $m->aktivAm(today())))
-            ->orderBy('nachname')->orderBy('vorname')->orderBy('id')->get();
+        return app(Adresslisten::class)->kontakte($auswahl);
     }
 
     /**

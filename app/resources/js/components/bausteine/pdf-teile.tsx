@@ -2,8 +2,22 @@ import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 
 /** Link to a collective PDF; above the server's part size one link per part, so it stays within its memory. */
-export function PdfTeile({ href, anzahl, label, className }: { href: string; anzahl: number; label: string; className?: string }) {
-    const GROESSE = usePage<SharedData>().props.pdfTeil;
+export function PdfTeile({
+    href,
+    anzahl,
+    label,
+    className,
+    groesse,
+}: {
+    href: string;
+    anzahl: number;
+    label: string;
+    className?: string;
+    // Part size of this PDF, where it differs from the one for letters.
+    groesse?: number;
+}) {
+    const standard = usePage<SharedData>().props.pdfTeil;
+    const GROESSE = groesse ?? standard;
     const teile = Math.ceil(anzahl / GROESSE);
     const trenner = href.includes('?') ? '&' : '?';
     if (teile <= 1) {

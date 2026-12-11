@@ -16,6 +16,17 @@ class Kategorie extends Model
 
     protected $fillable = ['name'];
 
+    /** The usual groups; every category is also an address list. */
+    public const STANDARD = ['Vorstand', 'Mitarbeitende', 'Freiwillige', 'Stiftungen'];
+
+    public static function legeStandardAn(Organisation $o): void
+    {
+        foreach (self::STANDARD as $name) {
+            // Defaults are not a change anyone made, so they stay out of the audit trail.
+            (new self)->forceFill(['organisation_id' => $o->id, 'name' => $name])->saveQuietly();
+        }
+    }
+
     public static function optionen(): array
     {
         return self::orderBy('name')->pluck('name', 'id')->mapWithKeys(fn ($n, $id) => [(string) $id => $n])->all();

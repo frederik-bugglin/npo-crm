@@ -72,7 +72,8 @@ class KontaktController extends Controller
             ->when($request->query('land'), fn ($q, $l) => $q->where('land', $l))
             ->when($request->query('kategorie'), fn ($q, $id) => $q->whereHas('kategorien', fn ($k) => $k->whereKey($id)))
             ->when($typ === 'keine', fn ($q) => $q->whereDoesntHave('mitgliedschaften', fn ($m) => $m->aktivAm($heute)))
-            ->when($typ && $typ !== 'keine', fn ($q) => $q->whereHas('mitgliedschaften', fn ($m) => $m->aktivAm($heute)->where('mitgliedschaftstyp_id', $typ)))
+            ->when($typ === 'aktiv', fn ($q) => $q->whereHas('mitgliedschaften', fn ($m) => $m->aktivAm($heute)))
+            ->when($typ && ! in_array($typ, ['aktiv', 'keine'], true), fn ($q) => $q->whereHas('mitgliedschaften', fn ($m) => $m->aktivAm($heute)->where('mitgliedschaftstyp_id', $typ)))
             ->with(['kategorien:id,name', 'mitgliedschaften' => fn ($m) => $m->aktivAm($heute)->with('typ:id,name')])
             ->when($sort === 'name', fn ($q) => $q->orderByRaw("COALESCE(nachname, firma) {$dir}")->orderBy('vorname', $dir))
             ->when($sort === 'ort', fn ($q) => $q->orderBy('ort', $dir))
@@ -116,7 +117,7 @@ class KontaktController extends Controller
             'optionen' => [
                 'typen' => Kontakt::TYPEN,
                 'laender' => Kontakt::LAENDER,
-                'mitgliedschaften' => ['keine' => 'Ohne Mitgliedschaft'] + Mitgliedschaftstyp::optionen(false),
+                'mitgliedschaften' => ['aktiv' => 'Alle aktiven Mitglieder', 'keine' => 'Ohne Mitgliedschaft'] + Mitgliedschaftstyp::optionen(false),
                 'kategorien' => Kategorie::optionen(),
             ],
         ]);

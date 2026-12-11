@@ -116,6 +116,13 @@ export default function Kontakte({ kontakte, naechster, filter, optionen }: Prop
                 basisUrl="/kontakte"
                 neuHref={darf?.bearbeiten ? '/kontakte/create' : undefined}
                 neuText="Neuer Kontakt"
+                kopfAktionen={
+                    darf?.bearbeiten && (
+                        <Button variant="outline" asChild>
+                            <Link href="/adresslisten">Adresslisten</Link>
+                        </Button>
+                    )
+                }
                 suchHinweis="Name, E-Mail, Ort"
                 spalten={spalten}
                 filter={[

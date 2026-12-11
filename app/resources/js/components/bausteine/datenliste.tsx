@@ -51,6 +51,8 @@ type Props<T> = {
     basisUrl: string;
     neuHref?: string;
     neuText?: string;
+    // Further actions beside the title, left of neuHref.
+    kopfAktionen?: ReactNode;
     suchHinweis: string;
     spalten: Spalte<T>[];
     filter?: Filter[];
@@ -122,6 +124,7 @@ export function Datenliste<T>({
     basisUrl,
     neuHref,
     neuText = 'Neu',
+    kopfAktionen,
     suchHinweis,
     spalten,
     filter = [],
@@ -174,10 +177,15 @@ export function Datenliste<T>({
                     {titelEbene === 1 ? <h1 className="titel-seite">{titel}</h1> : <h2 className="titel-abschnitt">{titel}</h2>}
                     <span className="text-muted-foreground text-2xl font-extrabold font-stretch-75% tabular-nums">{eintraege.total}</span>
                 </div>
-                {neuHref && (
-                    <Button asChild>
-                        <Link href={neuHref}>{neuText}</Link>
-                    </Button>
+                {(kopfAktionen || neuHref) && (
+                    <div className="flex flex-wrap gap-2">
+                        {kopfAktionen}
+                        {neuHref && (
+                            <Button asChild>
+                                <Link href={neuHref}>{neuText}</Link>
+                            </Button>
+                        )}
+                    </div>
                 )}
             </div>
 

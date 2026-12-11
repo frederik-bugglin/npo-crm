@@ -11,6 +11,7 @@ use App\Services\Buchhaltung\Berichte;
 use App\Services\Buchhaltung\Buchhaltung;
 use App\Services\Buchhaltung\Journal;
 use App\Services\Dokument;
+use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -76,7 +77,7 @@ class BerichtController extends Controller
         $salden = $journal->salden($jahr);
         $zeilen = Konto::orderBy('nummer')->get()->map(fn (Konto $k) => [$k->nummer, $k->name, Konto::ARTEN[$k->art], self::betrag($salden[$k->id] ?? 0)]);
 
-        return $this->csv('saldenliste-'.$jahr->bezeichnung(), ['Konto', 'Bezeichnung', 'Art', 'Saldo (Soll positiv)'], $zeilen->all());
+        return Csv::antwort('saldenliste-'.$jahr->bezeichnung(), ['Konto', 'Bezeichnung', 'Art', 'Saldo (Soll positiv)'], $zeilen->all());
     }
 
     public function journalCsv(Request $request): StreamedResponse
@@ -91,7 +92,7 @@ class BerichtController extends Controller
                 }
             });
 
-        return $this->csv('journal-'.$jahr->bezeichnung(), ['Nummer', 'Datum', 'Text', 'Konto', 'Bezeichnung', 'Kostenstelle', 'Soll', 'Haben'], $zeilen);
+        return Csv::antwort('journal-'.$jahr->bezeichnung(), ['Nummer', 'Datum', 'Text', 'Konto', 'Bezeichnung', 'Kostenstelle', 'Soll', 'Haben'], $zeilen);
     }
 
     /** Notes and performance report of a year, part of the accounts under Swiss GAAP FER 21. */
@@ -148,21 +149,5 @@ class BerichtController extends Controller
     private static function betrag(int $rappen): string
     {
         return number_format($rappen / 100, 2, '.', '');
-    }
-
-    /** Semicolon CSV with BOM for Excel; text cells cannot start a formula. */
-    private function csv(string $name, array $kopf, array $zeilen): StreamedResponse
-    {
-        $schutz = fn ($w) => is_string($w) && $w !== '' && ! is_numeric($w) && in_array($w[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$w : $w;
-
-        return response()->streamDownload(function () use ($kopf, $zeilen, $schutz) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, $kopf, ';');
-            foreach ($zeilen as $z) {
-                fputcsv($out, array_map($schutz, $z), ';');
-            }
-            fclose($out);
-        }, str_replace('/', '-', $name).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

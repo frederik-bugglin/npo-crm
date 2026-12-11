@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdresslistenController;
 use App\Http\Controllers\AufbewahrungController;
 use App\Http\Controllers\BankverbindungController;
 use App\Http\Controllers\BeitragController;
@@ -81,6 +82,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('kontakte/suche', [KontaktController::class, 'suche'])->name('kontakte.suche');
 
     Route::middleware('can:bearbeiten')->group(function () {
+        Route::get('adresslisten', [AdresslistenController::class, 'index'])->name('adresslisten.index');
+        Route::get('adresslisten/adressen.csv', [AdresslistenController::class, 'csv'])->name('adresslisten.csv');
+        Route::get('adresslisten/etiketten.pdf', [AdresslistenController::class, 'etiketten'])->name('adresslisten.etiketten');
         Route::get('kontakte/create', [KontaktController::class, 'create'])->name('kontakte.create');
         Route::post('kontakte', [KontaktController::class, 'store'])->name('kontakte.store');
         Route::put('kontakte/{kontakt}', [KontaktController::class, 'update'])->name('kontakte.update');
