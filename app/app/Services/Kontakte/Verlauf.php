@@ -99,12 +99,12 @@ class Verlauf
 
     private function sendungen(Kontakt $k, bool $darfBearbeiten): Collection
     {
-        return Sendung::where('kontakt_id', $k->id)->latest('id')->limit(self::GRENZE)->get()->map(function (Sendung $s) use ($darfBearbeiten) {
+        return Sendung::where('kontakt_id', $k->id)->with('bezug')->latest('id')->limit(self::GRENZE)->get()->map(function (Sendung $s) use ($darfBearbeiten) {
             $kanal = $s->kanal === 'post' ? 'per Post' : 'per E-Mail';
 
             return $this->eintrag(
                 "sendung-{$s->id}", 'post', $s->gesendet_am ?? $s->created_at,
-                (Sendung::ARTEN[$s->art] ?? $s->art).' '.$kanal,
+                (Sendung::ARTEN[$s->art] ?? $s->art).($s->art === 'rundschreiben' && $s->bezug ? " «{$s->bezug->betreff}»" : '').' '.$kanal,
                 $s->statusText(),
                 $darfBearbeiten ? route('versand.show', $s) : null,
             );

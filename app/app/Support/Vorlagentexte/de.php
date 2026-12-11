@@ -84,6 +84,24 @@ Ohne Internet? Ruf uns an oder schreib uns, dann übernehmen wir das. Bitte bis 
 Freundliche Grüsse',
             'mail_zusatz' => '',
         ],
+        'rundschreiben' => [
+            'betreff' => 'Einladung zur Vereinsversammlung',
+            'text' => '{anrede_du}
+
+Wir laden euch herzlich zur nächsten Vereinsversammlung ein.
+
+Datum: [Datum]
+Zeit: [Zeit]
+Ort: [Ort]
+
+Traktanden:
+[Traktanden]
+
+Wir freuen uns auf euch.
+
+Freundliche Grüsse',
+            'mail_zusatz' => '',
+        ],
         'brief' => [
             'betreff' => 'Einzahlungsschein',
             'text' => '{anrede_du}
@@ -172,6 +190,24 @@ Damit Rechnungen und Bescheinigungen richtig ankommen, bitten wir Sie, Ihre Adre
 {link}
 
 Ohne Internet? Rufen Sie uns an oder schreiben Sie uns, dann übernehmen wir das. Bitte bis {frist}.
+
+Freundliche Grüsse',
+            'mail_zusatz' => '',
+        ],
+        'rundschreiben' => [
+            'betreff' => 'Einladung zur Vereinsversammlung',
+            'text' => '{anrede}
+
+Wir laden Sie herzlich zur nächsten Vereinsversammlung ein.
+
+Datum: [Datum]
+Zeit: [Zeit]
+Ort: [Ort]
+
+Traktanden:
+[Traktanden]
+
+Wir freuen uns auf Sie.
 
 Freundliche Grüsse',
             'mail_zusatz' => '',

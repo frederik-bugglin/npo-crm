@@ -16,6 +16,7 @@ use App\Services\Dokument;
 use App\Services\PdfSignatur;
 use App\Services\Selbstpflege\Selbstpflege;
 use App\Services\Verdankungen\Verdankungen;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -51,27 +52,34 @@ class Versand
                     continue;
                 }
                 $k = $bezug->kontakt;
-                $kanal = $k->istPerMailErreichbar() ? 'email' : 'post';
                 // A thank-you letter is optional: without a way to reach the donor it is left out.
-                if ($art === 'dankesbrief' && $kanal === 'post' && ($k->keine_post || ! $k->hatPostadresse())) {
+                if ($art === 'dankesbrief' && ! $k->istErreichbar()) {
                     $zahl['ohne']++;
 
                     continue;
                 }
-                Sendung::create([
-                    'kontakt_id' => $k->id,
-                    'art' => $art,
-                    'bezug_typ' => $bezug->getMorphClass(),
-                    'bezug_id' => $bezug->getKey(),
-                    'kanal' => $kanal,
-                    'status' => 'wartend',
-                    'email' => $kanal === 'email' ? $k->email : null,
-                ]);
-                $zahl[$kanal]++;
+                $zahl[$this->anlegen($art, $bezug, $k)]++;
             }
         });
 
         return $zahl;
+    }
+
+    /** Queues one letter to one contact and returns its channel. */
+    public function anlegen(string $art, Model $bezug, Kontakt $k): string
+    {
+        $kanal = $k->istPerMailErreichbar() ? 'email' : 'post';
+        Sendung::create([
+            'kontakt_id' => $k->id,
+            'art' => $art,
+            'bezug_typ' => $bezug->getMorphClass(),
+            'bezug_id' => $bezug->getKey(),
+            'kanal' => $kanal,
+            'status' => 'wartend',
+            'email' => $kanal === 'email' ? $k->email : null,
+        ]);
+
+        return $kanal;
     }
 
     public function brief(Sendung $s, ?Organisation $o = null): array
@@ -84,6 +92,7 @@ class Versand
             'dankesbrief' => app(Verdankungen::class)->brief($bezug, $o),
             'spendenbescheinigung' => $this->bescheinigungslauf->brief($bezug, $o),
             'selbstpflege' => app(Selbstpflege::class)->brief($bezug, $o),
+            'rundschreiben' => app(Rundversand::class)->brief($bezug, collect([$s->kontakt]), $o),
         };
     }
 
@@ -244,21 +253,24 @@ class Versand
     /**
      * Letters of the same kind to people of one household at one address share an envelope.
      * Groups keep the order of their first letter; letters of a group move up next to it.
+     * Two different circular letters stay apart, each is one joint letter of its own.
      *
      * @param  Collection<int, Sendung>  $sendungen
      * @return Collection<int, Collection<int, Sendung>>
      */
     public static function couverts(Collection $sendungen): Collection
     {
+        $art = fn (Sendung $s) => $s->art === 'rundschreiben' ? "{$s->art}-{$s->bezug_id}" : $s->art;
+
         return $sendungen->values()
-            ->groupBy(fn (Sendung $s) => ($schluessel = $s->kontakt->couvertSchluessel()) ? $s->art.'|'.$schluessel : 'einzeln|'.$s->id)
+            ->groupBy(fn (Sendung $s) => ($schluessel = $s->kontakt->couvertSchluessel()) ? $art($s).'|'.$schluessel : 'einzeln|'.$s->id)
             ->values()
             ->map(fn (Collection $c) => $c->values());
     }
 
     /**
-     * The letters of one envelope: a thank-you letter is written once for everybody, other letters
-     * stay personal (own payment part, own receipt) and only the first one shows the shared address.
+     * The letters of one envelope: thank-you and circular letters are written once for everybody, other
+     * letters stay personal (own payment part, own receipt) and only the first one shows the shared address.
      *
      * @param  Collection<int, Sendung>  $couvert
      */
@@ -268,6 +280,9 @@ class Versand
             return [$this->brief($couvert->first(), $o)];
         }
         $kontakte = $couvert->map(fn (Sendung $s) => $s->kontakt)->values();
+        if ($couvert->first()->art === 'rundschreiben' && Rundversand::gemeinsam($couvert->first()->bezug, $kontakte, $o)) {
+            return [app(Rundversand::class)->brief($couvert->first()->bezug, $kontakte, $o)];
+        }
         if ($couvert->first()->art === 'dankesbrief' && Verdankungen::gemeinsamVerdankbar($kontakte, $o)) {
             return [app(Verdankungen::class)->haushaltsbrief($couvert->map(fn (Sendung $s) => $s->bezug)->values(), $o)];
         }

@@ -38,6 +38,11 @@ return [
             'text' => "{anrede_du}\n\nAffinché fatture e attestazioni arrivino all’indirizzo giusto, ti preghiamo di verificare brevemente il tuo indirizzo e la tua e-mail. Ci vuole un minuto:\n\n{link}\n\nNon hai accesso a Internet? Telefonaci o scrivici, ce ne occuperemo noi. Entro il {frist}, per favore.\n\nUn caro saluto",
             'mail_zusatz' => '',
         ],
+        'rundschreiben' => [
+            'betreff' => 'Invito all’assemblea generale',
+            'text' => "{anrede_du}\n\nVi invitiamo cordialmente alla nostra prossima assemblea generale.\n\nData: [data]\nOra: [ora]\nLuogo: [luogo]\n\nOrdine del giorno:\n[ordine del giorno]\n\nSaremo lieti di vedervi.\n\nUn caro saluto",
+            'mail_zusatz' => '',
+        ],
         'brief' => [
             'betreff' => 'Polizza di versamento',
             'text' => "{anrede_du}\n\nQui sotto trovi una polizza di versamento per il tuo pagamento a {organisation}. Grazie di cuore.\n\nUn caro saluto",
@@ -78,6 +83,11 @@ return [
         'selbstpflege' => [
             'betreff' => 'I Suoi dati sono ancora corretti?',
             'text' => "{anrede}\n\nAffinché fatture e attestazioni arrivino all’indirizzo giusto, La preghiamo di verificare brevemente il Suo indirizzo e la Sua e-mail. Ci vuole un minuto:\n\n{link}\n\nNon ha accesso a Internet? Ci telefoni o ci scriva, ce ne occuperemo noi. Entro il {frist}, per favore.\n\nCordiali saluti",
+            'mail_zusatz' => '',
+        ],
+        'rundschreiben' => [
+            'betreff' => 'Invito all’assemblea generale',
+            'text' => "{anrede}\n\nVi invitiamo cordialmente alla nostra prossima assemblea generale.\n\nData: [data]\nOra: [ora]\nLuogo: [luogo]\n\nOrdine del giorno:\n[ordine del giorno]\n\nSaremo lieti di accogliervi.\n\nCordiali saluti",
             'mail_zusatz' => '',
         ],
         'brief' => [

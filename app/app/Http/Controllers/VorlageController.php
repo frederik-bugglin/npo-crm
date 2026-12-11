@@ -8,7 +8,6 @@ use App\Models\Unterzeichnende;
 use App\Models\Vorlage;
 use App\Services\Dokument;
 use App\Services\QrRechnung;
-use App\Services\Verdankungen\Verdankungen;
 use App\Support\Betrag;
 use App\Support\Referenz;
 use App\Support\StandardVorlagen;
@@ -123,7 +122,7 @@ class VorlageController extends Controller
         $empfaenger = $beispiel->adresszeilen($o->land);
         if ($art === 'dankesbrief_haushalt') {
             $haushalt = collect([$beispiel, new Kontakt(['typ' => 'person', 'anrede' => 'herr', 'vorname' => 'Beat', 'nachname' => 'Muster', ...$beispiel->only(['strasse', 'plz', 'ort', 'land'])])]);
-            $werte = [...$werte, ...Verdankungen::haushaltWerte($haushalt, $sprache),
+            $werte = [...$werte, ...StandardVorlagen::haushaltWerte($haushalt, $sprache),
                 'spenden_text' => __('brief.spenden_text_haushalt.'.$this->form($request).'.eine', ['betrag' => Betrag::mitWaehrung(5000), 'datum' => now()->format('d.m.Y')], $sprache)];
             $empfaenger = Kontakt::gemeinsameAdresszeilen($haushalt, $o->land);
         }

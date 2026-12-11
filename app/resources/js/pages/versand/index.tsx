@@ -108,27 +108,40 @@ export default function Versand({ sendungen, filter, optionen, zahlen, druck_sta
                         )}
                     </section>
                 </div>
-                <section aria-labelledby="dank-titel" className="grid gap-2 rounded-lg border p-4">
-                    <h2 id="dank-titel" className="titel-abschnitt">
-                        Dankesbriefe
-                    </h2>
-                    <p className="text-sm">
-                        {zahlen.dank_offen > 0 ? (
-                            <>
-                                <strong className="tabular-nums">{zahlen.dank_offen}</strong> Spenden sind noch nicht verdankt.
-                            </>
-                        ) : (
-                            'Alle Spenden sind verdankt.'
-                        )}
-                    </p>
-                    {zahlen.dank_offen > 0 && (
+                <div className="grid gap-4 md:grid-cols-2">
+                    <section aria-labelledby="rund-titel" className="grid content-start gap-2 rounded-lg border p-4">
+                        <h2 id="rund-titel" className="titel-abschnitt">
+                            Rundschreiben
+                        </h2>
+                        <p className="text-sm">Eine Einladung oder Mitteilung an alle Mitglieder oder eine Kategorie.</p>
                         <div>
                             <Button variant="outline" asChild>
-                                <Link href="/verdankungen">Zu den Verdankungen</Link>
+                                <Link href="/rundschreiben">Zu den Rundschreiben</Link>
                             </Button>
                         </div>
-                    )}
-                </section>
+                    </section>
+                    <section aria-labelledby="dank-titel" className="grid content-start gap-2 rounded-lg border p-4">
+                        <h2 id="dank-titel" className="titel-abschnitt">
+                            Dankesbriefe
+                        </h2>
+                        <p className="text-sm">
+                            {zahlen.dank_offen > 0 ? (
+                                <>
+                                    <strong className="tabular-nums">{zahlen.dank_offen}</strong> Spenden sind noch nicht verdankt.
+                                </>
+                            ) : (
+                                'Alle Spenden sind verdankt.'
+                            )}
+                        </p>
+                        {zahlen.dank_offen > 0 && (
+                            <div>
+                                <Button variant="outline" asChild>
+                                    <Link href="/verdankungen">Zu den Verdankungen</Link>
+                                </Button>
+                            </div>
+                        )}
+                    </section>
+                </div>
             </div>
             <Datenliste
                 titel="Sendungen"

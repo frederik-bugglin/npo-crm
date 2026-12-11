@@ -93,8 +93,9 @@ class VersandController extends Controller
                 'erstellt' => $sendung->created_at->format('Y-m-d'),
                 'gesendet_am' => $sendung->gesendet_am?->format('Y-m-d H:i'),
                 'kontakt' => ['id' => $sendung->kontakt_id, 'name' => $sendung->kontakt->anzeigename()],
-                'beleg' => match ($sendung->bezug_typ) {
-                    'beitragsrechnung' => "/beitraege/{$sendung->bezug_id}",
+                'beleg' => match ($sendung->art) {
+                    'beitragsrechnung', 'mahnung' => "/beitraege/{$sendung->bezug_id}",
+                    'rundschreiben' => "/rundschreiben/{$sendung->bezug_id}",
                     default => "/kontakte/{$sendung->kontakt_id}/edit",
                 },
             ],
