@@ -1,4 +1,5 @@
 import { Meldung } from '@/components/bausteine/meldung';
+import { figurFuerSicherung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -98,9 +99,15 @@ export default function Sicherungen({ sicherungen, regelmaessig, behalten }: Pro
                             <li key={s.id} className="grid gap-1 rounded-md border px-3 py-2 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4">
                                 <div className="min-w-0">
                                     <p className="font-medium">{zeitpunkt(s.datum)}</p>
-                                    <p className="text-muted-foreground text-sm">
-                                        {s.anlass} · {s.mitDateien ? 'mit Dateien' : 'nur Datenbank'}
-                                        {s.status === 'fertig' ? ` · ${groesse(s.groesse)}` : ` · ${s.statusText}`}
+                                    <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
+                                        <Statusfigur
+                                            figur={figurFuerSicherung(s.status)}
+                                            className={s.status === 'fehler' ? 'text-destructive' : 'text-foreground'}
+                                        />
+                                        <span>
+                                            {s.statusText} · {s.anlass} · {s.mitDateien ? 'mit Dateien' : 'nur Datenbank'}
+                                            {s.status === 'fertig' && ` · ${groesse(s.groesse)}`}
+                                        </span>
                                     </p>
                                     {s.meldung && <p className="text-destructive text-sm">{s.meldung}</p>}
                                 </div>

@@ -1,5 +1,6 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Ankreuzfeld, Auswahl, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -52,7 +53,13 @@ export default function VorlageBearbeiten({
     fotoPlaetze,
     maxUnterzeichnende,
 }: Props) {
-    const { data, setData, put, processing, errors } = useForm({ ...vorlage, form, sprache, unterzeichnende: gewaehlt, foto_platz: fotoPlatz });
+    const { data, setData, put, processing, errors, isDirty, setDefaults, recentlySuccessful } = useForm({
+        ...vorlage,
+        form,
+        sprache,
+        unterzeichnende: gewaehlt,
+        foto_platz: fotoPlatz,
+    });
     const mitFoto = unterzeichnende.filter((u) => data.unterzeichnende.includes(u.id) && u.hat_foto).length;
     const waehle = (id: number, an: boolean) =>
         setData('unterzeichnende', an ? [...data.unterzeichnende, id] : data.unterzeichnende.filter((x) => x !== id));
@@ -64,7 +71,7 @@ export default function VorlageBearbeiten({
 
     const absenden = (e: FormEvent) => {
         e.preventDefault();
-        put(`/vorlagen/${art}`, { preserveScroll: true });
+        put(`/vorlagen/${art}`, { preserveScroll: true, onSuccess: () => setDefaults() });
     };
 
     // Opens the PDF of the unsaved text in a new tab; the tab is opened first so pop-up blockers allow it.
@@ -150,7 +157,7 @@ export default function VorlageBearbeiten({
                         />
                     )}
                     <fieldset className="grid gap-2" aria-describedby="unterzeichnende-hinweis">
-                        <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">Unterschrift</legend>
+                        <legend className="beschriftung mb-1.5">Unterschrift</legend>
                         {unterzeichnende.length === 0 ? (
                             <p id="unterzeichnende-hinweis" className="text-muted-foreground text-sm">
                                 Der Brief endet mit dem Vereinsnamen. Personen, die unterschreiben, erfasst du unter{' '}
@@ -199,8 +206,8 @@ export default function VorlageBearbeiten({
                             </>
                         )}
                     </fieldset>
-                    <div className="flex flex-wrap gap-2">
-                        <Button type="submit" disabled={processing}>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button type="submit" disabled={processing || !isDirty}>
                             Speichern
                         </Button>
                         <Button type="button" variant="outline" onClick={vorschau}>
@@ -209,6 +216,7 @@ export default function VorlageBearbeiten({
                         <Button asChild variant="ghost">
                             <Link href="/vorlagen">Zurück</Link>
                         </Button>
+                        <Gespeichert sichtbar={recentlySuccessful && !isDirty} />
                     </div>
                     {vorschauFehler && (
                         <p role="alert" className="text-destructive text-sm">

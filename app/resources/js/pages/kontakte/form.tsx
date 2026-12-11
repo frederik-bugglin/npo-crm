@@ -1,13 +1,13 @@
 import { EntfernenKnopf } from '@/components/bausteine/entfernen-knopf';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Ankreuzfeld, Auswahl, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Loeschbereich } from '@/components/bausteine/loeschbereich';
 import { Meldung } from '@/components/bausteine/meldung';
 import { PlzOrt } from '@/components/bausteine/plz-ort';
-import { Statusfigur } from '@/components/bausteine/statusfigur';
+import { figurFuerBeitrag, Statusfigur } from '@/components/bausteine/statusfigur';
 import { VerlaufBereich, type VerlaufEintrag } from '@/components/kontakt/verlauf';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { betrag, datum, kassenAuswahl, waehrung } from '@/lib/format';
@@ -63,7 +63,7 @@ type Props = {
     beziehungen: { id: number; art: string; kontakt_id: number; name: string | null; richtung: 'von' | 'zu' }[];
     haushalt: { id: number; name: string; mitglieder: { id: number; name: string }[] } | null;
     spenden: SpendeZeile[];
-    beitraege: { id: number; jahr: number; betrag: string; status: string; offen: string }[];
+    beitraege: { id: number; jahr: number; betrag: string; status: string; statusText: string; offen: string }[];
     guthaben: string;
     verlauf: VerlaufEintrag[];
     optionen: {
@@ -346,13 +346,7 @@ export default function KontaktFormular({
                         <Button asChild variant="outline">
                             <Link href="/kontakte">{darfBearbeiten && isDirty ? 'Abbrechen' : 'Zur Liste'}</Link>
                         </Button>
-                        {/* Beside the button, where the eye is after saving; the message at the top announces it. */}
-                        {!neu && recentlySuccessful && !isDirty && (
-                            <span className="inline-flex items-center gap-2 text-sm font-bold">
-                                <Statusfigur figur="voll" />
-                                Gespeichert
-                            </span>
-                        )}
+                        <Gespeichert sichtbar={!neu && recentlySuccessful && !isDirty} />
                     </div>
                 </form>
 
@@ -590,7 +584,10 @@ function MitgliedschaftenBereich({
                             <div className="grid gap-0.5">
                                 <span className="flex flex-wrap items-center gap-2 font-medium">
                                     {m.typ}
-                                    <Badge variant={m.aktiv ? 'secondary' : 'outline'}>{m.aktiv ? 'aktiv' : 'beendet'}</Badge>
+                                    <span className="inline-flex items-center gap-2 text-sm font-normal">
+                                        <Statusfigur figur={m.aktiv ? 'voll' : 'gestrichen'} />
+                                        {m.aktiv ? 'aktiv' : 'beendet'}
+                                    </span>
                                 </span>
                                 <span className="text-muted-foreground text-sm tabular-nums">
                                     {datum(m.beginn)}
@@ -1005,9 +1002,10 @@ function SpendenBereich({
                             <span>
                                 Beitrag {b.jahr}, {waehrung()} <span className="tabular-nums">{b.betrag}</span>
                             </span>
-                            <span className="text-muted-foreground text-sm">
-                                {b.status}
-                                {b.status !== 'Bezahlt' && b.status !== 'Erlassen' ? `, offen ${waehrung()} ${b.offen}` : ''}
+                            <span className="text-muted-foreground flex items-center gap-2 text-sm">
+                                <Statusfigur figur={figurFuerBeitrag(b.status)} className="text-foreground" />
+                                {b.statusText}
+                                {b.status !== 'bezahlt' && b.status !== 'erlassen' ? `, offen ${waehrung()} ${b.offen}` : ''}
                             </span>
                         </li>
                     ))}

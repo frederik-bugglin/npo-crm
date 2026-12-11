@@ -34,7 +34,7 @@ export default function DeleteUser() {
     return (
         <div className="space-y-6">
             <HeadingSmall title="Konto löschen" description="Dein Benutzerkonto endgültig löschen" />
-            <div className="border-destructive bg-card space-y-4 border-l-2 p-4">
+            <div className="border-destructive bg-card space-y-4 border-2 p-4">
                 <div className="relative space-y-0.5">
                     <p className="font-medium">Achtung</p>
                     <p className="text-sm">Das lässt sich nicht rückgängig machen.</p>

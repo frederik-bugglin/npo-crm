@@ -243,7 +243,7 @@ function Erfassen({ kasse, arten, ertrag, aufwand, kostenstellen, pflichtKonten,
             <FehlerUebersicht fehler={errors} />
             <form onSubmit={absenden} noValidate className="grid gap-4">
                 <fieldset className="grid gap-2">
-                    <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">Art</legend>
+                    <legend className="beschriftung mb-1.5">Art</legend>
                     <div className="flex flex-wrap gap-2">
                         {Object.entries(arten).map(([art, name]) => (
                             <label
@@ -370,7 +370,7 @@ export default function Kasse(props: Props) {
                                 .join(' · ')}
                         </p>
                     </div>
-                    <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                    <label className="beschriftung grid gap-1.5">
                         Geschäftsjahr
                         <select
                             value={jahr}
@@ -433,17 +433,17 @@ export default function Kasse(props: Props) {
                             <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 tabular-nums">
                                 {b.ein && (
                                     <>
-                                        <dt className="text-xs leading-5 tracking-wider uppercase">Ein</dt>
+                                        <dt className="beschriftung leading-5">Ein</dt>
                                         <dd className="text-right">{b.ein}</dd>
                                     </>
                                 )}
                                 {b.aus && (
                                     <>
-                                        <dt className="text-xs leading-5 tracking-wider uppercase">Aus</dt>
+                                        <dt className="beschriftung leading-5">Aus</dt>
                                         <dd className="text-right">{b.aus}</dd>
                                     </>
                                 )}
-                                <dt className="text-xs leading-5 tracking-wider uppercase">Bestand</dt>
+                                <dt className="beschriftung leading-5">Bestand</dt>
                                 <dd className="text-right">{b.bestand}</dd>
                             </dl>
                         </li>
@@ -456,21 +456,21 @@ export default function Kasse(props: Props) {
                     tabIndex={0}
                 >
                     <table className="w-full min-w-[38rem] text-sm">
-                        <thead className="border-b text-xs tracking-wider uppercase">
+                        <thead className="beschriftung border-b">
                             <tr className="text-left">
-                                <th scope="col" className="px-3 py-2 font-medium">
+                                <th scope="col" className="px-3 py-2">
                                     Datum
                                 </th>
-                                <th scope="col" className="px-3 py-2 font-medium">
+                                <th scope="col" className="px-3 py-2">
                                     Text
                                 </th>
-                                <th scope="col" className="px-3 py-2 text-right font-medium">
+                                <th scope="col" className="px-3 py-2 text-right">
                                     Ein
                                 </th>
-                                <th scope="col" className="px-3 py-2 text-right font-medium">
+                                <th scope="col" className="px-3 py-2 text-right">
                                     Aus
                                 </th>
-                                <th scope="col" className="px-3 py-2 text-right font-medium">
+                                <th scope="col" className="px-3 py-2 text-right">
                                     Bestand
                                 </th>
                             </tr>

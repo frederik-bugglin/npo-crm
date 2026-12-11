@@ -132,7 +132,7 @@ function VonHandBezahlt({ rechnung, kassen, heute }: { rechnung: Rechnung; kasse
                         </DialogDescription>
                     </DialogHeader>
                     <fieldset className="grid gap-2">
-                        <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">Bezahlt</legend>
+                        <legend className="beschriftung mb-1.5">Bezahlt</legend>
                         <div className="flex flex-wrap gap-2">
                             {Object.entries(WEGE).map(([weg, name]) => (
                                 <label
@@ -430,7 +430,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                 <FehlerUebersicht fehler={errors} />
 
                 {rechnung && rechnung.status === 'eingereicht' && (
-                    <p className="bg-card border-l-primary border-l-2 p-3 text-sm">
+                    <p className="bg-card border-primary border-2 p-4 text-sm">
                         Eingereicht über den Spesenlink. Prüfe Quittungen und Beträge, wähle eine Kategorie und speichere: Dann ist die Abrechnung
                         gebucht und kann freigegeben werden.
                     </p>

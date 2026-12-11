@@ -1,5 +1,6 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Ankreuzfeld, Auswahl, Dateifeld, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { Meldung } from '@/components/bausteine/meldung';
 import { PlzOrt } from '@/components/bausteine/plz-ort';
 import { Signatur, Zertifikat } from '@/components/organisation/signatur';
@@ -103,7 +104,7 @@ export default function Organisation({
 
     const speichereAngaben = (e: FormEvent) => {
         e.preventDefault();
-        angaben.put('/organisation', { preserveScroll: true });
+        angaben.put('/organisation', { preserveScroll: true, onSuccess: () => angaben.setDefaults() });
     };
     const speichereBild = (e: FormEvent) => {
         e.preventDefault();
@@ -249,10 +250,11 @@ export default function Organisation({
                             hinweis={`Steht auf jeder Bescheinigung. Leer lassen für den Standard: «${standardHinweis}»`}
                         />
                     </Gruppe>
-                    <div>
-                        <Button type="submit" disabled={angaben.processing}>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button type="submit" disabled={angaben.processing || !angaben.isDirty}>
                             Angaben speichern
                         </Button>
+                        <Gespeichert sichtbar={angaben.recentlySuccessful && !angaben.isDirty} />
                     </div>
                 </form>
 
