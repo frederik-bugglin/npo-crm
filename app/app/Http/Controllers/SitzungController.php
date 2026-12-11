@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Abstimmung;
+use App\Models\AbstimmungZugang;
 use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\Sendung;
@@ -136,6 +138,9 @@ class SitzungController extends Controller
             'anhaenge' => $sitzung->anhaenge->map(fn (SitzungAnhang $a) => ['id' => $a->id, 'dateiname' => $a->dateiname, 'groesse' => self::groesse($a->bytes)])->values(),
             'anhaenge_platz' => self::groesse(max(0, SitzungAnhang::MAX_KB_TOTAL * 1024 - (int) $sitzung->anhaenge->sum('bytes'))),
             'teilnehmende' => $teilnehmende,
+            'abstimmungen' => Abstimmung::where('sitzung_id', $sitzung->id)->orderBy('id')->get()->map(fn (Abstimmung $a) => [
+                'id' => $a->id, 'titel' => $a->titel, 'status' => $a->status(), 'frist' => $a->frist->format('d.m.Y H:i'),
+            ]),
             'noch_einzuladen' => $teilnehmende->whereNull('einladung')->where('weg', '!=', 'nicht erreichbar')->count(),
         ]);
     }
@@ -227,6 +232,10 @@ class SitzungController extends Controller
     public function praesenz(Sitzung $sitzung): Response
     {
         $sitzung->load('teilnahmen.kontakt');
+        // Who already voted online: those questions are decided, at the meeting they vote on the rest.
+        $online = AbstimmungZugang::whereNotNull('abgestimmt_am')
+            ->whereIn('abstimmung_id', Abstimmung::where('sitzung_id', $sitzung->id)->select('id'))
+            ->pluck('kontakt_id')->flip();
 
         return Inertia::render('sitzungen/praesenz', [
             'sitzung' => ['id' => $sitzung->id, 'titel' => $sitzung->titel, 'wann' => Einladung::datum($sitzung->beginn).', '.$sitzung->beginn->format('H:i')],
@@ -236,8 +245,10 @@ class SitzungController extends Controller
                 'ort' => $t->kontakt->ort,
                 'anwesend' => $t->anwesend,
                 'stimmberechtigt' => $t->stimmberechtigt,
+                'online' => $online->has($t->kontakt_id),
             ]),
             'zahlen' => Einladung::praesenz($sitzung),
+            'online_anwesend' => $sitzung->teilnahmen->where('anwesend', true)->filter(fn (SitzungTeilnahme $t) => $online->has($t->kontakt_id))->count(),
         ]);
     }
 

@@ -6,7 +6,7 @@ import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Loeschbereich } from '@/components/bausteine/loeschbereich';
 import { Meldung } from '@/components/bausteine/meldung';
-import { figurFuerSendung, Statusfigur } from '@/components/bausteine/statusfigur';
+import { type Figur, figurFuerSendung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -26,6 +26,7 @@ type Sitzung = {
     eingeladen_am?: string | null;
     vorbei?: boolean;
 };
+type AbstimmungEintrag = { id: number; titel: string; status: string; frist: string };
 type Anhang = { id: number; dateiname: string; groesse: string };
 type Teilnahme = {
     id: number;
@@ -47,6 +48,7 @@ export default function SitzungFormular({
     anhaenge_platz,
     teilnehmende = [],
     noch_einzuladen = 0,
+    abstimmungen = [],
 }: {
     sitzung: Sitzung;
     arten: Record<string, string>;
@@ -55,6 +57,7 @@ export default function SitzungFormular({
     anhaenge_platz?: string;
     teilnehmende?: Teilnahme[];
     noch_einzuladen?: number;
+    abstimmungen?: AbstimmungEintrag[];
 }) {
     const { auth } = usePage<SharedData>().props;
     const darf = auth.darf?.bearbeiten;
@@ -247,6 +250,7 @@ export default function SitzungFormular({
                 {!neu && darf && (
                     <Einladen sitzung={sitzung} anzahl={noch_einzuladen} hatAnhaenge={anhaenge.length > 0} vorlagen={!!auth.darf?.verwalten} />
                 )}
+                {!neu && <Abstimmungen sitzungId={sitzung.id!} abstimmungen={abstimmungen} darf={!!darf} />}
                 {!neu && darf && !sitzung.eingeladen_am && (
                     <Loeschbereich art="Sitzung" bezeichnung={sitzung.titel} url={`/sitzungen/${sitzung.id}`} />
                 )}
@@ -430,6 +434,48 @@ function Einladen({ sitzung, anzahl, hatAnhaenge, vorlagen }: { sitzung: Sitzung
                 />
             </div>
             {sitzung.vorbei && <p className="text-muted-foreground text-sm">Die Sitzung hat bereits stattgefunden.</p>}
+        </section>
+    );
+}
+
+const abstimmungsstand: Record<string, { text: string; figur: Figur }> = {
+    entwurf: { text: 'Entwurf', figur: 'leer' },
+    offen: { text: 'Läuft', figur: 'halb' },
+    beendet: { text: 'Beendet', figur: 'voll' },
+};
+
+function Abstimmungen({ sitzungId, abstimmungen, darf }: { sitzungId: number; abstimmungen: AbstimmungEintrag[]; darf: boolean }) {
+    return (
+        <section aria-labelledby="abstimmungen-titel" className="grid gap-3">
+            <h2 id="abstimmungen-titel" className="titel-abschnitt">
+                Online-Abstimmung
+            </h2>
+            <p className="text-muted-foreground text-sm">
+                Wer Stimmrecht hat, stimmt vor der Sitzung per persönlichem Link ab, geheim und einmal. Die Abstimmung endet spätestens bei
+                Sitzungsbeginn; ihre Fragen sind damit entschieden. Eure Statuten müssen schriftliche oder elektronische Abstimmungen erlauben.
+            </p>
+            {abstimmungen.length > 0 && (
+                <ul className="grid gap-1">
+                    {abstimmungen.map((a) => (
+                        <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-1">
+                            <Link href={`/abstimmungen/${a.id}`} className="min-w-0 underline underline-offset-4">
+                                {a.titel}
+                            </Link>
+                            <span className="flex items-center gap-1.5 text-sm">
+                                <Statusfigur figur={abstimmungsstand[a.status].figur} />
+                                {abstimmungsstand[a.status].text}, bis {a.frist}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {darf && (
+                <div>
+                    <Button asChild variant="outline">
+                        <Link href={`/sitzungen/${sitzungId}/abstimmungen/neu`}>Neue Online-Abstimmung</Link>
+                    </Button>
+                </div>
+            )}
         </section>
     );
 }
