@@ -204,7 +204,7 @@ class ZahlungTest extends TestCase
         $this->importiere([['betrag' => '30.00', 'name' => 'Lea Brunner', 'adresse' => ['Seeweg 4', '6000', 'Luzern'], 'ref' => 'K1']]);
         $b = Bankbuchung::where('bankreferenz', 'K1')->first();
 
-        $this->post("/zahlungen/{$b->id}/kontakt");
+        $this->post("/zahlungen/{$b->id}/kontakt", $this->get("/zahlungen/{$b->id}")->inertiaProps('neuerKontakt'))->assertSessionHasNoErrors();
 
         $kontakt = Kontakt::where('nachname', 'Brunner')->firstOrFail();
         $this->assertSame(['Lea', 'Seeweg 4', '6000', 'Luzern'], [$kontakt->vorname, $kontakt->strasse, $kontakt->plz, $kontakt->ort]);
@@ -219,7 +219,7 @@ class ZahlungTest extends TestCase
         $this->importiere([['betrag' => '30.00', 'name' => 'Léa Exemple', 'iban' => 'CH5604835012345678009', 'adresse' => ['1 rue Modèle', '75001', 'Paris', 'FR'], 'ref' => 'K2']]);
         $b = Bankbuchung::where('bankreferenz', 'K2')->first();
 
-        $this->post("/zahlungen/{$b->id}/kontakt");
+        $this->post("/zahlungen/{$b->id}/kontakt", $this->get("/zahlungen/{$b->id}")->inertiaProps('neuerKontakt'))->assertSessionHasNoErrors();
 
         $kontakt = Kontakt::where('nachname', 'Exemple')->firstOrFail();
         $this->assertSame(['FR', 'fr', '75001'], [$kontakt->land, $kontakt->sprache, $kontakt->plz]);

@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useEffect, useId, useState } from 'react';
 
-type Treffer = { id: number; name: string; ort: string | null };
+export type Treffer = { id: number; name: string; ort: string | null };
 
 // Picks another contact by typing part of the name. Results are a plain list of radio buttons:
 // simple for keyboards and screen readers, no custom combobox semantics needed.
@@ -17,7 +17,7 @@ export function KontaktAuswahl({
     label: string;
     ohne?: number;
     gewaehlt: number | null;
-    setze: (id: number | null) => void;
+    setze: (id: number | null, treffer?: Treffer) => void;
     fehler?: string;
 }) {
     const id = useId();
@@ -71,7 +71,7 @@ export function KontaktAuswahl({
                                 type="radio"
                                 name={`${id}-treffer`}
                                 checked={gewaehlt === t.id}
-                                onChange={() => setze(t.id)}
+                                onChange={() => setze(t.id, t)}
                                 className="accent-primary size-4"
                             />
                             <span>

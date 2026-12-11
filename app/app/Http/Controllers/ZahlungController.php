@@ -8,14 +8,13 @@ use App\Models\Kontakt;
 use App\Models\Kostenstelle;
 use App\Models\Spende;
 use App\Services\OnlineSpenden\OnlineSpenden;
+use App\Services\Zahlungen\KontaktKandidaten;
 use App\Services\Zahlungen\Zuordnung;
 use App\Support\Betrag;
 use App\Support\Iban;
-use App\Support\KontaktVorschlag;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -119,6 +118,9 @@ class ZahlungController extends Controller
                 'guthaben' => isset($vorschlag['guthaben']) ? Betrag::formatiere($vorschlag['guthaben']) : '',
             ],
             'kostenstellen' => $offen ? $this->kostenstellen($buchung) : [],
+            'passende' => $offen ? app(KontaktKandidaten::class)->fuer($buchung) : [],
+            'neuerKontakt' => $offen ? ZahlungskontaktController::vorlage($buchung) : null,
+            'kontaktOptionen' => ['typen' => Kontakt::TYPEN, 'laender' => Kontakt::LAENDER, 'sprachen' => Kontakt::SPRACHEN],
             'kandidaten' => $buchung->istGutschrift() ? [] : $this->kandidatenFuerRueckbuchung($buchung),
             // A credit may be a provider's payout of online donations; matching amounts first.
             'auszahlungen' => $offen
@@ -231,17 +233,6 @@ class ZahlungController extends Controller
         }
 
         return $this->weiter('Sammelgutschrift zugeordnet.');
-    }
-
-    /** New contact from the payer's details, then back to the entry with this contact chosen. */
-    public function kontaktAnlegen(Bankbuchung $buchung): RedirectResponse
-    {
-        $daten = KontaktVorschlag::ausBuchung($buchung);
-        abort_if($daten === null, 422);
-        $kontakt = DB::transaction(fn () => Kontakt::create($daten));
-        $buchung->update(['kontakt_id' => $kontakt->id, 'hinweis' => 'Neu angelegter Kontakt, bitte zuordnen.']);
-
-        return back()->with('status', "Kontakt «{$kontakt->anzeigename()}» angelegt und im neuen Fenster zum Bearbeiten geöffnet.");
     }
 
     private function kandidatenFuerRueckbuchung(Bankbuchung $b): array

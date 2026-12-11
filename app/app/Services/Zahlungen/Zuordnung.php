@@ -117,7 +117,12 @@ class Zuordnung
 
         // 3. Name and address: only a proposal.
         $vorschlag = $this->kontaktNachName($b);
-        $this->pruefen($b, $vorschlag, $vorschlag ? 'Vorschlag über den Namen.' : 'Kein passender Kontakt gefunden.', ['spende' => $b->betrag_rappen]);
+        $rechnung = $vorschlag ? $this->aeltesteOffene($vorschlag) : null;
+        // An open fee comes first, so that it does not end up on a donation receipt.
+        $beitrag = $rechnung ? min($b->betrag_rappen, $rechnung->offenRappen()) : 0;
+        $this->pruefen($b, $vorschlag, $vorschlag ? 'Vorschlag über den Namen.' : 'Kein eindeutiger Kontakt.', array_filter([
+            'beitrag' => $beitrag, 'beitragsrechnung_id' => $beitrag ? $rechnung->id : null, 'spende' => $b->betrag_rappen - $beitrag,
+        ]));
     }
 
     private function beitragOderPruefen(Bankbuchung $b, Kontakt $kontakt, ?Beitragsrechnung $rechnung): void

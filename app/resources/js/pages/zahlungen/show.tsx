@@ -1,14 +1,15 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
 import { Auswahl, Textfeld } from '@/components/bausteine/felder';
-import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Meldung } from '@/components/bausteine/meldung';
 import { figurFuerZahlung, Statusfigur } from '@/components/bausteine/statusfigur';
+import { type KontaktAngaben, type KontaktOptionen, type Passend, ZahlungsKontakt } from '@/components/bausteine/zahlungs-kontakt';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { datum, waehrung } from '@/lib/format';
-import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { FormEvent, ReactNode, useEffect, useState } from 'react';
+import { betrag, datum, liesBetrag, waehrung } from '@/lib/format';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 
 type Buchung = {
     id: number;
@@ -36,6 +37,9 @@ type Props = {
     buchung: Buchung;
     vorschlag: { beitrag: string; beitragsrechnung_id: number | null; spende: string; guthaben: string };
     kostenstellen: Record<string, string>;
+    passende: Passend[];
+    neuerKontakt: KontaktAngaben | null;
+    kontaktOptionen: KontaktOptionen;
     kandidaten: { id: number; text: string }[];
     auszahlungen: Auszahlung[];
 };
@@ -54,7 +58,8 @@ function Zeile({ titel, children }: { titel: string; children: ReactNode }) {
     );
 }
 
-export default function Buchung({ buchung, vorschlag, kostenstellen, kandidaten, auszahlungen }: Props) {
+export default function Buchung(props: Props) {
+    const { buchung, kandidaten, auszahlungen } = props;
     const offenFuerEntscheid = buchung.status === 'vorgeschlagen';
 
     // The contact may have been edited in another window: show its current name on return.
@@ -63,6 +68,15 @@ export default function Buchung({ buchung, vorschlag, kostenstellen, kandidaten,
         window.addEventListener('focus', neuLaden);
         return () => window.removeEventListener('focus', neuLaden);
     }, []);
+
+    // A newly created contact rebuilds the form, and the button that had the focus is gone with it.
+    const kontaktId = buchung.kontakt?.id ?? null;
+    const vorher = useRef(kontaktId);
+    useEffect(() => {
+        if (vorher.current === null && kontaktId !== null) document.getElementById('zuordnen')?.focus();
+        vorher.current = kontaktId;
+    }, [kontaktId]);
+
     const titel = `${buchung.gutschrift ? 'Gutschrift' : 'Belastung'} ${waehrung()} ${buchung.betrag}`;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Zahlungen', href: `/zahlungen?status=${buchung.status}` },
@@ -109,9 +123,7 @@ export default function Buchung({ buchung, vorschlag, kostenstellen, kandidaten,
                     )}
                 </dl>
 
-                {offenFuerEntscheid && buchung.gutschrift && (
-                    <Zuordnen key={buchung.kontakt?.id ?? 0} buchung={buchung} vorschlag={vorschlag} kostenstellen={kostenstellen} />
-                )}
+                {offenFuerEntscheid && buchung.gutschrift && <Zuordnen key={`${buchung.id}-${buchung.kontakt?.id ?? 0}`} {...props} />}
                 {offenFuerEntscheid && !buchung.gutschrift && <Rueckbuchen buchung={buchung} kandidaten={kandidaten} />}
                 {offenFuerEntscheid && buchung.gutschrift && auszahlungen.length > 0 && (
                     <Sammelgutschrift buchung={buchung} auszahlungen={auszahlungen} />
@@ -153,29 +165,7 @@ export default function Buchung({ buchung, vorschlag, kostenstellen, kandidaten,
     );
 }
 
-/**
- * Creates the contact and opens it for editing in a new window. The window is opened within the click,
- * so popup blockers allow it, and gets its address once the contact exists.
- */
-function kontaktAnlegen(buchungId: number) {
-    const fenster = window.open('', '_blank');
-    router.post(
-        `/zahlungen/${buchungId}/kontakt`,
-        {},
-        {
-            preserveScroll: true,
-            onSuccess: (seite) => {
-                const kontakt = (seite.props as unknown as Props).buchung.kontakt;
-                if (fenster && kontakt) fenster.location.href = `/kontakte/${kontakt.id}/edit`;
-                else fenster?.close();
-            },
-            onError: () => fenster?.close(),
-        },
-    );
-}
-
-function Zuordnen({ buchung, vorschlag, kostenstellen }: { buchung: Buchung; vorschlag: Props['vorschlag']; kostenstellen: Props['kostenstellen'] }) {
-    const darf = usePage<SharedData>().props.auth.darf;
+function Zuordnen({ buchung, vorschlag, kostenstellen, passende, neuerKontakt, kontaktOptionen, auszahlungen }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         kontakt_id: buchung.kontakt?.id ?? (null as number | null),
         beitrag: vorschlag.beitrag,
@@ -186,6 +176,33 @@ function Zuordnen({ buchung, vorschlag, kostenstellen }: { buchung: Buchung; vor
         kostenstelle_id: buchung.kostenstelle,
     });
     const [offene, setOffene] = useState<Offen[]>([]);
+    const [kontakt, setKontakt] = useState(buchung.kontakt);
+    const [hinweis, setHinweis] = useState('');
+    const vonHand = useRef(false);
+    // Open the proposals right away, except where no contact is needed: another currency, or a provider's payout.
+    const ohneKontakt = buchung.waehrung !== waehrung() || auszahlungen.some((a) => a.netto === buchung.betrag);
+
+    const waehle = (neu: { id: number; name: string }) => {
+        vonHand.current = true;
+        setKontakt(neu);
+        setData('kontakt_id', neu.id);
+    };
+
+    // For a contact picked by hand an open fee comes first; the rest stays a donation.
+    const teileAuf = (rechnungen: Offen[]) => {
+        const summe = liesBetrag(buchung.betrag) ?? 0;
+        const offen = rechnungen.length ? (liesBetrag(rechnungen[0].offen) ?? 0) : 0;
+        const beitrag = Math.min(summe, offen);
+        const text = (rappen: number) => (rappen > 0 ? betrag(rappen / 100) : '');
+        setData((alt) => ({
+            ...alt,
+            beitrag: text(beitrag),
+            beitragsrechnung_id: beitrag > 0 ? String(rechnungen[0].id) : '',
+            spende: text(summe - beitrag),
+            guthaben: '',
+        }));
+        setHinweis(beitrag > 0 ? `${rechnungen[0].text}: als Beitrag eingesetzt.` : '');
+    };
 
     useEffect(() => {
         if (!data.kontakt_id) {
@@ -194,9 +211,13 @@ function Zuordnen({ buchung, vorschlag, kostenstellen }: { buchung: Buchung; vor
         }
         fetch(`/kontakte/${data.kontakt_id}/offene-beitraege`, { headers: { Accept: 'application/json' } })
             .then((r) => r.json())
-            .then(setOffene)
+            .then((rechnungen: Offen[]) => {
+                setOffene(rechnungen);
+                if (vonHand.current) teileAuf(rechnungen);
+                vonHand.current = false;
+            })
             .catch(() => setOffene([]));
-    }, [data.kontakt_id]);
+    }, [data.kontakt_id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const absenden = (e: FormEvent) => {
         e.preventDefault();
@@ -205,34 +226,37 @@ function Zuordnen({ buchung, vorschlag, kostenstellen }: { buchung: Buchung; vor
 
     return (
         <section className="grid gap-4" aria-labelledby="zuordnen">
-            <h2 id="zuordnen" className="titel-abschnitt">
+            <h2 id="zuordnen" tabIndex={-1} className="titel-abschnitt">
                 Zuordnen
             </h2>
             <FehlerUebersicht fehler={errors} />
             <form onSubmit={absenden} noValidate className="grid gap-4">
-                {buchung.kontakt && (
+                <div className="grid gap-2">
                     <p className="text-sm">
-                        Vorschlag: <strong>{buchung.kontakt.name}</strong>{' '}
-                        <a href={`/kontakte/${buchung.kontakt.id}/edit`} target="_blank" rel="noreferrer" className="underline">
-                            bearbeiten<span className="sr-only"> (öffnet ein neues Fenster)</span>
-                        </a>
+                        {kontakt ? (
+                            <>
+                                Kontakt: <strong>{kontakt.name}</strong>{' '}
+                                <a href={`/kontakte/${kontakt.id}/edit`} target="_blank" rel="noreferrer" className="underline">
+                                    bearbeiten<span className="sr-only"> (öffnet ein neues Fenster)</span>
+                                </a>
+                            </>
+                        ) : (
+                            'Noch kein Kontakt gewählt.'
+                        )}
                     </p>
-                )}
-                <KontaktAuswahl
-                    label={buchung.kontakt ? 'Anderen Kontakt wählen' : 'Kontakt suchen'}
-                    gewaehlt={data.kontakt_id}
-                    setze={(id) => setData('kontakt_id', id ?? buchung.kontakt?.id ?? null)}
-                    fehler={errors.kontakt_id}
-                />
-                {!buchung.kontakt && buchung.gegenpartei && darf?.bearbeiten && (
-                    <p className="text-sm">
-                        Noch nicht erfasst?{' '}
-                        <button type="button" className="underline" onClick={() => kontaktAnlegen(buchung.id)}>
-                            «{buchung.gegenpartei}» als neuen Kontakt anlegen
-                        </button>{' '}
-                        (öffnet ihn zum Bearbeiten in einem neuen Fenster)
-                    </p>
-                )}
+                    <div>
+                        <ZahlungsKontakt
+                            buchung={buchung}
+                            passende={passende}
+                            angaben={neuerKontakt}
+                            optionen={kontaktOptionen}
+                            gewaehlt={kontakt !== null}
+                            sofort={!buchung.kontakt && !ohneKontakt}
+                            waehle={waehle}
+                        />
+                    </div>
+                    <InputError id="kontakt_id-fehler" message={errors.kontakt_id} />
+                </div>
 
                 <fieldset className="grid gap-4 sm:grid-cols-3">
                     <legend className="titel-gruppe mb-2">
@@ -264,6 +288,9 @@ function Zuordnen({ buchung, vorschlag, kostenstellen }: { buchung: Buchung; vor
                         hinweis="Vorauszahlung, wird mit dem nächsten Beitrag verrechnet."
                     />
                 </fieldset>
+                <p role="status" className="text-sm empty:hidden">
+                    {hinweis}
+                </p>
                 {data.beitrag !== '' && data.beitrag !== '0' && (
                     <Auswahl
                         id="beitragsrechnung_id"

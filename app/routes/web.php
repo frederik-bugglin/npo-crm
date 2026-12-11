@@ -46,6 +46,7 @@ use App\Http\Controllers\VerlaufController;
 use App\Http\Controllers\VersandController;
 use App\Http\Controllers\VorlageController;
 use App\Http\Controllers\ZahlungController;
+use App\Http\Controllers\ZahlungskontaktController;
 use Illuminate\Support\Facades\Route;
 
 // No public start page: the CRM holds personal data, so everything sits behind the login.
@@ -118,7 +119,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('zahlungen/{buchung}/ignorieren', [ZahlungController::class, 'ignorieren'])->name('zahlungen.ignorieren');
         Route::post('zahlungen/{buchung}/aufheben', [ZahlungController::class, 'aufheben'])->name('zahlungen.aufheben');
         Route::post('zahlungen/{buchung}/rueckbuchen', [ZahlungController::class, 'rueckbuchen'])->name('zahlungen.rueckbuchen');
-        Route::post('zahlungen/{buchung}/kontakt', [ZahlungController::class, 'kontaktAnlegen'])->name('zahlungen.kontakt');
+        Route::post('zahlungen/{buchung}/kontakt', ZahlungskontaktController::class)->name('zahlungen.kontakt');
         Route::post('zahlungen/{buchung}/sammelgutschrift', [ZahlungController::class, 'sammelgutschrift'])->name('zahlungen.sammelgutschrift');
         Route::get('online-spenden', [OnlineSpendeController::class, 'index'])->name('online.index');
         Route::post('online-spenden/import', [OnlineSpendeController::class, 'import'])->name('online.import');
