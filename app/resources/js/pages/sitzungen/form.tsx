@@ -13,7 +13,7 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 
-type Traktandum = { titel: string; beschreibung: string };
+type Traktandum = { id?: number; titel: string; beschreibung: string };
 type Sitzung = {
     id?: number;
     art: string;
@@ -357,13 +357,16 @@ function Eingeladene({ sitzungId, teilnehmende, darf }: { sitzungId: number; tei
                     )}
                 </div>
             )}
-            {teilnehmende.length > 0 && (
-                <div>
+            <div className="flex flex-wrap gap-2">
+                {teilnehmende.length > 0 && (
                     <Button asChild variant="outline">
                         <Link href={`/sitzungen/${sitzungId}/praesenz`}>Präsenz und Stimmrecht</Link>
                     </Button>
-                </div>
-            )}
+                )}
+                <Button asChild variant="outline">
+                    <Link href={`/sitzungen/${sitzungId}/protokoll`}>Protokoll</Link>
+                </Button>
+            </div>
             {teilnehmende.length > 0 && (
                 <details className="rounded-md border p-3">
                     <summary className="cursor-pointer text-sm font-medium">Liste anzeigen</summary>

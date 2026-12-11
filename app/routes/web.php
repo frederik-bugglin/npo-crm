@@ -36,6 +36,7 @@ use App\Http\Controllers\SelbstpflegeController;
 use App\Http\Controllers\SelbstpflegeOeffentlichController;
 use App\Http\Controllers\SignaturController;
 use App\Http\Controllers\SitzungController;
+use App\Http\Controllers\SitzungProtokollController;
 use App\Http\Controllers\SpendeController;
 use App\Http\Controllers\SpesenController;
 use App\Http\Controllers\SpesenOeffentlichController;
@@ -303,10 +304,19 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('abstimmungen/{abstimmung}', [AbstimmungController::class, 'destroy'])->name('abstimmungen.destroy');
         Route::post('abstimmungen/{abstimmung}/starten', [AbstimmungController::class, 'starten'])->name('abstimmungen.starten');
         Route::post('abstimmungen/{abstimmung}/beenden', [AbstimmungController::class, 'beenden'])->name('abstimmungen.beenden');
+        Route::put('sitzungen/{sitzung}/protokoll', [SitzungProtokollController::class, 'kopf'])->name('protokoll.kopf');
+        Route::post('sitzungen/{sitzung}/protokoll/eintraege', [SitzungProtokollController::class, 'eintragSpeichern'])->name('protokoll.eintrag');
+        Route::delete('sitzung-eintraege/{eintrag}', [SitzungProtokollController::class, 'eintragEntfernen'])->name('protokoll.eintrag.entfernen');
+        Route::put('sitzung-eintraege/{eintrag}/erledigt', [SitzungProtokollController::class, 'erledigt'])->name('protokoll.erledigt');
+        Route::post('sitzungen/{sitzung}/protokoll/abschliessen', [SitzungProtokollController::class, 'abschliessen'])->name('protokoll.abschliessen');
+        Route::delete('sitzungen/{sitzung}/protokoll/abschliessen', [SitzungProtokollController::class, 'oeffnen'])->name('protokoll.oeffnen');
         Route::post('sitzungen/{sitzung}/anwesende', [SitzungController::class, 'anwesendHinzufuegen'])->name('sitzungen.anwesende');
     });
     Route::get('sitzungen/{sitzung}', [SitzungController::class, 'show'])->whereNumber('sitzung')->name('sitzungen.show');
     Route::get('abstimmungen/{abstimmung}', [AbstimmungController::class, 'show'])->name('abstimmungen.show');
+    Route::get('sitzungen/{sitzung}/protokoll', [SitzungProtokollController::class, 'show'])->name('protokoll.show');
+    Route::get('sitzungen/{sitzung}/protokoll.pdf', [SitzungProtokollController::class, 'pdf'])->name('protokoll.pdf');
+    Route::get('pendenzen', [SitzungProtokollController::class, 'pendenzen'])->name('pendenzen.index');
     Route::get('sitzungen/{sitzung}/praesenz', [SitzungController::class, 'praesenz'])->name('sitzungen.praesenz');
     Route::get('sitzung-anhaenge/{anhang}', [SitzungController::class, 'anhang'])->name('sitzungen.anhang');
 

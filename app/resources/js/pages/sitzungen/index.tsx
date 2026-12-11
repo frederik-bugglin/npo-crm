@@ -42,7 +42,15 @@ function Liste({ id, titel, eintraege }: { id: string; titel: string; eintraege:
     );
 }
 
-export default function Sitzungen({ bevorstehend, vergangen }: { bevorstehend: Eintrag[]; vergangen: Eintrag[] }) {
+export default function Sitzungen({
+    bevorstehend,
+    vergangen,
+    offenePendenzen = 0,
+}: {
+    bevorstehend: Eintrag[];
+    vergangen: Eintrag[];
+    offenePendenzen?: number;
+}) {
     const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
     const leer = bevorstehend.length === 0 && vergangen.length === 0;
 
@@ -52,11 +60,16 @@ export default function Sitzungen({ bevorstehend, vergangen }: { bevorstehend: E
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h1 className="titel-seite">Sitzungen</h1>
-                    {darf && (
-                        <Button asChild>
-                            <Link href="/sitzungen/neu">Neue Sitzung</Link>
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                            <Link href="/pendenzen">Pendenzen{offenePendenzen > 0 && ` (${offenePendenzen})`}</Link>
                         </Button>
-                    )}
+                        {darf && (
+                            <Button asChild>
+                                <Link href="/sitzungen/neu">Neue Sitzung</Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
                 <Meldung />
                 {leer && (
