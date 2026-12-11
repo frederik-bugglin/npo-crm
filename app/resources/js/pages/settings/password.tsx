@@ -1,8 +1,8 @@
+import { Gespeichert } from '@/components/bausteine/gespeichert';
 import InputError from '@/components/input-error';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem } from '@/types';
-import { Transition } from '@headlessui/react';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler, useRef } from 'react';
 
@@ -109,16 +109,7 @@ export default function Password() {
 
                         <div className="flex items-center gap-4">
                             <Button disabled={processing}>Passwort speichern</Button>
-
-                            <Transition
-                                show={recentlySuccessful}
-                                enter="transition ease-in-out"
-                                enterFrom="opacity-0"
-                                leave="transition ease-in-out"
-                                leaveTo="opacity-0"
-                            >
-                                <p className="text-foreground text-sm">Gespeichert</p>
-                            </Transition>
+                            <Gespeichert sichtbar={recentlySuccessful} />
                         </div>
                     </form>
                 </div>

@@ -165,15 +165,15 @@ export default function BuchungAnsicht({ buchung }: { buchung: Buchung }) {
                 )}
                 <table className="w-full text-sm">
                     <caption className="sr-only">Buchungszeilen</caption>
-                    <thead>
+                    <thead className="beschriftung">
                         <tr className="border-b text-left">
-                            <th scope="col" className="py-2 font-medium">
+                            <th scope="col" className="py-2">
                                 Konto
                             </th>
-                            <th scope="col" className="py-2 text-right font-medium">
+                            <th scope="col" className="py-2 text-right">
                                 Soll
                             </th>
-                            <th scope="col" className="py-2 text-right font-medium">
+                            <th scope="col" className="py-2 text-right">
                                 Haben
                             </th>
                         </tr>

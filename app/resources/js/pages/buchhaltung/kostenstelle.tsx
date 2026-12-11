@@ -53,7 +53,7 @@ export default function KostenstelleFormular({
                             <h2 id="ergebnis-titel" className="titel-abschnitt">
                                 Ergebnis
                             </h2>
-                            <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                            <label className="beschriftung grid gap-1.5">
                                 Geschäftsjahr
                                 <select
                                     value={auswertung.jahr}

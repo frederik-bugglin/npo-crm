@@ -1,5 +1,6 @@
 import { Bestaetigen } from '@/components/bausteine/bestaetigen';
 import { Textbereich } from '@/components/bausteine/felder';
+import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { Meldung } from '@/components/bausteine/meldung';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -57,7 +58,7 @@ function Kapitaltabelle({ spalten, zeilen }: { spalten: string[]; zeilen: Kapita
                             {betraege.map((titel, i) =>
                                 z.werte[i] === null ? null : (
                                     <div key={titel} className="contents">
-                                        <dt className="text-xs leading-5 font-normal tracking-wider uppercase">{titel}</dt>
+                                        <dt className="beschriftung leading-5">{titel}</dt>
                                         <dd className={cn('text-right', i === betraege.length - 1 && 'font-semibold')}>{chf(z.werte[i])}</dd>
                                     </div>
                                 ),
@@ -67,10 +68,10 @@ function Kapitaltabelle({ spalten, zeilen }: { spalten: string[]; zeilen: Kapita
                 ))}
             </ul>
             <table className="hidden w-full text-sm tabular-nums sm:table">
-                <thead className="border-b text-xs tracking-wider uppercase">
+                <thead className="beschriftung border-b">
                     <tr>
                         {spalten.map((t, i) => (
-                            <th key={t} scope="col" className={`py-1 pr-2 font-medium ${i ? 'text-right' : 'text-left'}`}>
+                            <th key={t} scope="col" className={`py-1 pr-2 ${i ? 'text-right' : 'text-left'}`}>
                                 {t}
                             </th>
                         ))}
@@ -98,16 +99,16 @@ function Tabelle({ gruppe, jahr, vorjahr }: { gruppe: Gruppe; jahr: string; vorj
         <div className="overflow-x-auto">
             <table className="w-full min-w-72 text-sm tabular-nums">
                 <caption className="pb-1 text-left font-semibold">{gruppe.titel}</caption>
-                <thead className="border-b text-xs tracking-wider uppercase">
+                <thead className="beschriftung border-b">
                     <tr>
-                        <th scope="col" className="py-1 pr-2 text-left font-medium">
+                        <th scope="col" className="py-1 pr-2 text-left">
                             Konto
                         </th>
-                        <th scope="col" className="py-1 pr-2 text-right font-medium whitespace-nowrap">
+                        <th scope="col" className="py-1 pr-2 text-right whitespace-nowrap">
                             {jahr}
                         </th>
                         {vorjahr && (
-                            <th scope="col" className="py-1 text-right font-medium whitespace-nowrap">
+                            <th scope="col" className="py-1 text-right whitespace-nowrap">
                                 {vorjahr}
                             </th>
                         )}
@@ -152,16 +153,16 @@ function FerTabelle({ titel, zeilen, jahr, vorjahr }: { titel: string; zeilen: F
         <div className="overflow-x-auto">
             <table className="w-full min-w-72 text-sm tabular-nums">
                 <caption className="pb-1 text-left font-semibold">{titel}</caption>
-                <thead className="border-b text-xs tracking-wider uppercase">
+                <thead className="beschriftung border-b">
                     <tr>
-                        <th scope="col" className="py-1 pr-2 text-left font-medium">
+                        <th scope="col" className="py-1 pr-2 text-left">
                             <span className="sr-only">Position</span>
                         </th>
-                        <th scope="col" className="py-1 pr-2 text-right font-medium whitespace-nowrap">
+                        <th scope="col" className="py-1 pr-2 text-right whitespace-nowrap">
                             {jahr}
                         </th>
                         {vorjahr && (
-                            <th scope="col" className="py-1 text-right font-medium whitespace-nowrap">
+                            <th scope="col" className="py-1 text-right whitespace-nowrap">
                                 {vorjahr}
                             </th>
                         )}
@@ -194,10 +195,10 @@ function Fer21Ansicht({
     texte: Props['texte'];
     darf: boolean;
 }) {
-    const { data, setData, put, processing, errors, isDirty } = useForm(texte);
+    const { data, setData, put, processing, errors, isDirty, setDefaults, recentlySuccessful } = useForm(texte);
     const speichern = (e: FormEvent) => {
         e.preventDefault();
-        put(`/buchhaltung/jahre/${jahr.id}/texte`, { preserveScroll: true });
+        put(`/buchhaltung/jahre/${jahr.id}/texte`, { preserveScroll: true, onSuccess: () => setDefaults() });
     };
     const o = fer.kapital.organisation;
 
@@ -275,10 +276,11 @@ function Fer21Ansicht({
                         />
                     </fieldset>
                     {darf && (
-                        <div>
+                        <div className="flex flex-wrap items-center gap-3">
                             <Button type="submit" variant="outline" disabled={processing || !isDirty}>
                                 Texte speichern
                             </Button>
+                            <Gespeichert sichtbar={recentlySuccessful && !isDirty} />
                         </div>
                     )}
                 </form>
@@ -303,7 +305,7 @@ export default function Berichte({ jahr, vorjahr, jahre, bericht, fonds, hindern
                             {jahr.zeitraum}, {jahr.abgeschlossen ? 'abgeschlossen' : 'offen'}
                         </p>
                     </div>
-                    <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                    <label className="beschriftung grid gap-1.5">
                         Geschäftsjahr
                         <select
                             value={String(jahr.id)}

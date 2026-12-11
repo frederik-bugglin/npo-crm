@@ -1,4 +1,5 @@
 import { Meldung } from '@/components/bausteine/meldung';
+import { figurFuerSendung, Statusfigur } from '@/components/bausteine/statusfigur';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { datum } from '@/lib/format';
@@ -46,7 +47,13 @@ export default function SendungDetail({ sendung: s }: Props) {
             <div className="flex max-w-3xl flex-col gap-6 p-4">
                 <div className="grid gap-1">
                     <h1 className="titel-seite">{titel}</h1>
-                    <p className="text-muted-foreground text-sm">{s.status_text}</p>
+                    <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                        <Statusfigur
+                            figur={figurFuerSendung(s.status)}
+                            className={s.status === 'fehler' || s.status === 'ruecklaeufer' ? 'text-destructive' : 'text-foreground'}
+                        />
+                        {s.status_text}
+                    </p>
                 </div>
                 <Meldung />
                 <dl className="grid gap-3 rounded-lg border p-4">

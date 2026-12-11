@@ -168,7 +168,7 @@ export function Gruppe({ titel, children, className }: { titel: string; children
 }
 
 const dateiKlasse =
-    'file:border-input file:text-foreground hover:file:bg-muted w-full min-w-0 text-sm file:mr-3 file:h-9 file:border file:bg-transparent file:px-4 file:text-xs file:font-semibold file:tracking-widest file:uppercase';
+    'file:border-input file:text-foreground hover:file:bg-muted w-full min-w-0 text-sm file:mr-3 file:h-9 file:border file:bg-transparent file:px-3 file:text-sm file:font-extrabold';
 
 export function Dateifeld({ setze, accept, ...basis }: Basis & { setze: (datei: File | null) => void; accept?: string }) {
     return (
