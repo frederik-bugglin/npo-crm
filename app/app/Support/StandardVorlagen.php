@@ -80,6 +80,12 @@ final class StandardVorlagen
             'beschreibung' => 'Anfangstext für ein neues Rundschreiben, z.B. die Einladung zur Vereinsversammlung. Angaben in eckigen Klammern füllt ihr bei jedem Versand aus.',
             'platzhalter' => [],
         ],
+        'abstimmung' => [
+            'titel' => 'Online-Abstimmung',
+            'mail' => true,
+            'beschreibung' => 'Persönlicher Link zur Online-Abstimmung vor einer Sitzung. Auf Papier steht zusätzlich ein QR-Code unter dem Link.',
+            'platzhalter' => ['abstimmung' => 'Titel der Abstimmung', 'sitzung' => 'Titel der Sitzung', 'frist' => 'Abstimmen bis, mit Wochentag und Zeit', 'fragen' => 'Die Fragen, nummeriert', 'link' => 'Persönlicher Link als eigener Absatz'],
+        ],
         'brief' => [
             'titel' => 'Allgemeiner Brief',
             'beschreibung' => 'Grundlage für einzelne Briefe und den Einzahlungsschein ohne Rechnung.',

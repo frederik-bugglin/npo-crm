@@ -33,6 +33,7 @@ class KontaktZusammenfuehrung
         'online_spenden' => ['kontakt_id'],
         'verlaufseintraege' => ['kontakt_id'],
         'sitzung_teilnahmen' => ['kontakt_id'],
+        'abstimmung_zugaenge' => ['kontakt_id'],
     ];
 
     /** Pairs that are probably the same person: same e-mail, or same name and postal code. */

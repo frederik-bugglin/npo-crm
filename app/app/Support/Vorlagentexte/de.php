@@ -107,6 +107,11 @@ Wir freuen uns auf euch.
 Freundliche Grüsse',
             'mail_zusatz' => '',
         ],
+        'abstimmung' => [
+            'betreff' => 'Online abstimmen: {abstimmung}',
+            'text' => "{anrede_du}\n\nIm Hinblick auf die {sitzung} kannst du online abstimmen über:\n\n{fragen}\n\nDein persönlicher Link:\n\n{link}\n\nDie Abstimmung ist geheim und läuft bis {frist}. Du kannst einmal abstimmen. Bitte leite den Link nicht weiter.\n\nFreundliche Grüsse",
+            'mail_zusatz' => '',
+        ],
         'brief' => [
             'betreff' => 'Einzahlungsschein',
             'text' => '{anrede_du}
@@ -220,6 +225,11 @@ Traktanden:
 Wir freuen uns auf Sie.
 
 Freundliche Grüsse',
+            'mail_zusatz' => '',
+        ],
+        'abstimmung' => [
+            'betreff' => 'Online abstimmen: {abstimmung}',
+            'text' => "{anrede}\n\nIm Hinblick auf die {sitzung} können Sie online abstimmen über:\n\n{fragen}\n\nIhr persönlicher Link:\n\n{link}\n\nDie Abstimmung ist geheim und läuft bis {frist}. Sie können einmal abstimmen. Bitte leiten Sie den Link nicht weiter.\n\nFreundliche Grüsse",
             'mail_zusatz' => '',
         ],
         'brief' => [

@@ -9,17 +9,19 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-type Person = { id: number; name: string; ort: string | null; anwesend: boolean; stimmberechtigt: boolean };
+type Person = { id: number; name: string; ort: string | null; anwesend: boolean; stimmberechtigt: boolean; online: boolean };
 type Zahlen = { anwesend: number; stimmen: number; mehr: number; zweidrittel: number };
 
 export default function Praesenz({
     sitzung,
     personen,
     zahlen,
+    online_anwesend,
 }: {
     sitzung: { id: number; titel: string; wann: string };
     personen: Person[];
     zahlen: Zahlen;
+    online_anwesend: number;
 }) {
     const darf = usePage<SharedData>().props.auth.darf?.bearbeiten;
     const [q, setQ] = useState('');
@@ -59,11 +61,18 @@ export default function Praesenz({
                         <dd className="text-right font-medium tabular-nums">{zahlen.stimmen}</dd>
                         <dt>Absolutes Mehr</dt>
                         <dd className="text-right tabular-nums">{zahlen.stimmen ? zahlen.mehr : '–'}</dd>
+                        {online_anwesend > 0 && (
+                            <>
+                                <dt>Davon schon online abgestimmt</dt>
+                                <dd className="text-right tabular-nums">{online_anwesend}</dd>
+                            </>
+                        )}
                         <dt>Zweidrittelmehr</dt>
                         <dd className="text-right tabular-nums">{zahlen.stimmen ? zahlen.zweidrittel : '–'}</dd>
                     </dl>
                     <p className="text-muted-foreground text-sm">
-                        Welches Mehr gilt, legen eure Statuten fest. Oft reicht für Wahlen und Beschlüsse das einfache Mehr der abgegebenen Stimmen.
+                        Fragen der Online-Abstimmung sind entschieden und werden an der Versammlung nicht nochmals abgestimmt. Welches Mehr gilt,
+                        legen eure Statuten fest. Oft reicht für Wahlen und Beschlüsse das einfache Mehr der abgegebenen Stimmen.
                     </p>
                 </section>
 
@@ -107,6 +116,7 @@ export default function Praesenz({
                                     <span className="min-w-0">
                                         {p.name}
                                         {p.ort && <span className="text-muted-foreground">, {p.ort}</span>}
+                                        {p.online && <span className="text-muted-foreground block text-sm">hat online abgestimmt</span>}
                                     </span>
                                 </span>
                                 <span className="flex flex-wrap gap-4 text-sm">

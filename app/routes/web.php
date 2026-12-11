@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AbstimmungController;
+use App\Http\Controllers\AbstimmungOeffentlichController;
 use App\Http\Controllers\AdresslistenController;
 use App\Http\Controllers\AufbewahrungController;
 use App\Http\Controllers\BankverbindungController;
@@ -64,6 +66,12 @@ Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
 Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
     Route::get('s/{token}', [SpesenOeffentlichController::class, 'show'])->name('spesen.oeffentlich');
     Route::post('s/{token}', [SpesenOeffentlichController::class, 'einreichen'])->middleware('throttle:10,1');
+});
+
+// Members with a vote take part in an online vote with their personal link.
+Route::middleware(['throttle:30,1', 'kein-referer'])->group(function () {
+    Route::get('a/{token}', [AbstimmungOeffentlichController::class, 'show'])->name('abstimmungen.oeffentlich');
+    Route::post('a/{token}', [AbstimmungOeffentlichController::class, 'abstimmen'])->middleware('throttle:10,1');
 });
 
 // Public locality directory (©swisstopo) for postcode autofill, also on the self-service page.
@@ -289,9 +297,16 @@ Route::middleware(['auth'])->group(function () {
         Route::get('sitzungen/{sitzung}/vorschau', [SitzungController::class, 'vorschau'])->name('sitzungen.vorschau');
         Route::post('sitzungen/{sitzung}/einladen', [SitzungController::class, 'einladen'])->name('sitzungen.einladen');
         Route::put('sitzung-teilnahmen/{teilnahme}', [SitzungController::class, 'teilnahmeAendern'])->name('sitzungen.teilnahme.aendern');
+        Route::get('sitzungen/{sitzung}/abstimmungen/neu', [AbstimmungController::class, 'create'])->name('abstimmungen.create');
+        Route::post('sitzungen/{sitzung}/abstimmungen', [AbstimmungController::class, 'store'])->name('abstimmungen.store');
+        Route::put('abstimmungen/{abstimmung}', [AbstimmungController::class, 'update'])->name('abstimmungen.update');
+        Route::delete('abstimmungen/{abstimmung}', [AbstimmungController::class, 'destroy'])->name('abstimmungen.destroy');
+        Route::post('abstimmungen/{abstimmung}/starten', [AbstimmungController::class, 'starten'])->name('abstimmungen.starten');
+        Route::post('abstimmungen/{abstimmung}/beenden', [AbstimmungController::class, 'beenden'])->name('abstimmungen.beenden');
         Route::post('sitzungen/{sitzung}/anwesende', [SitzungController::class, 'anwesendHinzufuegen'])->name('sitzungen.anwesende');
     });
     Route::get('sitzungen/{sitzung}', [SitzungController::class, 'show'])->whereNumber('sitzung')->name('sitzungen.show');
+    Route::get('abstimmungen/{abstimmung}', [AbstimmungController::class, 'show'])->name('abstimmungen.show');
     Route::get('sitzungen/{sitzung}/praesenz', [SitzungController::class, 'praesenz'])->name('sitzungen.praesenz');
     Route::get('sitzung-anhaenge/{anhang}', [SitzungController::class, 'anhang'])->name('sitzungen.anhang');
 

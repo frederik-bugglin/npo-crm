@@ -11,6 +11,7 @@ use App\Models\Protokoll;
 use App\Models\Sendung;
 use App\Models\SitzungTeilnahme;
 use App\Models\Verdankung;
+use App\Services\Abstimmungen\Abstimmungen;
 use App\Services\Beitraege\Beitragslauf;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
 use App\Services\Dokument;
@@ -95,6 +96,7 @@ class Versand
             'spendenbescheinigung' => $this->bescheinigungslauf->brief($bezug, $o),
             'selbstpflege' => app(Selbstpflege::class)->brief($bezug, $o),
             'einladung' => app(Einladung::class)->brief($bezug, $o),
+            'abstimmung' => app(Abstimmungen::class)->brief($bezug, $o),
             'rundschreiben' => app(Rundversand::class)->brief($bezug, collect([$s->kontakt]), $o),
         };
     }
@@ -113,6 +115,11 @@ class Versand
             $s->art === 'spendenbescheinigung' => $b->ersetzt_durch_id || $b->widerrufen_am ? 'Die Bescheinigung wurde ersetzt oder widerrufen.' : null,
             $s->art === 'dankesbrief' => $b->spenden()->gueltig()->doesntExist() ? 'Die verdankten Spenden wurden zurückgebucht.' : null,
             $s->art === 'einladung' => $b->sitzung->istVorbei() ? 'Die Sitzung hat bereits stattgefunden.' : null,
+            $s->art === 'abstimmung' => match (true) {
+                $b->abgestimmt_am !== null => 'Die Person hat bereits abgestimmt.',
+                $b->abstimmung->status() === 'beendet' => 'Die Abstimmung ist beendet.',
+                default => null,
+            },
             default => null,
         };
     }

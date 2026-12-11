@@ -121,6 +121,7 @@ class VorlageController extends Controller
             'link' => config('app.url').'/angaben/ABCD-EFGH', 'code' => 'ABCD-EFGH', 'frist' => now()->addDays(21)->format('d.m.Y'),
             'sitzung' => 'Mitgliederversammlung '.now()->year, 'sitzungsdatum' => Einladung::datum(now()->addDays(30), $sprache), 'zeit' => '19:30',
             'ort' => 'Gemeindesaal, Dorfstrasse 1, 3000 Bern', 'traktanden' => "1. Begrüssung\n\n2. Jahresbericht\n\n3. Jahresrechnung", 'hinweis' => '',
+            'abstimmung' => 'Statutenrevision', 'fragen' => "1. Genehmigt ihr die revidierten Statuten?\n2. Genehmigt ihr den Jahresbeitrag von CHF 50?",
         ];
         $empfaenger = $beispiel->adresszeilen($o->land);
         if ($art === 'dankesbrief_haushalt') {

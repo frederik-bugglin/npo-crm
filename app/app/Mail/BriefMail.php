@@ -38,7 +38,7 @@ class BriefMail extends Mailable
     public function attachments(): array
     {
         // These mails already say everything; a PDF of the letter would add nothing.
-        if (in_array($this->art, ['selbstpflege', 'rundschreiben'], true)) {
+        if (in_array($this->art, ['selbstpflege', 'rundschreiben', 'abstimmung'], true)) {
             return [];
         }
         // An invitation stands in the mail itself; it carries the meeting documents instead.

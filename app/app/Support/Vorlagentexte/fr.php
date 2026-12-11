@@ -48,6 +48,11 @@ return [
             'text' => "{anrede_du}\n\nNous vous invitons cordialement à notre prochaine assemblée générale.\n\nDate : [date]\nHeure : [heure]\nLieu : [lieu]\n\nOrdre du jour :\n[ordre du jour]\n\nNous nous réjouissons de vous voir.\n\nAmicalement",
             'mail_zusatz' => '',
         ],
+        'abstimmung' => [
+            'betreff' => 'Voter en ligne : {abstimmung}',
+            'text' => "{anrede_du}\n\nEn vue de la séance « {sitzung} », tu peux voter en ligne sur :\n\n{fragen}\n\nTon lien personnel :\n\n{link}\n\nLe vote est secret et dure jusqu’au {frist}. Tu peux voter une seule fois. Merci de ne pas transmettre ce lien.\n\nAmicalement",
+            'mail_zusatz' => '',
+        ],
         'brief' => [
             'betreff' => 'Bulletin de versement',
             'text' => "{anrede_du}\n\nTu trouveras ci-dessous un bulletin de versement pour ton paiement à {organisation}. Un grand merci.\n\nAmicalement",
@@ -98,6 +103,11 @@ return [
         'rundschreiben' => [
             'betreff' => 'Invitation à l’assemblée générale',
             'text' => "{anrede}\n\nNous vous invitons cordialement à notre prochaine assemblée générale.\n\nDate : [date]\nHeure : [heure]\nLieu : [lieu]\n\nOrdre du jour :\n[ordre du jour]\n\nNous nous réjouissons de vous accueillir.\n\nAvec nos meilleures salutations",
+            'mail_zusatz' => '',
+        ],
+        'abstimmung' => [
+            'betreff' => 'Voter en ligne : {abstimmung}',
+            'text' => "{anrede}\n\nEn vue de la séance « {sitzung} », vous pouvez voter en ligne sur :\n\n{fragen}\n\nVotre lien personnel :\n\n{link}\n\nLe vote est secret et dure jusqu’au {frist}. Vous pouvez voter une seule fois. Merci de ne pas transmettre ce lien.\n\nAvec nos meilleures salutations",
             'mail_zusatz' => '',
         ],
         'brief' => [
