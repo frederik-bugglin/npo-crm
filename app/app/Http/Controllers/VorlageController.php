@@ -8,6 +8,7 @@ use App\Models\Unterzeichnende;
 use App\Models\Vorlage;
 use App\Services\Dokument;
 use App\Services\QrRechnung;
+use App\Services\Sitzungen\Einladung;
 use App\Support\Betrag;
 use App\Support\Referenz;
 use App\Support\StandardVorlagen;
@@ -118,6 +119,8 @@ class VorlageController extends Controller
             'mitgliedschaft' => 'Aktivmitglied', 'stufe' => $art === 'mahnung_2' ? 2 : 1, 'spendendatum' => now()->format('d.m.Y'),
             'spenden_text' => __('brief.spenden_text.'.$this->form($request).'.eine', ['betrag' => Betrag::mitWaehrung(5000), 'datum' => now()->format('d.m.Y')], $sprache),
             'link' => config('app.url').'/angaben/ABCD-EFGH', 'code' => 'ABCD-EFGH', 'frist' => now()->addDays(21)->format('d.m.Y'),
+            'sitzung' => 'Mitgliederversammlung '.now()->year, 'sitzungsdatum' => Einladung::datum(now()->addDays(30), $sprache), 'zeit' => '19:30',
+            'ort' => 'Gemeindesaal, Dorfstrasse 1, 3000 Bern', 'traktanden' => "1. Begrüssung\n\n2. Jahresbericht\n\n3. Jahresrechnung", 'hinweis' => '',
         ];
         $empfaenger = $beispiel->adresszeilen($o->land);
         if ($art === 'dankesbrief_haushalt') {

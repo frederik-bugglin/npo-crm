@@ -187,7 +187,12 @@ export function Dateifeld({ setze, accept, ...basis }: Basis & { setze: (datei: 
 }
 
 /** Receipts: several PDFs or photos at once; on phones the camera is one of the offered sources. */
-export function Belegfeld({ setze, dateien, ...basis }: Basis & { setze: (dateien: File[]) => void; dateien: File[] }) {
+export function Belegfeld({
+    setze,
+    dateien,
+    accept = 'application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif',
+    ...basis
+}: Basis & { setze: (dateien: File[]) => void; dateien: File[]; accept?: string }) {
     return (
         <Rahmen {...basis}>
             <input
@@ -195,7 +200,7 @@ export function Belegfeld({ setze, dateien, ...basis }: Basis & { setze: (dateie
                 name={basis.id}
                 type="file"
                 multiple
-                accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
+                accept={accept}
                 onChange={(e) => setze(Array.from(e.target.files ?? []))}
                 className={dateiKlasse}
                 {...beschreibung(basis.id, basis.fehler, basis.hinweis)}

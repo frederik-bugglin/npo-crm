@@ -25,6 +25,7 @@ import {
     UserCheckIcon as UserCheck,
     UserGearIcon as UserGear,
     UsersIcon as Users,
+    UsersThreeIcon as UsersThree,
 } from '@phosphor-icons/react';
 import AppLogo from './app-logo';
 
@@ -39,6 +40,7 @@ const mainNavItems: NavItem[] = [
         url: '/kontakte',
         icon: Users,
     },
+    { title: 'Sitzungen', url: '/sitzungen', icon: UsersThree },
 ];
 
 // Payments are for the treasurer and administration, not for read-only users.

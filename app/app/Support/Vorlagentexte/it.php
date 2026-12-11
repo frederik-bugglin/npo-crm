@@ -38,6 +38,11 @@ return [
             'text' => "{anrede_du}\n\nAffinché fatture e attestazioni arrivino all’indirizzo giusto, ti preghiamo di verificare brevemente il tuo indirizzo e la tua e-mail. Ci vuole un minuto:\n\n{link}\n\nNon hai accesso a Internet? Telefonaci o scrivici, ce ne occuperemo noi. Entro il {frist}, per favore.\n\nUn caro saluto",
             'mail_zusatz' => '',
         ],
+        'einladung' => [
+            'betreff' => 'Invito: {sitzung}',
+            'text' => "{anrede_du}\n\nAbbiamo il piacere di invitarti.\n\n{sitzung}\n{sitzungsdatum}, ore {zeit}\n{ort}\n\nOrdine del giorno\n\n{traktanden}\n\n{hinweis}\n\nUn caro saluto",
+            'mail_zusatz' => 'Trovi i documenti in allegato.',
+        ],
         'rundschreiben' => [
             'betreff' => 'Invito all’assemblea generale',
             'text' => "{anrede_du}\n\nVi invitiamo cordialmente alla nostra prossima assemblea generale.\n\nData: [data]\nOra: [ora]\nLuogo: [luogo]\n\nOrdine del giorno:\n[ordine del giorno]\n\nSaremo lieti di vedervi.\n\nUn caro saluto",
@@ -84,6 +89,11 @@ return [
             'betreff' => 'I Suoi dati sono ancora corretti?',
             'text' => "{anrede}\n\nAffinché fatture e attestazioni arrivino all’indirizzo giusto, La preghiamo di verificare brevemente il Suo indirizzo e la Sua e-mail. Ci vuole un minuto:\n\n{link}\n\nNon ha accesso a Internet? Ci telefoni o ci scriva, ce ne occuperemo noi. Entro il {frist}, per favore.\n\nCordiali saluti",
             'mail_zusatz' => '',
+        ],
+        'einladung' => [
+            'betreff' => 'Invito: {sitzung}',
+            'text' => "{anrede}\n\nAbbiamo il piacere di invitarLa.\n\n{sitzung}\n{sitzungsdatum}, ore {zeit}\n{ort}\n\nOrdine del giorno\n\n{traktanden}\n\n{hinweis}\n\nCordiali saluti",
+            'mail_zusatz' => 'Trova i documenti in allegato.',
         ],
         'rundschreiben' => [
             'betreff' => 'Invito all’assemblea generale',

@@ -6,6 +6,8 @@ use App\Models\Bescheinigung;
 use App\Models\Kontakt;
 use App\Models\Protokoll;
 use App\Models\SelbstpflegeAnfrage;
+use App\Models\Sendung;
+use App\Models\SitzungTeilnahme;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -30,6 +32,7 @@ class KontaktZusammenfuehrung
         'sendungen' => ['kontakt_id'],
         'online_spenden' => ['kontakt_id'],
         'verlaufseintraege' => ['kontakt_id'],
+        'sitzung_teilnahmen' => ['kontakt_id'],
     ];
 
     /** Pairs that are probably the same person: same e-mail, or same name and postal code. */
@@ -85,6 +88,7 @@ class KontaktZusammenfuehrung
                 ->update(['aenderungen->kontakt_id' => $bleibt->id]);
             $this->bescheinigungenUebernehmen($bleibt, $dublette);
             $this->anfragenUebernehmen($bleibt, $dublette);
+            $this->teilnahmenBereinigen($bleibt);
             // A relationship of the merged contact with itself makes no sense after the merge.
             DB::table('beziehungen')->whereColumn('kontakt_id', 'bezogener_kontakt_id')->delete();
 
@@ -95,6 +99,18 @@ class KontaktZusammenfuehrung
 
             return $bleibt->refresh();
         });
+    }
+
+    /** Both invited to the same meeting: one invitation stays, a second one still waiting is dropped. */
+    private function teilnahmenBereinigen(Kontakt $bleibt): void
+    {
+        $doppelt = SitzungTeilnahme::where('kontakt_id', $bleibt->id)->orderBy('id')->get()->groupBy('sitzung_id')
+            ->flatMap(fn ($gruppe) => $gruppe->slice(1))->pluck('id');
+        if ($doppelt->isEmpty()) {
+            return;
+        }
+        Sendung::where('bezug_typ', (new SitzungTeilnahme)->getMorphClass())->whereIn('bezug_id', $doppelt)->where('status', 'wartend')->delete();
+        SitzungTeilnahme::whereIn('id', $doppelt)->delete();
     }
 
     /**

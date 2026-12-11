@@ -38,6 +38,11 @@ return [
             'text' => "{anrede_du}\n\nAfin que les factures et les attestations arrivent à la bonne adresse, nous te prions de vérifier brièvement ton adresse et ton e-mail. Cela prend une minute :\n\n{link}\n\nPas d’accès à Internet ? Appelle-nous ou écris-nous, nous nous en chargerons. Merci de le faire d’ici au {frist}.\n\nAmicalement",
             'mail_zusatz' => '',
         ],
+        'einladung' => [
+            'betreff' => 'Invitation : {sitzung}',
+            'text' => "{anrede_du}\n\nNous avons le plaisir de t’inviter.\n\n{sitzung}\n{sitzungsdatum}, {zeit}\n{ort}\n\nOrdre du jour\n\n{traktanden}\n\n{hinweis}\n\nAmicalement",
+            'mail_zusatz' => 'Tu trouveras les documents en annexe.',
+        ],
         'rundschreiben' => [
             'betreff' => 'Invitation à l’assemblée générale',
             'text' => "{anrede_du}\n\nNous vous invitons cordialement à notre prochaine assemblée générale.\n\nDate : [date]\nHeure : [heure]\nLieu : [lieu]\n\nOrdre du jour :\n[ordre du jour]\n\nNous nous réjouissons de vous voir.\n\nAmicalement",
@@ -84,6 +89,11 @@ return [
             'betreff' => 'Vos coordonnées sont-elles à jour ?',
             'text' => "{anrede}\n\nAfin que les factures et les attestations arrivent à la bonne adresse, nous vous prions de vérifier brièvement votre adresse et votre e-mail. Cela prend une minute :\n\n{link}\n\nPas d’accès à Internet ? Appelez-nous ou écrivez-nous, nous nous en chargerons. Merci de le faire d’ici au {frist}.\n\nAvec nos meilleures salutations",
             'mail_zusatz' => '',
+        ],
+        'einladung' => [
+            'betreff' => 'Invitation : {sitzung}',
+            'text' => "{anrede}\n\nNous avons le plaisir de vous inviter.\n\n{sitzung}\n{sitzungsdatum}, {zeit}\n{ort}\n\nOrdre du jour\n\n{traktanden}\n\n{hinweis}\n\nAvec nos meilleures salutations",
+            'mail_zusatz' => 'Vous trouverez les documents en annexe.',
         ],
         'rundschreiben' => [
             'betreff' => 'Invitation à l’assemblée générale',
