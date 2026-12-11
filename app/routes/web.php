@@ -31,6 +31,7 @@ use App\Http\Controllers\RevisionController;
 use App\Http\Controllers\SelbstpflegeController;
 use App\Http\Controllers\SelbstpflegeOeffentlichController;
 use App\Http\Controllers\SignaturController;
+use App\Http\Controllers\SitzungController;
 use App\Http\Controllers\SpendeController;
 use App\Http\Controllers\SpesenController;
 use App\Http\Controllers\SpesenOeffentlichController;
@@ -258,6 +259,24 @@ Route::middleware(['auth'])->group(function () {
     Route::get('buchhaltung/buchungen/{buchungseintrag}', [BuchungController::class, 'show'])->name('buchhaltung.buchung');
     Route::get('buchhaltung/kostenstellen/{kostenstelle}', [KostenstelleController::class, 'edit'])->name('buchhaltung.kostenstellen.bearbeiten');
     Route::get('buchhaltung/rechnungen/{eingangsrechnung}', [EingangsrechnungController::class, 'show'])->name('buchhaltung.rechnungen.zeigen');
+
+    // Meetings: everyone signed in reads, who keeps the contacts prepares and invites.
+    Route::get('sitzungen', [SitzungController::class, 'index'])->name('sitzungen.index');
+    Route::middleware('can:bearbeiten')->group(function () {
+        Route::get('sitzungen/neu', [SitzungController::class, 'create'])->name('sitzungen.create');
+        Route::post('sitzungen', [SitzungController::class, 'store'])->name('sitzungen.store');
+        Route::put('sitzungen/{sitzung}', [SitzungController::class, 'update'])->name('sitzungen.update');
+        Route::delete('sitzungen/{sitzung}', [SitzungController::class, 'destroy'])->name('sitzungen.destroy');
+        Route::post('sitzungen/{sitzung}/anhaenge', [SitzungController::class, 'anhangHochladen'])->name('sitzungen.anhaenge');
+        Route::delete('sitzung-anhaenge/{anhang}', [SitzungController::class, 'anhangEntfernen'])->name('sitzungen.anhang.entfernen');
+        Route::post('sitzungen/{sitzung}/mitglieder', [SitzungController::class, 'mitgliederHinzufuegen'])->name('sitzungen.mitglieder');
+        Route::post('sitzungen/{sitzung}/teilnehmende', [SitzungController::class, 'teilnehmendeHinzufuegen'])->name('sitzungen.teilnehmende');
+        Route::delete('sitzung-teilnahmen/{teilnahme}', [SitzungController::class, 'teilnahmeEntfernen'])->name('sitzungen.teilnahme.entfernen');
+        Route::get('sitzungen/{sitzung}/vorschau', [SitzungController::class, 'vorschau'])->name('sitzungen.vorschau');
+        Route::post('sitzungen/{sitzung}/einladen', [SitzungController::class, 'einladen'])->name('sitzungen.einladen');
+    });
+    Route::get('sitzungen/{sitzung}', [SitzungController::class, 'show'])->whereNumber('sitzung')->name('sitzungen.show');
+    Route::get('sitzung-anhaenge/{anhang}', [SitzungController::class, 'anhang'])->name('sitzungen.anhang');
 
     // Read-only roles open the same form without saving.
     Route::get('kontakte/{kontakt}/edit', [KontaktController::class, 'edit'])->name('kontakte.edit');

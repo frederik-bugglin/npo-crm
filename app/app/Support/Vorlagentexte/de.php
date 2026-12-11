@@ -84,6 +84,11 @@ Ohne Internet? Ruf uns an oder schreib uns, dann übernehmen wir das. Bitte bis 
 Freundliche Grüsse',
             'mail_zusatz' => '',
         ],
+        'einladung' => [
+            'betreff' => 'Einladung: {sitzung}',
+            'text' => "{anrede_du}\n\nWir laden dich herzlich ein.\n\n{sitzung}\n{sitzungsdatum}, {zeit} Uhr\n{ort}\n\nTraktanden\n\n{traktanden}\n\n{hinweis}\n\nFreundliche Grüsse",
+            'mail_zusatz' => 'Die Unterlagen findest du im Anhang.',
+        ],
         'brief' => [
             'betreff' => 'Einzahlungsschein',
             'text' => '{anrede_du}
@@ -175,6 +180,11 @@ Ohne Internet? Rufen Sie uns an oder schreiben Sie uns, dann übernehmen wir das
 
 Freundliche Grüsse',
             'mail_zusatz' => '',
+        ],
+        'einladung' => [
+            'betreff' => 'Einladung: {sitzung}',
+            'text' => "{anrede}\n\nWir laden Sie herzlich ein.\n\n{sitzung}\n{sitzungsdatum}, {zeit} Uhr\n{ort}\n\nTraktanden\n\n{traktanden}\n\n{hinweis}\n\nFreundliche Grüsse",
+            'mail_zusatz' => 'Die Unterlagen finden Sie im Anhang.',
         ],
         'brief' => [
             'betreff' => 'Einzahlungsschein',

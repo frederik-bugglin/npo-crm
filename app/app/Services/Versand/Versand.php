@@ -9,12 +9,14 @@ use App\Models\Kontakt;
 use App\Models\Organisation;
 use App\Models\Protokoll;
 use App\Models\Sendung;
+use App\Models\SitzungTeilnahme;
 use App\Models\Verdankung;
 use App\Services\Beitraege\Beitragslauf;
 use App\Services\Bescheinigungen\Bescheinigungslauf;
 use App\Services\Dokument;
 use App\Services\PdfSignatur;
 use App\Services\Selbstpflege\Selbstpflege;
+use App\Services\Sitzungen\Einladung;
 use App\Services\Verdankungen\Verdankungen;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -35,7 +37,7 @@ class Versand
      * Queues one letter per record. Records that already have this letter are skipped;
      * a reminder counts as new once its level was raised after the last one.
      *
-     * @param  Collection<int, Beitragsrechnung|Bescheinigung|Verdankung>  $bezuege
+     * @param  Collection<int, Beitragsrechnung|Bescheinigung|Verdankung|SitzungTeilnahme>  $bezuege
      * @return array{email: int, post: int, ohne: int}
      */
     public function vormerken(string $art, Collection $bezuege): array
@@ -84,6 +86,7 @@ class Versand
             'dankesbrief' => app(Verdankungen::class)->brief($bezug, $o),
             'spendenbescheinigung' => $this->bescheinigungslauf->brief($bezug, $o),
             'selbstpflege' => app(Selbstpflege::class)->brief($bezug, $o),
+            'einladung' => app(Einladung::class)->brief($bezug, $o),
         };
     }
 
@@ -100,6 +103,7 @@ class Versand
             $s->art === 'beitragsrechnung', $s->art === 'mahnung' => $b->offenRappen() === 0 ? 'Der Beitrag ist inzwischen bezahlt oder erlassen.' : null,
             $s->art === 'spendenbescheinigung' => $b->ersetzt_durch_id || $b->widerrufen_am ? 'Die Bescheinigung wurde ersetzt oder widerrufen.' : null,
             $s->art === 'dankesbrief' => $b->spenden()->gueltig()->doesntExist() ? 'Die verdankten Spenden wurden zurückgebucht.' : null,
+            $s->art === 'einladung' => $b->sitzung->istVorbei() ? 'Die Sitzung hat bereits stattgefunden.' : null,
             default => null,
         };
     }

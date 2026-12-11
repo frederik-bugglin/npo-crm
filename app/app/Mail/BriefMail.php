@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** A letter as e-mail: the text in the body, the letter with payment part as PDF attachment. */
+/** A letter as e-mail: the text in the body, the letter with payment part as PDF attachment (an invitation carries its documents). */
 class BriefMail extends Mailable
 {
     // Private on purpose: public properties go into the view and would override the data passed there.
@@ -40,6 +40,10 @@ class BriefMail extends Mailable
         // The check-your-details mail only carries the link; a PDF of the letter would add nothing.
         if ($this->art === 'selbstpflege') {
             return [];
+        }
+        // An invitation stands in the mail itself; it carries the meeting documents instead.
+        if ($this->art === 'einladung') {
+            return array_map(fn (array $a) => Attachment::fromStorageDisk('local', $a['pfad'])->as($a['dateiname'])->withMime($a['mime']), $this->brief['anhaenge'] ?? []);
         }
 
         return [Attachment::fromData(fn () => $this->pdf, str($this->brief['betreff'])->slug().'.pdf')->withMime('application/pdf')];

@@ -67,6 +67,12 @@ final class StandardVorlagen
             'beschreibung' => 'Brief oder E-Mail mit persönlichem Link, über den Mitglieder ihre Angaben selbst prüfen.',
             'platzhalter' => ['link' => 'Persönlicher Link', 'code' => 'Kurzcode für den Brief', 'frist' => 'Antwort bis'],
         ],
+        'einladung' => [
+            'titel' => 'Einladung zur Sitzung',
+            'mail' => true,
+            'beschreibung' => 'Einladung zur Mitgliederversammlung, Vorstandssitzung oder einer anderen Sitzung, mit Traktanden. Der Satz für die E-Mail erscheint nur, wenn Unterlagen angehängt sind.',
+            'platzhalter' => ['sitzung' => 'Titel der Sitzung', 'sitzungsdatum' => 'Datum mit Wochentag, z.B. «Freitag, 20. März 2027»', 'zeit' => 'Beginn, z.B. 19:30', 'ort' => 'Ort', 'traktanden' => 'Traktandenliste als eigener Absatz, nummeriert', 'hinweis' => 'Hinweis aus der Sitzung, z.B. Anmeldung oder Apéro'],
+        ],
         'brief' => [
             'titel' => 'Allgemeiner Brief',
             'beschreibung' => 'Grundlage für einzelne Briefe und den Einzahlungsschein ohne Rechnung.',
