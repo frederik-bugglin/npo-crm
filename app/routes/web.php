@@ -287,8 +287,11 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('sitzung-teilnahmen/{teilnahme}', [SitzungController::class, 'teilnahmeEntfernen'])->name('sitzungen.teilnahme.entfernen');
         Route::get('sitzungen/{sitzung}/vorschau', [SitzungController::class, 'vorschau'])->name('sitzungen.vorschau');
         Route::post('sitzungen/{sitzung}/einladen', [SitzungController::class, 'einladen'])->name('sitzungen.einladen');
+        Route::put('sitzung-teilnahmen/{teilnahme}', [SitzungController::class, 'teilnahmeAendern'])->name('sitzungen.teilnahme.aendern');
+        Route::post('sitzungen/{sitzung}/anwesende', [SitzungController::class, 'anwesendHinzufuegen'])->name('sitzungen.anwesende');
     });
     Route::get('sitzungen/{sitzung}', [SitzungController::class, 'show'])->whereNumber('sitzung')->name('sitzungen.show');
+    Route::get('sitzungen/{sitzung}/praesenz', [SitzungController::class, 'praesenz'])->name('sitzungen.praesenz');
     Route::get('sitzung-anhaenge/{anhang}', [SitzungController::class, 'anhang'])->name('sitzungen.anhang');
 
     // Read-only roles open the same form without saving.

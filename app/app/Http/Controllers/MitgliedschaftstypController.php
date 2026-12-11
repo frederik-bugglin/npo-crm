@@ -21,6 +21,7 @@ class MitgliedschaftstypController extends Controller
                 'name' => $t->name,
                 'beitrag' => Betrag::formatiere($t->beitrag_rappen),
                 'zaehlt_als_spende' => $t->zaehlt_als_spende,
+                'stimmrecht' => $t->stimmrecht,
                 'aktiv' => $t->aktiv,
                 'mitglieder' => $t->aktive,
             ]);
@@ -30,7 +31,7 @@ class MitgliedschaftstypController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('mitgliedschaftstypen/form', ['typ' => ['name' => '', 'beitrag' => '', 'zaehlt_als_spende' => false, 'aktiv' => true]]);
+        return Inertia::render('mitgliedschaftstypen/form', ['typ' => ['name' => '', 'beitrag' => '', 'zaehlt_als_spende' => false, 'stimmrecht' => true, 'aktiv' => true]]);
     }
 
     public function edit(Mitgliedschaftstyp $mitgliedschaftstyp): Response
@@ -41,6 +42,7 @@ class MitgliedschaftstypController extends Controller
                 'name' => $mitgliedschaftstyp->name,
                 'beitrag' => Betrag::formatiere($mitgliedschaftstyp->beitrag_rappen),
                 'zaehlt_als_spende' => $mitgliedschaftstyp->zaehlt_als_spende,
+                'stimmrecht' => $mitgliedschaftstyp->stimmrecht,
                 'aktiv' => $mitgliedschaftstyp->aktiv,
             ],
             'verwendet' => $mitgliedschaftstyp->mitgliedschaften()->exists(),
@@ -78,6 +80,7 @@ class MitgliedschaftstypController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'beitrag' => ['required', 'string', 'max:20'],
             'zaehlt_als_spende' => ['boolean'],
+            'stimmrecht' => ['boolean'],
             'aktiv' => ['boolean'],
         ], [], ['name' => 'Bezeichnung', 'beitrag' => 'Jahresbeitrag']);
 
@@ -86,6 +89,6 @@ class MitgliedschaftstypController extends Controller
             throw ValidationException::withMessages(['beitrag' => 'Bitte einen Betrag wie 80 oder 80.50 eingeben.']);
         }
 
-        return ['name' => $daten['name'], 'beitrag_rappen' => $rappen, 'zaehlt_als_spende' => $request->boolean('zaehlt_als_spende'), 'aktiv' => $request->boolean('aktiv', true)];
+        return ['name' => $daten['name'], 'beitrag_rappen' => $rappen, 'zaehlt_als_spende' => $request->boolean('zaehlt_als_spende'), 'stimmrecht' => $request->boolean('stimmrecht', true), 'aktiv' => $request->boolean('aktiv', true)];
     }
 }

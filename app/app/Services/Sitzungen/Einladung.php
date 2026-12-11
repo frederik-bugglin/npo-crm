@@ -26,15 +26,50 @@ class Einladung
     }
 
     /** @param  array<int>  $kontaktIds */
-    public function hinzufuegen(Sitzung $s, array $kontaktIds): int
+    public function hinzufuegen(Sitzung $s, array $kontaktIds, bool $anwesend = false): int
     {
         // Ids from other organisations drop out through the tenant scope.
         $neu = Kontakt::whereIn('id', $kontaktIds)->whereNull('anonymisiert_am')
             ->whereNotIn('id', $s->teilnahmen()->select('kontakt_id'))->pluck('id');
 
-        DB::transaction(fn () => $neu->each(fn ($id) => SitzungTeilnahme::create(['sitzung_id' => $s->id, 'kontakt_id' => $id])));
+        $stimme = $this->stimmberechtigte($s, $neu->all());
+        DB::transaction(fn () => $neu->each(fn ($id) => SitzungTeilnahme::create([
+            'sitzung_id' => $s->id, 'kontakt_id' => $id, 'stimmberechtigt' => isset($stimme[$id]), 'anwesend' => $anwesend,
+        ])));
 
         return $neu->count();
+    }
+
+    /**
+     * Who of these contacts may vote: a membership with a vote, active on the day of the meeting.
+     *
+     * @param  array<int>  $kontaktIds
+     * @return array<int, true>
+     */
+    public function stimmberechtigte(Sitzung $s, array $kontaktIds): array
+    {
+        return Mitgliedschaft::aktivAm($s->beginn)->whereIn('kontakt_id', $kontaktIds)
+            ->whereHas('typ', fn ($q) => $q->where('stimmrecht', true))
+            ->pluck('kontakt_id')->mapWithKeys(fn ($id) => [$id => true])->all();
+    }
+
+    /**
+     * Counts for the chair: present, present with a vote, and the majorities among them.
+     *
+     * @return array{anwesend: int, stimmen: int, mehr: int, zweidrittel: int}
+     */
+    public static function praesenz(Sitzung $s): array
+    {
+        $anwesend = $s->teilnahmen()->where('anwesend', true)->count();
+        $stimmen = $s->teilnahmen()->where('anwesend', true)->where('stimmberechtigt', true)->count();
+
+        return [
+            'anwesend' => $anwesend,
+            'stimmen' => $stimmen,
+            // Absolute majority: more than half of the votes present.
+            'mehr' => intdiv($stimmen, 2) + 1,
+            'zweidrittel' => (int) ceil($stimmen * 2 / 3),
+        ];
     }
 
     /**

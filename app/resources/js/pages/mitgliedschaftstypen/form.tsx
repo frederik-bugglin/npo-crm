@@ -9,7 +9,10 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
-type Props = { typ: { id?: number; name: string; beitrag: string; zaehlt_als_spende: boolean; aktiv: boolean }; verwendet?: boolean };
+type Props = {
+    typ: { id?: number; name: string; beitrag: string; zaehlt_als_spende: boolean; stimmrecht: boolean; aktiv: boolean };
+    verwendet?: boolean;
+};
 
 export default function MitgliedschaftstypFormular({ typ, verwendet }: Props) {
     const neu = !typ.id;
@@ -18,6 +21,7 @@ export default function MitgliedschaftstypFormular({ typ, verwendet }: Props) {
         name: typ.name,
         beitrag: typ.beitrag,
         zaehlt_als_spende: typ.zaehlt_als_spende,
+        stimmrecht: typ.stimmrecht,
         aktiv: typ.aktiv,
     });
     const breadcrumbs: BreadcrumbItem[] = [
@@ -63,6 +67,13 @@ export default function MitgliedschaftstypFormular({ typ, verwendet }: Props) {
                         wert={data.zaehlt_als_spende}
                         setze={(w) => setData('zaehlt_als_spende', w)}
                         hinweis="Zum Beispiel bei Gönnerbeiträgen ohne Gegenleistung. Der Beitrag erscheint dann auf der Spendenbescheinigung."
+                    />
+                    <Ankreuzfeld
+                        id="stimmrecht"
+                        label="Stimmrecht an der Mitgliederversammlung"
+                        wert={data.stimmrecht}
+                        setze={(w) => setData('stimmrecht', w)}
+                        hinweis="Abwählen z.B. für Gönnerinnen und Gönner ohne Stimmrecht laut Statuten."
                     />
                     <Ankreuzfeld
                         id="aktiv"

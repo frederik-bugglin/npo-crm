@@ -354,6 +354,13 @@ function Eingeladene({ sitzungId, teilnehmende, darf }: { sitzungId: number; tei
                 </div>
             )}
             {teilnehmende.length > 0 && (
+                <div>
+                    <Button asChild variant="outline">
+                        <Link href={`/sitzungen/${sitzungId}/praesenz`}>Präsenz und Stimmrecht</Link>
+                    </Button>
+                </div>
+            )}
+            {teilnehmende.length > 0 && (
                 <details className="rounded-md border p-3">
                     <summary className="cursor-pointer text-sm font-medium">Liste anzeigen</summary>
                     <ul className="mt-2 grid gap-1">
