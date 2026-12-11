@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Models\Concerns\GehoertZurOrganisation;
 use App\Models\Concerns\WirdProtokolliert;
 use App\Support\StandardVorlagen;
+use App\Support\Telefon;
 use Database\Factories\KontaktFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,6 +62,12 @@ class Kontakt extends Model
             'email_ungueltig' => 'boolean',
             'adresse_ungueltig' => 'boolean',
         ];
+    }
+
+    /** Always stored as "+41 79 123 45 67", whether typed, imported or sent by the member. */
+    protected function telefon(): Attribute
+    {
+        return Attribute::make(set: fn (?string $wert) => Telefon::normalisiere($wert));
     }
 
     public function istOrganisation(): bool

@@ -13,6 +13,7 @@ return [
         ],
         'keine_angabe' => 'Keine Angabe',
         'ergaenzt' => 'Ergänzt: :wert',
+        'vorwahl' => 'Landesvorwahl',
         'alles_stimmt' => 'Alles stimmt',
         'korrigieren' => 'Etwas korrigieren',
         'nachricht' => 'Nachricht (optional)',

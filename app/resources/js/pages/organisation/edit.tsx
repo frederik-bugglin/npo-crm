@@ -1,5 +1,5 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
-import { Ankreuzfeld, Auswahl, Dateifeld, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Ankreuzfeld, Auswahl, Dateifeld, Gruppe, Telefonfeld, Textbereich, Textfeld } from '@/components/bausteine/felder';
 import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { Meldung } from '@/components/bausteine/meldung';
 import { PlzOrt } from '@/components/bausteine/plz-ort';
@@ -180,7 +180,7 @@ export default function Organisation({
                     </Gruppe>
                     <Gruppe titel="Kontakt">
                         <Textfeld {...feld('email')} label="E-Mail" typ="email" inputMode="email" />
-                        <Textfeld {...feld('telefon')} label="Telefon" typ="tel" inputMode="tel" />
+                        <Telefonfeld {...feld('telefon')} label="Telefon" />
                         <Textfeld {...feld('website')} label="Website" />
                         <Textfeld {...feld('uid')} label="UID" hinweis="Unternehmens-Identifikationsnummer, falls vorhanden, z.B. CHE-123.456.789" />
                         <Auswahl

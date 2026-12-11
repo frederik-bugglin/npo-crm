@@ -1,8 +1,9 @@
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ANDERE, formatiere, LAENDER, normalisiere, STANDARD, zerlege } from '@/lib/telefon';
 import { cn } from '@/lib/utils';
-import { ReactNode } from 'react';
+import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 // Form fields with label, error text and the ARIA wiring between them. Native <select> on purpose:
 // it is fully accessible and opens the platform picker on phones.
@@ -70,6 +71,104 @@ export function Textfeld({
                 list={liste}
                 {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
             />
+        </Rahmen>
+    );
+}
+
+// Country code to the left, the number grouped while typing (79 123 45 67). Hands on "+41 79 123 45 67" or "".
+export function Telefonfeld({
+    wert,
+    setze,
+    labelVorwahl = 'Landesvorwahl',
+    ...basis
+}: Basis & { wert: string; setze: (wert: string) => void; labelVorwahl?: string }) {
+    const anfang = () => {
+        const { code, ziffern } = zerlege(wert ?? '');
+        return { code, text: formatiere(code, ziffern) };
+    };
+    const [zustand, setZustand] = useState(anfang);
+    const gesendet = useRef(wert ?? '');
+    const feld = useRef<HTMLInputElement>(null);
+    const cursor = useRef<number | null>(null);
+
+    // A value set from outside (reset, other record) replaces what is shown.
+    if ((wert ?? '') !== gesendet.current) {
+        gesendet.current = wert ?? '';
+        setZustand(anfang());
+    }
+
+    // Keeps the cursor behind the same digit after spaces were added or removed.
+    useLayoutEffect(() => {
+        const ziel = cursor.current;
+        const el = feld.current;
+        if (ziel === null || !el) return;
+        cursor.current = null;
+        let pos = 0;
+        for (let gezaehlt = 0; pos < el.value.length && gezaehlt < ziel; pos++) {
+            if (/\d/.test(el.value[pos])) gezaehlt++;
+        }
+        el.setSelectionRange(pos, pos);
+    }, [zustand]);
+
+    const uebernehme = (code: string, ziffern: string) => {
+        const neu = normalisiere(code, ziffern);
+        gesendet.current = neu;
+        setZustand({ code, text: formatiere(code, ziffern) });
+        setze(neu);
+    };
+
+    const tippen = (text: string, position: number | null) => {
+        const vorne = text.slice(0, position ?? text.length);
+        const roh = text.trimStart();
+        if (roh.startsWith('+') || roh.startsWith('00')) {
+            const { code, ziffern } = zerlege(roh);
+            // Digits that became the country code no longer count for the cursor.
+            const weg = roh.replace(/\D/g, '').length - ziffern.length;
+            cursor.current = Math.max(0, vorne.replace(/\D/g, '').length - weg);
+            uebernehme(code, ziffern);
+            return;
+        }
+        let ziffern = text.replace(/\D/g, '');
+        let vorZiffern = vorne.replace(/\D/g, '').length;
+        // Backspace on a space would change nothing; it removes the digit before it instead.
+        if (text.length < zustand.text.length && ziffern === zustand.text.replace(/\D/g, '') && vorZiffern > 0) {
+            ziffern = ziffern.slice(0, vorZiffern - 1) + ziffern.slice(vorZiffern);
+            vorZiffern--;
+        }
+        cursor.current = vorZiffern;
+        uebernehme(zustand.code, ziffern);
+    };
+
+    return (
+        <Rahmen {...basis}>
+            <div className="flex gap-3">
+                <select
+                    value={zustand.code}
+                    onChange={(e) => uebernehme(e.target.value, zustand.text.replace(/\D/g, ''))}
+                    aria-label={labelVorwahl}
+                    className="feld w-auto shrink-0"
+                >
+                    {LAENDER.map((l) => (
+                        <option key={l.code} value={l.code}>
+                            {l.code} +{l.vorwahl}
+                        </option>
+                    ))}
+                    <option value={ANDERE}>+ …</option>
+                </select>
+                <Input
+                    ref={feld}
+                    id={basis.id}
+                    name={basis.id}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={zustand.text}
+                    placeholder={zustand.code === STANDARD ? '79 123 45 67' : undefined}
+                    onChange={(e) => tippen(e.target.value, e.target.selectionStart)}
+                    required={basis.pflicht}
+                    {...beschreibung(basis.id, basis.fehler, basis.hinweis)}
+                />
+            </div>
         </Rahmen>
     );
 }

@@ -1,5 +1,5 @@
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
-import { Auswahl, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Auswahl, Telefonfeld, Textbereich, Textfeld } from '@/components/bausteine/felder';
 import { PlzOrt } from '@/components/bausteine/plz-ort';
 import { Button } from '@/components/ui/button';
 import OeffentlichLayout, { type OeffentlicheOrganisation } from '@/layouts/oeffentlich-layout';
@@ -27,7 +27,6 @@ const AUTOCOMPLETE: Record<string, string> = {
     plz: 'postal-code',
     ort: 'address-level2',
     email: 'email',
-    telefon: 'tel',
 };
 
 export default function Oeffentlich({ organisation, felder, werte, nachricht, stand, texte: t }: Props) {
@@ -115,13 +114,15 @@ export default function Oeffentlich({ organisation, felder, werte, nachricht, st
                             <Auswahl key={f} {...feld(f)} optionen={t.anreden} leer={t.keine_angabe} />
                         ) : f === 'land' ? (
                             <Auswahl key={f} {...feld(f)} optionen={t.laender} />
+                        ) : f === 'telefon' ? (
+                            <Telefonfeld key={f} {...feld(f)} labelVorwahl={t.vorwahl} />
                         ) : (
                             <Textfeld
                                 key={f}
                                 {...feld(f)}
                                 pflicht={f === 'nachname' || f === 'firma'}
-                                typ={f === 'email' ? 'email' : f === 'telefon' ? 'tel' : 'text'}
-                                inputMode={f === 'email' ? 'email' : f === 'telefon' ? 'tel' : f === 'plz' ? 'numeric' : undefined}
+                                typ={f === 'email' ? 'email' : 'text'}
+                                inputMode={f === 'email' ? 'email' : f === 'plz' ? 'numeric' : undefined}
                                 autoComplete={AUTOCOMPLETE[f]}
                                 className={f === 'strasse' || f === 'email' ? 'col-span-full' : undefined}
                             />

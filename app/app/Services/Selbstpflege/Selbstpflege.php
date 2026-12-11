@@ -11,6 +11,7 @@ use App\Models\Spende;
 use App\Models\Vorlage;
 use App\Services\Versand\Versand;
 use App\Support\StandardVorlagen;
+use App\Support\Telefon;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Support\Carbon;
@@ -133,6 +134,9 @@ class Selbstpflege
             $neu = trim((string) ($werte[$feld] ?? ''));
             if ($feld === 'email') {
                 $neu = mb_strtolower($neu);
+            }
+            if ($feld === 'telefon') {
+                $neu = (string) Telefon::normalisiere($neu);
             }
             if ($neu !== $alt) {
                 $aenderungen[$feld] = [$alt, $neu];

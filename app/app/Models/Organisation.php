@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Models\Concerns\WirdProtokolliert;
 use App\Support\Erscheinungsbild;
 use App\Support\Iban;
+use App\Support\Telefon;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +30,11 @@ class Organisation extends Model
     public const WAEHRUNGEN = ['CHF' => 'Franken (CHF)', 'EUR' => 'Euro (EUR)'];
 
     public const ZAHLENFORMATE = ['ch' => "1'250.00", 'de' => '1.250,00'];
+
+    protected function telefon(): Attribute
+    {
+        return Attribute::make(set: fn (?string $wert) => Telefon::normalisiere($wert));
+    }
 
     /** Defaults for a country: Switzerland and Liechtenstein use francs and the Swiss number format. */
     public static function standardRegion(string $land): array
