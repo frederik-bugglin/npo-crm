@@ -2,7 +2,7 @@
 
 Ein Open-Source-CRM für Vereine und Stiftungen in der Schweiz, in Deutschland und Österreich. Der Name ist ein Arbeitstitel.
 
-**Stand:** in Entwicklung (Version 0.3.0). Die Funktionen für v1 sind umgesetzt und auf einer nachgebauten Webhosting-Umgebung getestet. Releases zum Ausprobieren auf der Release-Seite, noch nicht produktiv im Einsatz.
+**Stand:** in Entwicklung (Version 0.4.0). Die Funktionen für v1 sind umgesetzt und auf einer nachgebauten Webhosting-Umgebung getestet. Releases zum Ausprobieren auf der Release-Seite, noch nicht produktiv im Einsatz.
 
 ## Worum es geht
 
