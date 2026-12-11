@@ -16,11 +16,11 @@ class Sitzung extends Model
 
     public const ARTEN = ['mitgliederversammlung' => 'Mitgliederversammlung', 'vorstand' => 'Vorstandssitzung', 'andere' => 'Andere Sitzung'];
 
-    protected $fillable = ['art', 'titel', 'beginn', 'ort', 'hinweis', 'eingeladen_am'];
+    protected $fillable = ['art', 'titel', 'beginn', 'ort', 'hinweis', 'eingeladen_am', 'vorsitz', 'protokoll_fuehrung', 'protokoll_abgeschlossen_am'];
 
     protected function casts(): array
     {
-        return ['beginn' => 'datetime', 'eingeladen_am' => 'datetime'];
+        return ['beginn' => 'datetime', 'eingeladen_am' => 'datetime', 'protokoll_abgeschlossen_am' => 'datetime'];
     }
 
     public function traktanden(): HasMany
@@ -36,6 +36,11 @@ class Sitzung extends Model
     public function teilnahmen(): HasMany
     {
         return $this->hasMany(SitzungTeilnahme::class);
+    }
+
+    public function eintraege(): HasMany
+    {
+        return $this->hasMany(SitzungEintrag::class)->orderBy('id');
     }
 
     public function istVorbei(): bool

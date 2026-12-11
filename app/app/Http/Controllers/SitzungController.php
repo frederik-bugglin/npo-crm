@@ -9,6 +9,7 @@ use App\Models\Organisation;
 use App\Models\Sendung;
 use App\Models\Sitzung;
 use App\Models\SitzungAnhang;
+use App\Models\SitzungEintrag;
 use App\Models\SitzungTeilnahme;
 use App\Models\Traktandum;
 use App\Services\Dokument;
@@ -62,6 +63,7 @@ class SitzungController extends Controller
         return Inertia::render('sitzungen/index', [
             'bevorstehend' => $alle->filter(fn (Sitzung $s) => ! $s->istVorbei())->values()->map($eintrag),
             'vergangen' => $alle->filter(fn (Sitzung $s) => $s->istVorbei())->reverse()->values()->map($eintrag),
+            'offenePendenzen' => SitzungEintrag::offenePendenzen()->count(),
         ]);
     }
 
@@ -129,7 +131,7 @@ class SitzungController extends Controller
                 'zeit' => $sitzung->beginn->format('H:i'),
                 'ort' => (string) $sitzung->ort,
                 'hinweis' => (string) $sitzung->hinweis,
-                'traktanden' => $sitzung->traktanden->map(fn (Traktandum $t) => ['titel' => $t->titel, 'beschreibung' => (string) $t->beschreibung])->values(),
+                'traktanden' => $sitzung->traktanden->map(fn (Traktandum $t) => ['id' => $t->id, 'titel' => $t->titel, 'beschreibung' => (string) $t->beschreibung])->values(),
                 'eingeladen_am' => $sitzung->eingeladen_am?->format('d.m.Y H:i'),
                 'vorbei' => $sitzung->istVorbei(),
             ],
@@ -307,6 +309,7 @@ class SitzungController extends Controller
             'ort' => ['nullable', 'string', 'max:200'],
             'hinweis' => ['nullable', 'string', 'max:2000'],
             'traktanden' => ['array', 'max:50'],
+            'traktanden.*.id' => ['nullable', 'integer'],
             'traktanden.*.titel' => ['required', 'string', 'max:200'],
             'traktanden.*.beschreibung' => ['nullable', 'string', 'max:1000'],
         ], [
@@ -332,10 +335,20 @@ class SitzungController extends Controller
     /** The agenda is saved as a whole, in the order of the form. */
     private function traktandenSpeichern(Sitzung $s, array $traktanden): void
     {
-        $s->traktanden()->delete();
+        // Items keep their id, so entries of the minutes stay with their item when the order changes.
+        $bisher = $s->traktanden()->get()->keyBy('id');
+        $behalten = [];
         foreach (array_values($traktanden) as $i => $t) {
-            Traktandum::create(['sitzung_id' => $s->id, 'position' => $i + 1, 'titel' => $t['titel'], 'beschreibung' => filled($t['beschreibung'] ?? null) ? $t['beschreibung'] : null]);
+            $werte = ['position' => $i + 1, 'titel' => $t['titel'], 'beschreibung' => filled($t['beschreibung'] ?? null) ? $t['beschreibung'] : null];
+            $vorhanden = isset($t['id']) ? $bisher->get((int) $t['id']) : null;
+            if ($vorhanden) {
+                $vorhanden->update($werte);
+            } else {
+                $vorhanden = Traktandum::create(['sitzung_id' => $s->id, ...$werte]);
+            }
+            $behalten[] = $vorhanden->id;
         }
+        $s->traktanden()->whereNotIn('id', $behalten)->delete();
         $s->unsetRelation('traktanden');
     }
 
