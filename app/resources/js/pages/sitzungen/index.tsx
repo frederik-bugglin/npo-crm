@@ -25,7 +25,7 @@ function Liste({ id, titel, eintraege }: { id: string; titel: string; eintraege:
                     >
                         <Link
                             href={`/sitzungen/${s.id}`}
-                            className="min-w-0 font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
+                            className="min-w-0 font-semibold after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
                         >
                             {s.titel}
                         </Link>

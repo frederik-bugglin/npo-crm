@@ -15,7 +15,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 function Kurz({ k }: { k: Seite }) {
     return (
         <span className="grid">
-            <Link href={`/kontakte/${k.id}/edit`} className="font-medium underline">
+            <Link href={`/kontakte/${k.id}/edit`} className="font-semibold underline">
                 {k.name}
             </Link>
             <span className="text-muted-foreground text-sm [overflow-wrap:anywhere]">{[k.ort, k.email].filter(Boolean).join(' · ')}</span>
@@ -43,7 +43,7 @@ export default function Dubletten({ paare }: { paare: Paar[] }) {
                                 <Kurz k={p.a} />
                                 <Kurz k={p.b} />
                                 <div className="grid gap-1 sm:justify-items-end">
-                                    <span className="text-muted-foreground text-xs">{p.grund}</span>
+                                    <span className="text-muted-foreground text-sm">{p.grund}</span>
                                     <Button asChild variant="outline" size="sm">
                                         <Link href={`/kontakte/${p.a.id}/zusammenfuehren/${p.b.id}`}>
                                             Vergleichen

@@ -54,7 +54,7 @@ function Karte({ p }: { p: Pruefung }) {
     return (
         <li className="min-w-0 rounded-lg border p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <Link href={`/kontakte/${p.kontakt_id}/edit`} className="font-medium hover:underline">
+                <Link href={`/kontakte/${p.kontakt_id}/edit`} className="font-semibold hover:underline">
                     {p.name}
                 </Link>
                 <span className="text-muted-foreground text-sm">eingereicht am {datum(p.eingereicht)}</span>
@@ -216,7 +216,7 @@ export default function Selbstpflege({ pruefen, runden, auswahl, auswahlen, empf
                             {runden.map((r) => (
                                 <li key={r.id} className="min-w-0 rounded-lg border p-3">
                                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                        <span className="font-medium">{r.titel}</span>
+                                        <span className="font-semibold">{r.titel}</span>
                                         <span className="text-muted-foreground text-sm">
                                             {r.laeuft ? `Antwort bis ${datum(r.frist)}` : `abgeschlossen am ${datum(r.gueltig_bis)}`}
                                         </span>

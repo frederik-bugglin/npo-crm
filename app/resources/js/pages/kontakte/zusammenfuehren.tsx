@@ -55,7 +55,7 @@ export default function Zusammenfuehren({ bleibt, dublette, felder }: Props) {
                         {verschieden.map((feld) => (
                             <fieldset key={feld} className="grid gap-2 rounded-md border p-3 sm:grid-cols-[10rem_1fr_1fr] sm:items-center">
                                 <legend className="sr-only">{felder[feld]}</legend>
-                                <span aria-hidden="true" className="text-sm font-medium">
+                                <span aria-hidden="true" className="text-sm font-semibold">
                                     {felder[feld]}
                                 </span>
                                 {(['bleibt', 'dublette'] as const).map((quelle) => (

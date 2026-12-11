@@ -98,7 +98,7 @@ export default function Sicherungen({ sicherungen, regelmaessig, behalten }: Pro
                         {sicherungen.map((s) => (
                             <li key={s.id} className="grid gap-1 rounded-md border px-3 py-2 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4">
                                 <div className="min-w-0">
-                                    <p className="font-medium">{zeitpunkt(s.datum)}</p>
+                                    <p className="font-semibold">{zeitpunkt(s.datum)}</p>
                                     <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
                                         <Statusfigur
                                             figur={figurFuerSicherung(s.status)}

@@ -44,7 +44,7 @@ export default function Kontenplan({ gruppen }: { gruppen: Gruppe[] }) {
                                     <span className="text-muted-foreground w-12 tabular-nums">{k.nummer}</span>
                                     <Link
                                         href={`/buchhaltung/konten/${k.id}`}
-                                        className="min-w-0 font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
+                                        className="min-w-0 font-semibold after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
                                     >
                                         {k.name}
                                     </Link>

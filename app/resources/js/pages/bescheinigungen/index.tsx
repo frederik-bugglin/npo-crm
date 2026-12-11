@@ -77,19 +77,19 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <div>
                             <dt className="text-muted-foreground text-sm">Neu auszustellen</dt>
-                            <dd className="text-lg font-semibold tabular-nums">{zahlen.neu}</dd>
+                            <dd className="kennzahl">{zahlen.neu}</dd>
                         </div>
                         <div>
                             <dt className="text-muted-foreground text-sm">Ausgestellt</dt>
-                            <dd className="text-lg font-semibold tabular-nums">{zahlen.gueltig}</dd>
+                            <dd className="kennzahl">{zahlen.gueltig}</dd>
                         </div>
                         <div>
                             <dt className="text-muted-foreground text-sm">Geändert</dt>
-                            <dd className="text-lg font-semibold tabular-nums">{zahlen.geaendert}</dd>
+                            <dd className="kennzahl">{zahlen.geaendert}</dd>
                         </div>
                         <div>
                             <dt className="text-muted-foreground text-sm">Total {waehrung()}</dt>
-                            <dd className="text-lg font-semibold tabular-nums">{zahlen.total}</dd>
+                            <dd className="kennzahl">{zahlen.total}</dd>
                         </div>
                     </dl>
 
@@ -176,7 +176,7 @@ export default function Bescheinigungen({ jahr, jahre, zeilen, zahlen, minimum }
                                 <li key={z.kontakt_id} className="min-w-0 rounded-lg border p-3">
                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                            <Link href={`/kontakte/${z.kontakt_id}/edit`} className="font-medium hover:underline">
+                                            <Link href={`/kontakte/${z.kontakt_id}/edit`} className="font-semibold hover:underline">
                                                 {z.name}
                                             </Link>
                                             <p className="text-muted-foreground text-sm">

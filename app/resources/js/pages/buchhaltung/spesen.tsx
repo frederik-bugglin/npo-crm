@@ -22,7 +22,7 @@ function Eintrag({ z }: { z: Zugang }) {
     return (
         <li className="bg-card grid gap-3 border p-3 text-sm">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-medium">{z.name}</span>
+                <span className="font-semibold">{z.name}</span>
                 {!z.aktiv && <Badge variant="secondary">gesperrt</Badge>}
                 {z.offen > 0 && (
                     <Link href="/buchhaltung/rechnungen" className="underline underline-offset-4">
@@ -53,7 +53,7 @@ function Eintrag({ z }: { z: Zugang }) {
                     </div>
                 </div>
             )}
-            {z.aktiv && <p className="text-muted-foreground text-xs">Ein neuer Link oder das Sperren macht den bisherigen Link sofort ungültig.</p>}
+            {z.aktiv && <p className="text-muted-foreground text-sm">Ein neuer Link oder das Sperren macht den bisherigen Link sofort ungültig.</p>}
             <div className="flex flex-wrap gap-x-4 gap-y-1">
                 <button
                     type="button"

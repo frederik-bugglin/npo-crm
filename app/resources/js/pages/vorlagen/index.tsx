@@ -32,7 +32,7 @@ export default function Vorlagen({ arten }: { arten: Art[] }) {
                                 className="hover:bg-muted/50 focus-visible:bg-muted/50 flex items-center gap-3 p-4 outline-none"
                             >
                                 <span className="grid flex-1 gap-0.5">
-                                    <span className="font-medium">
+                                    <span className="font-semibold">
                                         {a.titel}
                                         {a.angepasst && <span className="text-muted-foreground ml-2 text-sm font-normal">angepasst</span>}
                                     </span>

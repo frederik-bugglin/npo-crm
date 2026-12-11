@@ -152,7 +152,7 @@ export function Unterzeichnende({ personen }: { personen: Person[] }) {
                                 >
                                     {p.foto && <img src={p.foto} alt="" className="size-12 shrink-0 object-cover" />}
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate font-medium">{p.name}</span>
+                                        <span className="block truncate font-semibold">{p.name}</span>
                                         {p.funktion && <span className="text-muted-foreground block truncate text-sm">{p.funktion}</span>}
                                         {/* Visible text first, so voice control finds the card by the name it shows. */}
                                         <span className="sr-only">, bearbeiten</span>
@@ -162,7 +162,7 @@ export function Unterzeichnende({ personen }: { personen: Person[] }) {
                                         {p.bild ? (
                                             <img src={p.bild} alt="" className="max-h-10 max-w-16 object-contain sm:max-h-12 sm:max-w-24" />
                                         ) : (
-                                            <span className="text-muted-foreground text-xs">ohne Bild</span>
+                                            <span className="text-muted-foreground text-sm">ohne Bild</span>
                                         )}
                                     </span>
                                 </button>

@@ -48,7 +48,7 @@ function Zeile({ b, rollen }: { b: Benutzer; rollen: Record<string, string> }) {
         <li className="bg-card grid gap-3 border p-3 text-sm">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <div className="grid min-w-0 gap-0.5">
-                    <span className="font-medium">
+                    <span className="font-semibold">
                         {b.name}
                         {b.ich && <span className="text-muted-foreground font-normal"> (du)</span>}
                     </span>

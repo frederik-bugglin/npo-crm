@@ -94,9 +94,9 @@ function Kassensturz({ kasse, sollHeute, stueckelung, schliessen }: Props & { sc
                     <dd className="text-right tabular-nums">{betrag(ist / 100)}</dd>
                     <dt>Laut Kassenbuch</dt>
                     <dd className="text-right tabular-nums">{betrag(sollHeute / 100)}</dd>
-                    <dt className="font-medium">Differenz</dt>
+                    <dt className="font-semibold">Differenz</dt>
                     {/* Only the outcome is announced, not every subtotal on each keystroke. */}
-                    <dd className="text-right font-medium tabular-nums" aria-live="polite">
+                    <dd className="text-right font-semibold tabular-nums" aria-live="polite">
                         {differenz === 0
                             ? 'keine, die Kasse stimmt'
                             : `${waehrung()} ${betrag(Math.abs(differenz) / 100)} ${differenz > 0 ? 'zu viel in der Kasse' : 'fehlen'}`}
@@ -416,10 +416,10 @@ export default function Kasse(props: Props) {
                     )}
                     {bewegungen.map((b) => (
                         <li key={`${b.buchung_id}-${b.nummer}`} className="bg-card border p-3 text-sm">
-                            <Link href={`/buchhaltung/buchungen/${b.buchung_id}`} className="font-medium underline-offset-4 hover:underline">
+                            <Link href={`/buchhaltung/buchungen/${b.buchung_id}`} className="font-semibold underline-offset-4 hover:underline">
                                 {b.text}
                             </Link>
-                            <p className="text-muted-foreground text-xs tabular-nums">
+                            <p className="text-muted-foreground text-sm tabular-nums">
                                 {datum(b.datum)} · Nr. {b.nummer}
                                 {b.gegenkonto ? ` · ${b.gegenkonto}` : ''}
                                 {b.belege > 0 && (
@@ -490,7 +490,7 @@ export default function Kasse(props: Props) {
                                         <Link href={`/buchhaltung/buchungen/${b.buchung_id}`} className="underline-offset-4 hover:underline">
                                             {b.text}
                                         </Link>
-                                        <span className="text-muted-foreground block text-xs">
+                                        <span className="text-muted-foreground block text-sm">
                                             Nr. {b.nummer}
                                             {b.gegenkonto ? ` · ${b.gegenkonto}` : ''}
                                             {b.belege > 0 && (

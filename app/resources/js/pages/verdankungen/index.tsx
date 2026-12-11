@@ -73,7 +73,7 @@ function Karte({ eintrag, gruppe }: { eintrag: Eintrag; gruppe: Gruppe['key'] })
         <li className="min-w-0 rounded-lg border p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <Link id={`karte_${eintrag.kontakt_id}`} href={`/kontakte/${eintrag.kontakt_id}/edit`} className="font-medium hover:underline">
+                    <Link id={`karte_${eintrag.kontakt_id}`} href={`/kontakte/${eintrag.kontakt_id}/edit`} className="font-semibold hover:underline">
                         {eintrag.name}
                     </Link>
                     <p className="text-muted-foreground text-sm">

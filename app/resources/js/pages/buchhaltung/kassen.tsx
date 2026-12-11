@@ -38,7 +38,7 @@ export default function Kassen({ kassen }: { kassen: Kasse[] }) {
                     {kassen.map((k) => (
                         <li key={k.id} className="bg-card relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border p-3">
                             <span className="grid gap-0.5">
-                                <Link href={`/buchhaltung/kassen/${k.id}`} className="font-medium after:absolute after:inset-0 after:content-['']">
+                                <Link href={`/buchhaltung/kassen/${k.id}`} className="font-semibold after:absolute after:inset-0 after:content-['']">
                                     {k.name}
                                 </Link>
                                 <span className="text-muted-foreground text-sm">
@@ -46,7 +46,7 @@ export default function Kassen({ kassen }: { kassen: Kasse[] }) {
                                 </span>
                             </span>
                             <span className="text-sm">
-                                Bestand heute {waehrung()} <span className="font-medium tabular-nums">{k.bestand}</span>
+                                Bestand heute {waehrung()} <span className="font-semibold tabular-nums">{k.bestand}</span>
                             </span>
                         </li>
                     ))}

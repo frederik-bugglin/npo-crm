@@ -66,7 +66,7 @@ function Belege({ buchung, darf }: { buchung: Buchung; darf: boolean }) {
                                         {b.dateiname}
                                         <span className="sr-only"> (öffnet in neuem Tab)</span>
                                     </a>
-                                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-xs tabular-nums">
+                                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-sm tabular-nums">
                                         <span>{b.groesse}</span>
                                         {darf && b.entfernbar && (
                                             <button

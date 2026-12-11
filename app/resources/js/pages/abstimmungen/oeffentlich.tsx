@@ -55,7 +55,7 @@ export default function Abstimmen({
                             className="grid gap-3 rounded-md border p-3"
                             aria-describedby={f.erlaeuterung ? `frage-${f.id}-text` : undefined}
                         >
-                            <legend className="px-1 font-medium">
+                            <legend className="px-1 font-semibold">
                                 {i + 1}. {f.text}
                             </legend>
                             {f.erlaeuterung && (

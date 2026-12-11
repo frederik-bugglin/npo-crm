@@ -40,7 +40,7 @@ function AnredeZeile({ e, sprachen }: { e: AnredeEintrag; sprachen: Record<strin
                     className="bg-card hover:bg-muted/50 focus-visible:ring-ring flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 border p-3 text-left text-sm focus-visible:ring-2 focus-visible:outline-hidden"
                 >
                     <span className="grid gap-0.5">
-                        <span className="font-medium">{e.name}</span>
+                        <span className="font-semibold">{e.name}</span>
                         <span className="text-muted-foreground">
                             {de.anschrift ? `${de.anschrift}, ` : ''}«{de.sie}»
                         </span>
@@ -147,7 +147,7 @@ function Zeile({
                     onClick={() => setOffen(true)}
                     className="bg-card hover:bg-muted/50 focus-visible:ring-ring flex w-full items-center justify-between gap-3 border p-3 text-left text-sm focus-visible:ring-2 focus-visible:outline-hidden"
                 >
-                    <span className="font-medium">{e.name}</span>
+                    <span className="font-semibold">{e.name}</span>
                     <span className="text-muted-foreground flex items-center gap-2 tabular-nums">
                         {e.anzahl === 0 ? 'nicht verwendet' : e.anzahl === 1 ? `bei 1 ${einheit[0]}` : `bei ${e.anzahl} ${einheit[1]}`}
                         <PencilSimpleIcon className="size-4" aria-hidden="true" />

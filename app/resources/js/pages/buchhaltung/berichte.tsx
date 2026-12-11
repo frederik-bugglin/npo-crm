@@ -53,7 +53,7 @@ function Kapitaltabelle({ spalten, zeilen }: { spalten: string[]; zeilen: Kapita
             <ul className="flex flex-col gap-2 sm:hidden" aria-label={erste}>
                 {zeilen.map((z) => (
                     <li key={z.key} className={cn('bg-card border p-3 text-sm', z.summe && 'font-semibold')}>
-                        <p className="font-medium">{z.name}</p>
+                        <p className="font-semibold">{z.name}</p>
                         <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 tabular-nums">
                             {betraege.map((titel, i) =>
                                 z.werte[i] === null ? null : (

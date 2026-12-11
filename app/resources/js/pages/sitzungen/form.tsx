@@ -369,7 +369,7 @@ function Eingeladene({ sitzungId, teilnehmende, darf }: { sitzungId: number; tei
             </div>
             {teilnehmende.length > 0 && (
                 <details className="rounded-md border p-3">
-                    <summary className="cursor-pointer text-sm font-medium">Liste anzeigen</summary>
+                    <summary className="cursor-pointer text-sm font-semibold">Liste anzeigen</summary>
                     <ul className="mt-2 grid gap-1">
                         {teilnehmende.map((t) => (
                             <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b py-1 text-sm">

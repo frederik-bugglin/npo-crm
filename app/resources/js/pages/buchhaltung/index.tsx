@@ -18,7 +18,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Buchhaltung', href: '/buchhaltu
 function Eintrag({ href, titel, text }: { href: string; titel: string; text: string }) {
     return (
         <li className="hover:bg-muted/50 focus-within:ring-ring relative rounded-md border p-3 pr-10 focus-within:ring-2">
-            <Link href={href} className="font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden">
+            <Link href={href} className="font-semibold after:absolute after:inset-0 after:content-[''] focus:outline-hidden">
                 {titel}
             </Link>
             <span className="text-muted-foreground mt-1 block text-sm">{text}</span>
@@ -45,13 +45,9 @@ function AlsNaechstes({ eintraege }: { eintraege: Naechstes[] }) {
                                 e.dringend && 'border-destructive',
                             )}
                         >
-                            {e.anzahl !== null && (
-                                <span className={cn('min-w-8 text-2xl leading-7 font-semibold tabular-nums', e.dringend && 'text-destructive')}>
-                                    {e.anzahl}
-                                </span>
-                            )}
+                            {e.anzahl !== null && <span className={cn('kennzahl min-w-8', e.dringend && 'text-destructive')}>{e.anzahl}</span>}
                             <span className="grid gap-1">
-                                <Link href={e.href} className="font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden">
+                                <Link href={e.href} className="font-semibold after:absolute after:inset-0 after:content-[''] focus:outline-hidden">
                                     {e.titel}
                                 </Link>
                                 <span className="text-muted-foreground text-sm">{e.text}</span>
@@ -80,7 +76,7 @@ function Einstellungen({ debitoren, freigabeZwei, verwalten }: { debitoren: bool
 
     return (
         <form onSubmit={speichern} className="grid gap-3" aria-labelledby="einstellungen">
-            <h3 id="einstellungen" className="font-semibold">
+            <h3 id="einstellungen" className="titel-gruppe">
                 Einstellungen
             </h3>
             <Ankreuzfeld
@@ -206,11 +202,11 @@ export default function Buchhaltung({
                     </ul>
 
                     <div className="grid gap-2">
-                        <h3 className="font-semibold">Geschäftsjahre</h3>
+                        <h3 className="titel-gruppe">Geschäftsjahre</h3>
                         <ul className="grid gap-2">
                             {jahre.map((j) => (
                                 <li key={j.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
-                                    <span className="font-medium">{j.bezeichnung}</span>
+                                    <span className="font-semibold">{j.bezeichnung}</span>
                                     <span className="text-muted-foreground tabular-nums">{j.zeitraum}</span>
                                     <span className="inline-flex items-center gap-2">
                                         <Statusfigur figur={j.abgeschlossen ? 'voll' : 'leer'} />
@@ -222,7 +218,7 @@ export default function Buchhaltung({
                     </div>
 
                     <div className="grid gap-2">
-                        <h3 className="font-semibold">Automatische Buchungen</h3>
+                        <h3 className="titel-gruppe">Automatische Buchungen</h3>
                         <p className="text-muted-foreground max-w-prose text-sm">
                             Spenden, Beiträge, Guthaben, Online-Spenden und der Kontoauszug buchen sich selbst. Was noch keinem Zweck zugeordnet ist,
                             steht auf «Ungeklärte Zahlungen». Jede Nacht prüft die App, ob alles verbucht ist.
