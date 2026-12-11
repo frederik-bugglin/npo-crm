@@ -1,6 +1,6 @@
 import { EntfernenKnopf } from '@/components/bausteine/entfernen-knopf';
 import { FehlerUebersicht } from '@/components/bausteine/fehler-uebersicht';
-import { Ankreuzfeld, Auswahl, Gruppe, Textbereich, Textfeld } from '@/components/bausteine/felder';
+import { Ankreuzfeld, Auswahl, Gruppe, Telefonfeld, Textbereich, Textfeld } from '@/components/bausteine/felder';
 import { Gespeichert } from '@/components/bausteine/gespeichert';
 import { KontaktAuswahl } from '@/components/bausteine/kontakt-auswahl';
 import { Loeschbereich } from '@/components/bausteine/loeschbereich';
@@ -255,7 +255,7 @@ export default function KontaktFormular({
                                 inputMode="email"
                                 hinweis={neu ? undefined : 'Hauptadresse für Briefe und Links. Weitere Adressen weiter unten.'}
                             />
-                            <Textfeld label="Telefon" {...feld('telefon')} typ="tel" autoComplete="tel" inputMode="tel" />
+                            <Telefonfeld label="Telefon" {...feld('telefon')} />
                             <Auswahl label="Korrespondenzsprache" {...feld('sprache')} optionen={optionen.sprachen} pflicht />
                             <Auswahl
                                 label="Anrede in Briefen"

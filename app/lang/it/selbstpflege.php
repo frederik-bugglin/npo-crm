@@ -13,6 +13,7 @@ return [
         ],
         'keine_angabe' => 'Nessuna indicazione',
         'ergaenzt' => 'Completato: :wert',
+        'vorwahl' => 'Prefisso internazionale',
         'alles_stimmt' => 'È tutto corretto',
         'korrigieren' => 'Correggere qualcosa',
         'nachricht' => 'Messaggio (facoltativo)',

@@ -29,7 +29,8 @@ export type SelbstpflegeTexte = Record<
     | 'unbekannt_text'
     | 'abgelaufen_text'
     | 'erledigt_titel'
-    | 'erledigt_text',
+    | 'erledigt_text'
+    | 'vorwahl',
     string
 > & {
     anreden: Record<string, string>;
