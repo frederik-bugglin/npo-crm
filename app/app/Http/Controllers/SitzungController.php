@@ -223,6 +223,42 @@ class SitzungController extends Controller
         return back()->with('status', 'Von der Liste entfernt.');
     }
 
+    /** Attendance at the meeting: who is there and who may vote, with the majorities for the chair. */
+    public function praesenz(Sitzung $sitzung): Response
+    {
+        $sitzung->load('teilnahmen.kontakt');
+
+        return Inertia::render('sitzungen/praesenz', [
+            'sitzung' => ['id' => $sitzung->id, 'titel' => $sitzung->titel, 'wann' => Einladung::datum($sitzung->beginn).', '.$sitzung->beginn->format('H:i')],
+            'personen' => $sitzung->teilnahmen->sortBy(fn (SitzungTeilnahme $t) => $t->kontakt->listenname())->values()->map(fn (SitzungTeilnahme $t) => [
+                'id' => $t->id,
+                'name' => $t->kontakt->listenname(),
+                'ort' => $t->kontakt->ort,
+                'anwesend' => $t->anwesend,
+                'stimmberechtigt' => $t->stimmberechtigt,
+            ]),
+            'zahlen' => Einladung::praesenz($sitzung),
+        ]);
+    }
+
+    public function teilnahmeAendern(Request $request, SitzungTeilnahme $teilnahme): RedirectResponse
+    {
+        $teilnahme->update($request->validate(['anwesend' => ['sometimes', 'boolean'], 'stimmberechtigt' => ['sometimes', 'boolean']]));
+
+        return back();
+    }
+
+    /** Somebody turns up: on the list already, or added now, and marked present. */
+    public function anwesendHinzufuegen(Request $request, Sitzung $sitzung): RedirectResponse
+    {
+        $id = $request->validate(['kontakt_id' => ['required', 'integer']], ['kontakt_id.required' => 'Wähle einen Kontakt.'])['kontakt_id'];
+        $k = Kontakt::findOrFail($id);
+        $vorhanden = $sitzung->teilnahmen()->where('kontakt_id', $k->id)->first();
+        $vorhanden ? $vorhanden->update(['anwesend' => true]) : $this->einladung->hinzufuegen($sitzung, [$k->id], anwesend: true);
+
+        return back()->with('status', "{$k->anzeigename()} ist anwesend.");
+    }
+
     public function vorschau(Sitzung $sitzung, Dokument $dokument): HttpResponse
     {
         $o = Organisation::aktuelle();

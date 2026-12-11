@@ -228,6 +228,43 @@ class SitzungTest extends TestCase
         $this->post("/sitzungen/{$s->id}/einladen")->assertForbidden();
     }
 
+    public function test_members_get_their_vote_from_the_kind_of_membership(): void
+    {
+        $aktiv = $this->mitglied();
+        $goenner = $this->mitglied([], ['mitgliedschaftstyp_id' => Mitgliedschaftstyp::factory()->create(['name' => 'Gönner', 'stimmrecht' => false])->id]);
+        $gast = Kontakt::factory()->create();
+        $s = $this->sitzung();
+        $this->post("/sitzungen/{$s->id}/mitglieder");
+        $this->post("/sitzungen/{$s->id}/teilnehmende", ['kontakt_id' => $gast->id]);
+
+        $stimme = fn (Kontakt $k) => $s->teilnahmen()->where('kontakt_id', $k->id)->value('stimmberechtigt');
+        $this->assertSame([true, false, false], [(bool) $stimme($aktiv), (bool) $stimme($goenner), (bool) $stimme($gast)]);
+    }
+
+    public function test_attendance_gives_the_votes_and_majorities(): void
+    {
+        $mitglieder = collect(range(1, 5))->map(fn () => $this->mitglied());
+        $s = $this->sitzung();
+        $this->post("/sitzungen/{$s->id}/mitglieder");
+        $teilnahmen = $s->teilnahmen()->orderBy('id')->get();
+        foreach ($teilnahmen->take(4) as $t) {
+            $this->put("/sitzung-teilnahmen/{$t->id}", ['anwesend' => true])->assertSessionHasNoErrors();
+        }
+        $this->put("/sitzung-teilnahmen/{$teilnahmen[3]->id}", ['stimmberechtigt' => false]);
+        // A guest turns up without being on the list.
+        $gast = Kontakt::factory()->create();
+        $this->post("/sitzungen/{$s->id}/anwesende", ['kontakt_id' => $gast->id]);
+        // Somebody on the list is marked present again instead of being added twice.
+        $this->post("/sitzungen/{$s->id}/anwesende", ['kontakt_id' => $mitglieder[0]->id]);
+
+        $this->assertSame(['anwesend' => 5, 'stimmen' => 3, 'mehr' => 2, 'zweidrittel' => 2], Einladung::praesenz($s));
+        $this->assertSame(6, $s->teilnahmen()->count());
+        $this->get("/sitzungen/{$s->id}/praesenz")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('sitzungen/praesenz')->has('personen', 6)->where('zahlen.stimmen', 3));
+
+        $leser = User::factory()->create(['organisation_id' => $this->user->organisation_id, 'rolle' => Rolle::Lesen]);
+        $this->actingAs($leser)->put("/sitzung-teilnahmen/{$teilnahmen[4]->id}", ['anwesend' => true])->assertForbidden();
+    }
+
     public function test_the_invitation_template_has_a_preview(): void
     {
         $vorlage = StandardVorlagen::text('einladung', 'de', 'sie');

@@ -16,11 +16,11 @@ class Mitgliedschaftstyp extends Model
 
     protected $table = 'mitgliedschaftstypen';
 
-    protected $fillable = ['name', 'beitrag_rappen', 'zaehlt_als_spende', 'aktiv', 'reihenfolge'];
+    protected $fillable = ['name', 'beitrag_rappen', 'zaehlt_als_spende', 'stimmrecht', 'aktiv', 'reihenfolge'];
 
     protected function casts(): array
     {
-        return ['zaehlt_als_spende' => 'boolean', 'aktiv' => 'boolean', 'beitrag_rappen' => 'integer'];
+        return ['zaehlt_als_spende' => 'boolean', 'stimmrecht' => 'boolean', 'aktiv' => 'boolean', 'beitrag_rappen' => 'integer'];
     }
 
     public function protokollBezeichnung(): string
