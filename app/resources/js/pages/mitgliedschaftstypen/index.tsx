@@ -36,7 +36,7 @@ export default function Mitgliedschaftstypen({ typen }: { typen: Typ[] }) {
                             >
                                 <Link
                                     href={`/mitgliedschaftstypen/${t.id}/edit`}
-                                    className="font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
+                                    className="font-semibold after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
                                 >
                                     {t.name}
                                 </Link>

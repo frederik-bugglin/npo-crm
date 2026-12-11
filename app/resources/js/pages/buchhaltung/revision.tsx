@@ -117,7 +117,7 @@ export default function Revision({ zugaenge, vorschlag, link }: { zugaenge: Zuga
                             {zugaenge.map((z) => (
                                 <li key={z.id} className="bg-card grid gap-2 border p-3 text-sm">
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                        <span className="font-medium">{z.name}</span>
+                                        <span className="font-semibold">{z.name}</span>
                                         <span className="inline-flex items-center gap-2">
                                             <Statusfigur figur={statusFigur[z.status]} />
                                             {statusText[z.status]}

@@ -28,14 +28,14 @@ export default function Aufbewahrung({ jahre, faellig, kontakte }: { jahre: numb
                     <ul className="divide-y rounded-md border" aria-label="Anonymisierte Kontakte">
                         {kontakte.map((k) => (
                             <li key={k.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3 py-2 text-sm">
-                                <span className="font-medium">
+                                <span className="font-semibold">
                                     {k.name} <span className="text-muted-foreground font-normal">(Nr. {k.id})</span>
                                 </span>
                                 <span className="text-muted-foreground">
                                     anonymisiert am {k.anonymisiert}
                                     {k.letztes_jahr ? `, letzte Buchung ${k.letztes_jahr}` : ', ohne Buchungen'}
                                 </span>
-                                <span className={k.faellig ? 'font-medium' : ''}>{k.faellig ? 'Frist abgelaufen' : `löschbar ab ${k.ab}`}</span>
+                                <span className={k.faellig ? 'font-semibold' : ''}>{k.faellig ? 'Frist abgelaufen' : `löschbar ab ${k.ab}`}</span>
                             </li>
                         ))}
                     </ul>

@@ -39,7 +39,7 @@ export default function Jahreskalender({ start, schritte, monate }: Props) {
                                 className="hover:bg-muted grid gap-0.5 rounded-md border px-3 py-2 sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-4"
                             >
                                 <span className="text-muted-foreground text-sm">{s.monat}</span>
-                                <span className="font-medium">{s.titel}</span>
+                                <span className="font-semibold">{s.titel}</span>
                                 <span className="text-muted-foreground text-sm">
                                     {s.aktiv ? (s.eigener ? 'Eigener Schritt' : 'Eingebaut') : 'Ausgeblendet'}
                                 </span>

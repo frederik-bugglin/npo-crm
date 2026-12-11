@@ -634,7 +634,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                             open={zahlungOffen || Boolean(errors.iban || errors.referenz || errors.ort || errors.land)}
                             onToggle={(e) => setZahlungOffen(e.currentTarget.open)}
                         >
-                            <summary className="cursor-pointer py-1 font-medium">Zahlungsangaben</summary>
+                            <summary className="cursor-pointer py-1 font-semibold">Zahlungsangaben</summary>
                             <div className="mt-3 grid gap-4 sm:grid-cols-2">
                                 <Textfeld
                                     id="iban"
@@ -662,7 +662,7 @@ export default function RechnungFormular({ rechnung, konten, pflichtKonten, kost
                                 />
                             </div>
                             <fieldset className="mt-4 grid gap-4">
-                                <legend className="mb-1.5 text-sm font-medium">Adresse des Rechnungsstellers</legend>
+                                <legend className="mb-1.5 text-sm font-semibold">Adresse des Rechnungsstellers</legend>
                                 <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-4">
                                     <Textfeld
                                         id="strasse"

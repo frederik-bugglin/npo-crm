@@ -175,7 +175,7 @@ export function Datenliste<T>({
             <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-3">
                 <div className="flex items-baseline gap-3">
                     {titelEbene === 1 ? <h1 className="titel-seite">{titel}</h1> : <h2 className="titel-abschnitt">{titel}</h2>}
-                    <span className="text-muted-foreground text-2xl font-extrabold font-stretch-75% tabular-nums">{eintraege.total}</span>
+                    <span className="kennzahl text-muted-foreground">{eintraege.total}</span>
                 </div>
                 {(kopfAktionen || neuHref) && (
                     <div className="flex flex-wrap gap-2">
@@ -293,12 +293,12 @@ export function Datenliste<T>({
                                     {href ? (
                                         <Link
                                             href={href(e)}
-                                            className="font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
+                                            className="font-semibold after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
                                         >
                                             {titelSpalte.inhalt(e)}
                                         </Link>
                                     ) : (
-                                        <span className="font-medium">{titelSpalte.inhalt(e)}</span>
+                                        <span className="font-semibold">{titelSpalte.inhalt(e)}</span>
                                     )}
                                     {marken.map((s) => (
                                         <span key={s.key} className={s.zahl ? 'tabular-nums' : undefined}>
@@ -384,7 +384,7 @@ export function Datenliste<T>({
                                                 {s === titelSpalte && href ? (
                                                     <Link
                                                         href={href(e)}
-                                                        className="font-medium underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus:outline-hidden focus-visible:underline"
+                                                        className="font-semibold underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus:outline-hidden focus-visible:underline"
                                                     >
                                                         {s.inhalt(e)}
                                                     </Link>
@@ -527,7 +527,7 @@ function LeereListe({
     const gesucht = suche !== '' || filter.length > 0;
     return (
         <div className="grid justify-items-start gap-3 border-2 p-6">
-            <Titel className="titel-abschnitt">
+            <Titel className={ebene === 2 ? 'titel-abschnitt' : 'titel-gruppe'}>
                 {!gesucht
                     ? aktionen || leerText
                         ? `Noch keine ${einheit}`

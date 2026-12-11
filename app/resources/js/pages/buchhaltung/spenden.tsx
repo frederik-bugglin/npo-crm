@@ -121,7 +121,7 @@ export default function Spenden({ spenden, summe, filter, optionen, darfZuweisen
                 schluessel={(s) => s.id}
             />
             <p className="px-4 pb-6 text-sm">
-                Summe der Auswahl ohne Rückbuchungen: {waehrung()} <span className="font-medium tabular-nums">{summe}</span>
+                Summe der Auswahl ohne Rückbuchungen: {waehrung()} <span className="font-semibold tabular-nums">{summe}</span>
             </p>
         </AppLayout>
     );

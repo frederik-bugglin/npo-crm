@@ -243,7 +243,7 @@ export function Ankreuzfeld({
                 aria-describedby={hinweis ? `${id}-hinweis` : undefined}
             />
             <div className="grid gap-0.5">
-                <Label htmlFor={id} className="text-sm font-normal tracking-normal normal-case">
+                <Label htmlFor={id} className="text-sm font-normal tracking-normal normal-case font-stretch-100%">
                     {label}
                 </Label>
                 {hinweis && (

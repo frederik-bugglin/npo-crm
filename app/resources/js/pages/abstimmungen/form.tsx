@@ -107,7 +107,7 @@ export default function AbstimmungFormular({
                         <ol className="grid gap-3">
                             {ergebnis.map((e, i) => (
                                 <li key={i} className="grid gap-1 border-b pb-3">
-                                    <p className="font-medium">
+                                    <p className="font-semibold">
                                         {i + 1}. {e.text}
                                     </p>
                                     <p className="text-sm tabular-nums">

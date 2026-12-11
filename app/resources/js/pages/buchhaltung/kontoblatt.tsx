@@ -104,7 +104,7 @@ export default function Kontoblatt({ konto, jahr, jahre, eroeffnung, zeilen, sch
                             )}
                         </tbody>
                         <tfoot>
-                            <tr className="font-medium">
+                            <tr className="font-semibold">
                                 <td colSpan={5} className="p-2">
                                     Saldo
                                 </td>

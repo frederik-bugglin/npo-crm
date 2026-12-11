@@ -73,8 +73,8 @@ export default function KostenstelleFormular({
                             <dd className="text-right tabular-nums">{auswertung.einnahmen}</dd>
                             <dt>Ausgaben</dt>
                             <dd className="text-right tabular-nums">{auswertung.ausgaben}</dd>
-                            <dt className="border-t pt-1 font-medium">Ergebnis {waehrung()}</dt>
-                            <dd className="border-t pt-1 text-right font-medium tabular-nums">{auswertung.ergebnis}</dd>
+                            <dt className="border-t pt-1 font-semibold">Ergebnis {waehrung()}</dt>
+                            <dd className="border-t pt-1 text-right font-semibold tabular-nums">{auswertung.ergebnis}</dd>
                         </dl>
                         <Link
                             href={`/buchhaltung/journal?jahr=${auswertung.jahr}&kostenstelle=${kostenstelle.id}`}

@@ -58,7 +58,7 @@ export default function Praesenz({
                         <dt>Anwesend</dt>
                         <dd className="text-right tabular-nums">{zahlen.anwesend}</dd>
                         <dt>Davon stimmberechtigt</dt>
-                        <dd className="text-right font-medium tabular-nums">{zahlen.stimmen}</dd>
+                        <dd className="text-right font-semibold tabular-nums">{zahlen.stimmen}</dd>
                         <dt>Absolutes Mehr</dt>
                         <dd className="text-right tabular-nums">{zahlen.stimmen ? zahlen.mehr : '–'}</dd>
                         {online_anwesend > 0 && (

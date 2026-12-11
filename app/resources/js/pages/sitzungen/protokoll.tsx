@@ -110,9 +110,9 @@ export default function Protokoll({
                     </form>
                 ) : (
                     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                        <dt className="font-bold">Vorsitz</dt>
+                        <dt className="beschriftung leading-5">Vorsitz</dt>
                         <dd>{sitzung.vorsitz || '–'}</dd>
-                        <dt className="font-bold">Protokoll</dt>
+                        <dt className="beschriftung leading-5">Protokoll</dt>
                         <dd>{sitzung.protokoll_fuehrung || '–'}</dd>
                     </dl>
                 )}
@@ -134,7 +134,7 @@ export default function Protokoll({
                         </h2>
                         {abstimmungen.map((a, i) => (
                             <div key={i} className="grid gap-1">
-                                <h3 className="font-bold">{a.titel}</h3>
+                                <h3 className="titel-gruppe">{a.titel}</h3>
                                 <p className="text-muted-foreground text-sm">
                                     {a.beteiligung.abgestimmt} von {a.beteiligung.berechtigt} haben abgestimmt.
                                 </p>

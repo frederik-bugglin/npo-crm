@@ -107,7 +107,7 @@ export function VerlaufBereich({
                                     {datum(e.datum)}
                                 </time>
                                 <div className="grid min-w-0 gap-0.5">
-                                    <span className="font-medium">{e.titel}</span>
+                                    <span className="font-semibold">{e.titel}</span>
                                     {e.eintrag && <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-line">{e.eintrag.text}</p>}
                                     {e.detail && <span className="text-muted-foreground text-sm">{e.detail}</span>}
                                     {e.eintrag?.anhang && (

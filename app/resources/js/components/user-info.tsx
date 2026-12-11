@@ -12,7 +12,7 @@ export function UserInfo({ user, showEmail = false }: { user: User; showEmail?: 
                 <AvatarFallback className="bg-background text-foreground rounded-none">{getInitials(user.name)}</AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
+                <span className="truncate font-semibold">{user.name}</span>
                 {showEmail && <span className="text-muted-foreground truncate text-xs">{user.email}</span>}
             </div>
         </>

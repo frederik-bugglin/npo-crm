@@ -86,17 +86,17 @@ export default function Beitraege({ rechnungen, filter, optionen, summen, mahnba
                         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             <div>
                                 <dt className="text-muted-foreground text-sm">Rechnungen</dt>
-                                <dd className="text-lg font-semibold tabular-nums">{summen.anzahl}</dd>
+                                <dd className="kennzahl">{summen.anzahl}</dd>
                             </div>
                             <div>
                                 <dt className="text-muted-foreground text-sm">Total {waehrung()}</dt>
-                                <dd className="text-lg font-semibold tabular-nums">{summen.total}</dd>
+                                <dd className="kennzahl">{summen.total}</dd>
                             </div>
                             <div>
                                 <dt className="text-muted-foreground text-sm">
                                     Offen {waehrung()} ({summen.anzahl_offen})
                                 </dt>
-                                <dd className="text-lg font-semibold tabular-nums">{summen.offen}</dd>
+                                <dd className="kennzahl">{summen.offen}</dd>
                             </div>
                         </dl>
                         <div className="flex flex-wrap gap-2">

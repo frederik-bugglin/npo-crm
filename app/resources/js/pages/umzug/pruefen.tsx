@@ -87,15 +87,15 @@ export default function UmzugPruefen({ datei, art, artName, kopf, beispiel, zuor
                     <dl className="grid grid-cols-3 gap-2 text-center">
                         <div className="rounded-lg border p-3">
                             <dt className="text-muted-foreground text-sm">Bereit</dt>
-                            <dd className="text-xl font-semibold tabular-nums">{zahlen.ok}</dd>
+                            <dd className="kennzahl">{zahlen.ok}</dd>
                         </div>
                         <div className="rounded-lg border p-3">
                             <dt className="text-muted-foreground text-sm">Mögliche Dubletten</dt>
-                            <dd className="text-xl font-semibold tabular-nums">{zahlen.dubletten}</dd>
+                            <dd className="kennzahl">{zahlen.dubletten}</dd>
                         </div>
                         <div className="rounded-lg border p-3">
                             <dt className="text-muted-foreground text-sm">Mit Fehlern</dt>
-                            <dd className="text-xl font-semibold tabular-nums">{zahlen.fehler}</dd>
+                            <dd className="kennzahl">{zahlen.fehler}</dd>
                         </div>
                     </dl>
                     {neueTypen.length > 0 && (
@@ -106,7 +106,7 @@ export default function UmzugPruefen({ datei, art, artName, kopf, beispiel, zuor
                     )}
                     {vorschau.length > 0 && (
                         <details className="rounded-lg border p-3">
-                            <summary className="cursor-pointer font-medium">So sehen die ersten Einträge aus</summary>
+                            <summary className="cursor-pointer font-semibold">So sehen die ersten Einträge aus</summary>
                             <ul className="mt-3 grid gap-2 text-sm">
                                 {vorschau.map((v, i) => (
                                     <li key={i} className="bg-muted/50 p-2 break-words">
@@ -126,7 +126,7 @@ export default function UmzugPruefen({ datei, art, artName, kopf, beispiel, zuor
                                     <li key={p.nr} className="grid gap-1 rounded-lg border p-3 text-sm">
                                         <span className="flex flex-wrap items-center gap-2">
                                             <span className="text-muted-foreground tabular-nums">Zeile {p.nr}</span>
-                                            <span className="font-medium">{p.name}</span>
+                                            <span className="font-semibold">{p.name}</span>
                                             {p.dublette && (
                                                 <Badge variant="secondary">
                                                     {p.dublette === 'bestand' ? 'schon im CRM' : 'doppelt in der Datei'}

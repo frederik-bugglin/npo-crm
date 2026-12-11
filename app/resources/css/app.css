@@ -9,7 +9,9 @@
 @custom-variant dark (&:is(.dark *));
 
 /* Type roles (Reihe): one family, Mona Sans, whose width axis carries the hierarchy:
-   wide and black for titles, normal for text, narrow for labels and large figures. */
+   wide and black for titles, normal for text, narrow for labels and large figures.
+   Weights: 400 text, 600 emphasis in text (500 is too close to 400 to read as a step), 700 labels,
+   800 buttons and figures, 900 titles. Tracking tightens as the size grows and opens up on small capitals. */
 /* Field: no box, one line underneath. The line is dark enough to read as a field (3:1);
    focus doubles it to 4px in the ink colour, drawn as a shadow so the text does not move. */
 @utility feld {
@@ -53,8 +55,9 @@
     text-wrap: balance;
 }
 
+/* Section and group stay one step apart at every width: the group never outgrows the section on a phone. */
 @utility titel-abschnitt {
-    font-size: clamp(1.125rem, 1.0179rem + 0.5357vw, 1.5rem); /* 18 → 24 */
+    font-size: clamp(1.25rem, 1.1786rem + 0.3571vw, 1.5rem); /* 20 → 24 */
     line-height: 1.15;
     font-weight: 900;
     font-stretch: 125%;
@@ -63,21 +66,33 @@
 }
 
 @utility titel-gruppe {
-    font-size: 1.25rem;
+    font-size: clamp(1.0625rem, 1.0089rem + 0.2679vw, 1.25rem); /* 17 → 20 */
     line-height: 1.2;
     font-weight: 900;
     font-stretch: 125%;
     text-wrap: balance;
 }
 
-/* Labels, column heads and badges: small capitals on the narrow width. */
+/* Labels, column heads and badges: small capitals on the narrow width. One step below the 14px data and
+   16px values they name, because capitals stand taller than lowercase; the extra tracking keeps the narrow,
+   bold capitals from closing up. */
 @utility beschriftung {
-    font-size: 0.875rem;
-    line-height: 1.3;
+    font-size: 0.8125rem;
+    line-height: 1.25;
     font-weight: 700;
     font-stretch: 85%;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
+}
+
+/* Large figures: counts beside a title and key figures in a summary. Narrow and heavy, with proportional
+   figures: they stand alone, and the tabular zero of Mona Sans carries a dot that reads as code at this size. */
+@utility kennzahl {
+    font-size: 1.5rem;
+    line-height: 1.1;
+    font-weight: 800;
+    font-stretch: 75%;
+    font-variant-numeric: lining-nums proportional-nums;
 }
 
 /*
@@ -318,9 +333,11 @@
     }
 
     /* Long German compounds hyphenate (the document carries lang="de") instead of pushing past the
-       window at large text sizes; words without a break point still wrap as a last resort. */
+       window at large text sizes; words without a break point still wrap as a last resort.
+       Only words of ten letters or more break, with at least four on each side (no «Stiftun-gen»). */
     body {
         hyphens: auto;
+        hyphenate-limit-chars: 10 4 4;
         overflow-wrap: break-word;
     }
 

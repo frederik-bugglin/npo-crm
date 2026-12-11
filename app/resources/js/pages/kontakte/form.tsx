@@ -582,7 +582,7 @@ function MitgliedschaftenBereich({
                     ) : (
                         <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
                             <div className="grid gap-0.5">
-                                <span className="flex flex-wrap items-center gap-2 font-medium">
+                                <span className="flex flex-wrap items-center gap-2 font-semibold">
                                     {m.typ}
                                     <span className="inline-flex items-center gap-2 text-sm font-normal">
                                         <Statusfigur figur={m.aktiv ? 'voll' : 'gestrichen'} />

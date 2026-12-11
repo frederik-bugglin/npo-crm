@@ -167,7 +167,7 @@ export default function Rechnungen({
                                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                                     <Link
                                         href={`/buchhaltung/rechnungen/${r.id}`}
-                                        className="font-medium underline-offset-4 after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
+                                        className="font-semibold underline-offset-4 after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
                                     >
                                         {r.lieferant}
                                     </Link>

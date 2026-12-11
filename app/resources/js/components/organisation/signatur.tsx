@@ -89,7 +89,7 @@ export function Signatur({ zertifikat }: { zertifikat: Zertifikat | null }) {
             {zertifikat ? (
                 <div className="grid gap-3 rounded-lg border p-4">
                     {zertifikat.abgelaufen && (
-                        <p className="text-destructive text-sm font-medium" role="status">
+                        <p className="text-destructive text-sm font-semibold" role="status">
                             Das Zertifikat ist abgelaufen. Bescheinigungen werden nicht mehr signiert, bis du ein neues erzeugst oder hochlädst.
                         </p>
                     )}

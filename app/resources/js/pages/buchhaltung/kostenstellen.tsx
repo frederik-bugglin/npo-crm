@@ -49,7 +49,7 @@ export default function Kostenstellen({ gruppen }: { gruppen: Gruppe[] }) {
                                 >
                                     <Link
                                         href={`/buchhaltung/kostenstellen/${k.id}`}
-                                        className="min-w-0 font-medium after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
+                                        className="min-w-0 font-semibold after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
                                     >
                                         {k.bezeichnung}
                                     </Link>
